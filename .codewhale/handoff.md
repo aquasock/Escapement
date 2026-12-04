@@ -1,7 +1,95 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-04T13:55
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-04T14:30
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
+
+## 2026-12-04: entry 58 — the "30 KB RAM transient" was the SSH server
+
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `5c819d4` (entry 58); fork
+`dcf812f` (unchanged — the diagnostic was reverted, tree byte-identical).
+
+**ENTRIES 56 AND 57 WERE WRONG AND THIS CORRECTS THEM.** There is no 30 KB
+transient in the music path. Measured with a heap trace sampling three pools at
+twelve named points: `play()` entry 76,099 B internal free, never below 67,319
+through the whole start, low-water 61,451 B. The 8,192-byte state block is the
+only internal allocation; in/out/pcm are PSRAM (confirmed by the 114,700-byte
+PSRAM drop = 16,384 + 32,768 + 65,536) and the 24,576 stack is PSRAM (−24,580,
+plus a 356-byte internal TCB).
+
+**What actually eats internal RAM, measured on a clean boot:**
+```
+boot                              74 KB free / 68 KB min-free
++ play + 4 track changes + stop   65 KB      / 56 KB        (n=2, identical)
++ SSH server started               —         / 39 KB
++ SSH session connected          17,379 B    /  8,327 B     ← the 27–31 KB range
+```
+The old readings were taken in boots where SSH was already resident from
+diagnostic work, then attributed to the player.
+
+**THE LESSON: suspect the instrument before the firmware.** An unreproducible
+memory figure cost a full flash cycle. Measure internal RAM with **no SSH
+server running**, and use System Monitor (an app, which the mirror renders)
+rather than a terminal command (which it does not).
+
+**Real, small, already known:** about 9 KB of free internal does not come back
+after playback — consistent with the I2S ring (3×900×4 = 10,800 B) allocated on
+first open and kept. Current free after playback ≈ 65 KB against the 65,536-byte
+SSH admission floor, so a session started straight after playback is refused
+(entry 51's behaviour, new direction).
+
+**Running build:** app 2,801,216 B, sha256
+`d9a879d1a8da9c8eb8f890c9768a72ec474e3e8f2021f0d8be193ecfcf5cbeab` — the same
+image entry 57 passed. Module 38,029 B text + 9,520 B data, `linked_host`
+`0x3c24d600`, bases `inst=0x42aa0000 data=0x3cca0000`. Both formats re-confirmed
+playing after the reflash. Restore point:
+`~/twatch-backup/working-2026-12-04-postmeasure.bin`
+(sha256 `3bcdc10f1ca2cbadc0a00823a4cd4568c9aff7cc660a38ca6b48fc41dd38ba7c`),
+all four regions verified byte-for-byte against the tree.
+
+## NEXT: volume / level matching
+
+The operator's stated next subject. DAC sits at its own `50% / -18.00 dB`, the
+speaker path applies no such attenuation, so outputs are not level-matched and
+Mute/25/50/75/Max governs neither in OTG host mode.
+
+The reference already argues one way: USB-006 measured the DAC's own volume as
+refusing SET_CUR on MUTE and not sounding like its reading on headphones; AUD-001
+measured sample scaling as exact and named linear-in-dB with 50 % at −18.00 dB as
+what the shared control already implements. So **hold the DAC at unity and let
+the shared control scale samples**, and verify at the DAC's line output rather
+than by ear.
+
+Then, smaller: `.m3u` playlists; a decode-margin timer in the module (blob
+rebuild only); the "no playable audio" line is now only reachable on WAV/image
+folders.
+
+## Ground rules that keep costing cycles
+
+- `check_addr_fresh.py` compares **image size only**. The loader also compares the
+  API-table address, so after any rebuild diff `g_modhost_ptr` (new ELF) against
+  the blob's `linked_host` (header bytes 40..52). Both must be checked.
+- Any app-size change forces: flash app → `read_modaddr.py` → `make flac` → flash
+  module. Every UI-string edit changes the size. **Batch edits before building.**
+- Defaults point at `$(PORT)/build`, which does not exist. Pass
+  `--app-bin ../build-desktop/tinydesk.bin` and
+  `APP_ELF=.../build-desktop/tinydesk.elf APP_BIN=.../build-desktop/tinydesk.bin`.
+- `mp3dec_decode_frame()` has a **16,592-byte stack frame**; the play task stack
+  is 24,576 for that reason. Measure any new decoder with `-fstack-usage` — an
+  overflow here reboots the watch with no message.
+- Toolchain `export.sh` fails on a missing `riscv32-esp-elf-gdb`; set `IDF_PATH`,
+  `IDF_PYTHON_ENV_PATH`, `IDF_TOOLS_PATH` and put
+  `~/.espressif/tools/xtensa-esp-elf/esp-13.2.0_20240530/xtensa-esp-elf/bin` on
+  `PATH`, then `ninja -C build-desktop` / `build-slotb`.
+
+## Instrument faults, all still live
+
+- USB mirror renders the **app UI** but not multi-line Terminal output. Use System
+  Monitor for heap figures, SSH for tables — but never for a memory measurement.
+- Some terminal commands hang the shell with no output; Ctrl+C recovers.
+- A warm reset sometimes leaves the SD unmounted — Music then shows `(no card)`.
+  Reset again across a full boot.
+- The terminal loses focus easily after a window closes; type a character and
+  check it echoes before sending a command.
 
 ## 2026-12-04: entry 57 — entry 56 PASSED on the glass
 
