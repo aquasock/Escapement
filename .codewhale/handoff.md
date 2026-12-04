@@ -1,7 +1,40 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-03T20:36
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-03T21:02
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
+
+## 2026-12-03: entry 50 — BLE and WiFi coexist under a 2 MiB transfer
+
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `4ef4059` (entry 50); fork
+`b498e16`. No firmware changed or flashed.
+
+**RESULT: both radios run together, neither drops.** Xbox controller paired into
+the controller slot (`78:86:2E:BB:45:79`, -36 dBm); WiFi associated (10.10.0.18);
+SSH server up. Then, with both up:
+
+- 2 MiB **upload** at 39.8 KiB/s, md5 verified
+- 2 MiB **download** at 98.2 KiB/s, md5 verified, byte-identical
+- controller **still live after**: report counter 36 → **191** on operator button
+  presses. That distinction matters — 36 is the connection-setup count and would
+  not move if reports stopped.
+
+**Speeds beat SSH-001 (28.9 / 74.0 KiB/s) but do not lean on it** — different AP,
+different day. What it proves is that BLE input does not degrade the transfer.
+
+**THE WARNING: internal min-free fell to 20,199** during transfer (`free 58151`),
+against 78,327 at SSH start-up and the 65,536 floor. The admission check runs once,
+before the server's task exists; it is a start-up gate, not a session guarantee.
+`ssh status` also read `Internal RAM free: 58907` with both radios up.
+
+**Command facts that cost a round each:** `wificonnect` takes a SAVED SSID and
+rejects an inline password — provisioning is `wifiadd <ssid> <password>`. And a
+password typed at the shell **is echoed to the panel**, so it lands in any capture.
+
+**Board left clean:** test payload removed from the card, `/tmp` emptied and
+verified, controller + WiFi still connected, no build or flash.
+
+**Not tested:** BLE under WiFi at the ~409 KB/s ceiling (NET-001), a reconnect
+during transfer, or the BLE UART console streaming while transferring.
 
 ## 2026-12-03: entry 49 — cold-boot panel test RAN; fault not reachable by power cycle
 
