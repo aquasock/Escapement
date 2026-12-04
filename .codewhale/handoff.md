@@ -1,7 +1,46 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-03T19:05
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-03T19:20
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
+
+## 2026-12-03: entry 46 — the 32 KiB is `CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL`
+
+**NAMED, AND IT IS NOT A LEAK.** Escapement `main` `2b3b849`; fork unchanged at
+`e4bfbe9`. Nothing committed to the fork this cycle — diagnostic code was reverted.
+
+**The chain, from a heap trace:** `main_task` (`components/freertos/app_startup.c:176`)
+→ `esp_psram_extram_reserve_dma_pool(CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL)`
+→ `heap_caps_malloc(32768, MALLOC_CAP_DMA|MALLOC_CAP_INTERNAL)`
+(`components/esp_psram/esp_psram.c:406`) → `heap_caps_add_region_with_caps`.
+
+**This reconciles entries 41 and 44.** The pool is allocated OUT OF the main
+internal heap (so it shows there as a *used* 32,768 block — what entry 44 saw)
+and re-registered as its own region (what entry 41 saw at `0x3fcf0000`). Same
+mechanism, two halves.
+
+**Also named:** the 9,356-byte block is the BT controller's pool
+(`malloc_internal_wrapper`, `bt.c:690`) — the block that vanishes with
+`bt.enable = 0`.
+
+**IT HAS NEVER BEEN USED:** region `min_free` == `free` == 32,032. So lowering
+`CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL` returns up to 32,768 bytes to general
+internal heap. **That is an operator decision** — it's a safety knob, not waste.
+
+**Method worth reusing:** `mem blocks` (sizes) + `mem tasks` (stack homes) shows
+whether a block is a task; then `CONFIG_HEAP_TRACING_STANDALONE` with a
+PSRAM-backed record buffer started from a **C constructor** (covers the whole
+boot, not just post-`app_main`), then `addr2line` the PCs against the ELF.
+
+**Board state:** restored to entry 44's build. Diagnostic build reverted because
+any image-size change moves both module mmap bases. Rebuilt size `0x2ab4a0`
+(2,798,752) — same as entry 44 — and `/root/modaddr.txt` still reads
+`inst=0x42aa0000 data=0x3cca0000`; `music` still plays. `ota_0` rewritten and
+read back identical; `ota_1` untouched, still entry 44's slot B.
+
+**If you want the instrument kept:** `mem who` / `mem peek <hex>` / `mem trace`
+were written and then reverted. Adding them changes the image size, so a module
+rebuild (`make modaddr` + reflash `0x0C00000`/`0x0E00000`) must happen in the
+same cycle.
 
 ## 2026-12-03: entry 45 — entry 44 PASSED on the glass; memory line closed
 
