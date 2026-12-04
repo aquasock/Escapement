@@ -1,3 +1,33 @@
+## 57 COMMIT Unreleased 2026-12-04T13:54:05-07:00
+
+#### Coming From:
+
+Unreleased 7823b68
+
+#### Purpose:
+
+Record the operator's result for entry 56's MP3 support, which was committed and flashed with its user test still owed.
+
+#### Outcome:
+
+ENTRY 56 PASSES AND THE OPERATOR'S VERDICT IS *"sounds perfect. pass"*, which closes the cycle and -- in the word SOUNDS -- answers the one question that entry left partly open, because the audio was checked by a person listening rather than by counters alone. What the sentence establishes is the whole of what was built: MP3 files from the card's library play from the Music browser, beside FLAC, through the one module, with the transport and the folder walk unchanged around them. What it does NOT establish is anything this cycle did not build or did not measure, and both are recorded rather than absorbed into the verdict. THE INTERNAL RAM TRANSIENT IS STILL OPEN AND UNATTRIBUTED: about 30 KB is taken during a track change, taking the low-water to 27 KB, which is below the 65,536-byte floor the SSH server admits on -- no symptom has appeared on the glass and none is claimed, but the shape is EMU-018's and it remains the next item on the memory line. THE DECODE MARGIN IS STILL UNKNOWN rather than proven: the audio clock is paced by I2S, so it tracks wall time whether the decoder has headroom or is only just keeping up, and all that has been established is that 320 kbps and 48 kHz streams sustain realtime; the operator hearing them play correctly is consistent with that and does not make it a measurement. NO SOURCE CHANGED in this cycle and none needed to: the watch is running entry 56's images unmodified, desktop 2,801,216 bytes in `ota_0`, slot B 3,133,008 in `ota_1`, and the module at `0xC00000`/`0xE00000` linked for `inst=0x42aa0000 data=0x3cca0000 host=0x3c24d600`, so this entry is recorded so the verdict sits against the build it describes and the images are not rebuilt merely to stamp a second hash. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules, the Status values, the numbering after entry 56 and the 100-entry limit, the log standing at 57.
+
+#### Next Steps:
+
+THE MUSIC LINE IS NOW FUNCTIONALLY COMPLETE FOR THIS CARD AND THE NEXT ITEM IS THE ONE THE LAST TWO CYCLES KEPT DEFERRING: the unattributed ~30 KB internal RAM transient on a track change, which is a memory cycle and not a music one. The candidates are already narrowed to the stream re-open and the task stop/start in `play()`, and the instrument that settled the analogous question in entry 46 was a heap trace with its record buffer in PSRAM and `addr2line` against the linked ELF -- that method applies here unchanged and should be used rather than another subsystem switch. It is worth doing before anything is stacked on the player because the low-water passes below the SSH admission floor momentarily, so a session started during a track change is refused, and because the same transient would sit under a second decoder or a resampler if either arrives. THE DECODE MARGIN WANTS ITS OWN SMALL CYCLE for the same reason: a timer inside the module around the decode call, reported in the handle, would turn "sustains realtime" into a number and would cost a rebuild of the blob only. THE VOLUME LINE REMAINS UNTOUCHED AND IS THE OPERATOR'S STATED NEXT SUBJECT: the DAC applies its own `50% / -18.00 dB` while the speaker path does not, so the two outputs are not level-matched and the shared Mute/25/50/75/Max control governs neither in OTG host mode, and the two honest fixes remain driving `uac2 set vol` from the shared control or holding the DAC at unity and letting sample scaling be the only attenuation -- with the reference already recording that the DAC's own volume control is not usable on headphones (USB-006) and that sample scaling measured exact (AUD-001), which is evidence for the second. TWO SMALLER ITEMS ARE NOW REACHABLE AND UNBUILT: `.m3u` playlists, which matter more now that a folder of 105 shuffled singles can be played but not in an authored order; and the "no playable audio" line, which is now only reachable on a folder of WAVs or images rather than on the MP3 folders it was written for. THE REST OF THE ORDERED WORK IS UNCHANGED: Pokemon Mini and the Tamagotchi are admitted by the DAC's rate test and need only a decision; `s_apps[]` and `slotb_app_descs[]` are joined by position and only their length is checked; `TD_MAX_APPS` is 32 of 32; `TAMA_ACT_EXIT` is gated, named, handled and unreachable; the Tamagotchi still has one shared `tama.sav`; savestates give no feedback on the glass for Game Boy and Pokemon Mini; the picker repaints each left column label at full height on start-up and rescans the card on every launch; `/root/Apps/pm.py` is orphaned; the 0x1A000 stage trail and 0x1B000 launch record are owed removal; the unchecked `spi_device_acquire_bus()` return is the operator's decision; and `/etc/board.conf.bak` is still on the littlefs and can be deleted.
+
+#### Files Modified:
+
+None.
+
+#### Status:
+
+- Build: N/A
+- Deployment: N/A
+- User Test: PASS
+
+---
+
 ## 56 COMMIT Unreleased 2026-12-04T13:42:57-07:00
 
 #### Coming From:
