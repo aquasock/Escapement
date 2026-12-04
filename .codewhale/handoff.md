@@ -1,7 +1,78 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-04T13:50
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-04T13:55
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
+
+## 2026-12-04: entry 57 — entry 56 PASSED on the glass
+
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `faedf9f` (entry 57); fork
+`dcf812f`. No code changed and nothing was flashed this cycle — the watch runs
+entry 56's images unmodified.
+
+**Operator: *"sounds perfect. pass"*** MP3 plays from the Music browser beside
+FLAC, through the one module, with the transport and folder walk unchanged. The
+word "sounds" is the audio check by ear that the counters could not give.
+
+**Not covered by that sentence** (still open, not passed):
+- the ~30 KB internal RAM transient on a track change (low-water 27 KB)
+- the decode margin at 320 kbps (the audio clock is I2S-paced, so it cannot
+  measure headroom — only that realtime is sustained)
+
+**Running build:** desktop 2,801,216 B in `ota_0`, slot B 3,133,008 B in `ota_1`.
+Module 38,029 B text + 9,520 B constants at `0xC00000`/`0xE00000`, linked for
+`inst=0x42aa0000 data=0x3cca0000 host=0x3c24d600`. Restore point:
+`~/twatch-backup/working-2026-12-04-mp3.bin`
+(sha256 `254017a4beb22c3916394a0f79516b3c8e51dd3aa356424970b84f01d0475c6b`).
+
+**THE MUSIC LINE IS FUNCTIONALLY COMPLETE FOR THIS CARD.** 999 files, 76 folders,
+both formats, browse and play.
+
+## What is next, in the order the log argues for
+
+1. **The internal RAM transient** (memory cycle, not music). ~30 KB taken during
+   a track change; candidates narrowed to the stream re-open and the task
+   stop/start in `play()`. Method: heap trace with the record buffer in PSRAM and
+   `addr2line` against the linked ELF — exactly how entry 46 named
+   `CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL`. Do this before stacking anything on
+   the player, since the low-water dips below the 65,536 SSH admission floor.
+2. **The operator's stated next subject: volume.** The DAC applies its own
+   `50% / -18.00 dB`, the speaker path does not, so the outputs are not
+   level-matched and Mute/25/50/75/Max governs neither in OTG host mode. Reference
+   already says: the DAC's own volume control is not usable on headphones
+   (USB-006) and sample scaling measured exact (AUD-001) — evidence for holding
+   the DAC at unity and scaling samples.
+3. Decode-margin timer inside the module (small, blob rebuild only).
+4. `.m3u` playlists — matters more now that a folder of 105 shuffled singles
+   plays but not in an authored order.
+
+## Ground rules that keep costing cycles
+
+- `check_addr_fresh.py` compares **image size only**. The loader also compares the
+  API-table address, so after any rebuild diff `g_modhost_ptr` (new ELF) against
+  the blob's `linked_host` (header bytes 40..52). Both must be checked.
+- Any app-size change forces: flash app → `read_modaddr.py` → `make flac` → flash
+  module. Every UI-string edit changes the size. **Batch edits before building.**
+- `read_modaddr.py` and `make flac` default to `$(PORT)/build`, which does not
+  exist. Pass `--app-bin ../build-desktop/tinydesk.bin` and
+  `APP_ELF=.../build-desktop/tinydesk.elf APP_BIN=.../build-desktop/tinydesk.bin`.
+- `mp3dec_decode_frame()` has a **16,592-byte stack frame**; the play task stack
+  is 24,576 for that reason. Measure any new decoder's frame with
+  `-fstack-usage` before trusting it — an overflow here reboots the watch with
+  no message.
+- The toolchain's `export.sh` fails on a missing `riscv32-esp-elf-gdb`; set
+  `IDF_PATH`, `IDF_PYTHON_ENV_PATH`, `IDF_TOOLS_PATH` and put
+  `~/.espressif/tools/xtensa-esp-elf/esp-13.2.0_20240530/xtensa-esp-elf/bin` on
+  `PATH` by hand, then use `ninja -C build-desktop` / `build-slotb`.
+
+## Instrument faults, both still live
+
+- **The USB mirror renders the app UI but not multi-line Terminal output.** Use
+  System Monitor for heap figures (it is an app) and SSH for tables.
+- **The terminal blocks on some commands.** `mem heap` leaves the shell
+  unresponsive with no output; Ctrl+C recovers. Assume any table command may
+  hang and have Ctrl+C ready.
+- A warm reset (`esptool read_flash`) sometimes leaves the SD card unmounted —
+  Music then shows `(no card)`. Reset again across the full boot.
 
 ## 2026-12-04: entry 56 — MP3 plays beside FLAC (operator verdict OWED)
 
