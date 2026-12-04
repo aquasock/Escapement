@@ -1,7 +1,55 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-11-25T11:45
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-03T18:20
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
+
+## 2026-12-03: entry 42 — the port README corrected to two images
+
+**BOTH REPOS ARE PUSHED AND CLEAN.** Escapement `main` at `074b6e1` (core-log
+entry 42); fork `t-watch-ultra` at `4d5c712` (pushed to `aquasock/tinydesk`).
+Documentation only — no source changed, nothing rebuilt, nothing flashed, so the
+watch still runs entry 41's images.
+
+**What was actually wrong in `ports/twatchultra/README.md`** (each verified
+against the two linked ELFs, not against the entry that reported it):
+
+- It said "the same app image is flashed into BOTH OTA slots". Entry 38 made them
+  asymmetric. Now fixed, with the two build commands and the hand-written
+  `0x400000` write, plus the warning that the old one-image flash silently puts a
+  second desktop in `ota_1` and loses the emulators.
+- Slot headroom was from a pre-2026-11-17 build. Measured now: desktop 2733 KiB
+  used / 1235 KiB free, slot B 3057 KiB used / 911 KiB free. **Slot B is the
+  larger image, so it is the real slot budget** — the reverse of what the old
+  prose implied.
+- `Maps` was missing from both the Start-menu entry list and the four-app table.
+- Three places told a reader to type emulator commands. **They are not typeable on
+  the watch in either personality**: the desktop has the shell and (since entry
+  38) no `gb`/`nes`/`pm`/`tama`/`maps` command; slot B has the commands and no
+  shell or console.
+- Small: `/fs` is 4 MB not 9.9 MB; five touch hooks not four; the Tamagotchi has
+  touch input and the IMU is driven (`main/imu.c` registers `imu`, links into
+  both images), so neither belonged under Known gaps. LoRa and the microphone
+  have no source file and remain undriven.
+
+**This file's own "Open" list below is stale and predates entries 28–41.** Do not
+work from it. Corrections, verified against the log: item 1 (verify entry 27's
+Hold reveal) was passed in entry 28; item 2's duplicate card-side Tama `.tdlink`
+was deleted in entry 31; item 3 `/root/Apps/pm.py` and item 20/21 remain as
+stated; the volume item was NARROWED, not closed, in entry 30 — the Tamagotchi
+moved onto the shared control, so what remains unproven for the NES and Pokemon
+Mini is only that their own button reaches it. **Entry 41 is the authority**, and its
+Next Steps are the live order of work.
+
+**New item entry 42 adds:** because the emulator commands are unreachable, so are
+the diagnostics behind them — `gb status`'s `te:` line, `pm status`, `tama
+status`, and `nfc`/`gps`/`music` are all unobtainable on a watch running the
+shipped images. Decide (shell in slot B, or an on-glass diagnostic surface)
+before the next cycle needs one.
+
+**Still owed from entry 41:** the operator's shell verdict — open a Terminal, run
+something in `py` that touches the card, confirm no `W tdsh: local USB shell low
+stack`; and the `bt.enable = 0` → `mem blocks` boot that would settle the
+32,768-byte block. `/etc/board.conf.bak` is still on the littlefs.
 
 ## 2026-11-27: the 57 KB was not two buffers — and entry 39 over-trimmed the shell
 
