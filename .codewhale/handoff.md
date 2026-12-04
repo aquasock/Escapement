@@ -1,7 +1,65 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-04T13:05
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-04T13:50
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
+
+## 2026-12-04: entry 56 — MP3 plays beside FLAC (operator verdict OWED)
+
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `7443f7e` (entry 56); fork
+`dcf812f`. Both slots flashed and read back identical; module rebuilt, flashed
+and read back identical; `otadata` erased; board on `ota_0`.
+
+**Operator has NOT tested.** Walk: Music → `Various` → play any track → `>` a
+few times → `Artists` → `Pink Floyd` → `1979 - The Wall` → play a FLAC (that is
+the regression, since the handle layout changed under it).
+
+**Running build:** desktop 2,801,216 B in `ota_0`, slot B 3,133,008 B in `ota_1`.
+Module 38,029 B text + 9,520 B constants at `0xC00000`/`0xE00000`, linked for
+`inst=0x42aa0000 data=0x3cca0000 host=0x3c24d600`. Restore point:
+`~/twatch-backup/working-2026-12-04-mp3.bin`
+(sha256 `254017a4beb22c3916394a0f79516b3c8e51dd3aa356424970b84f01d0475c6b`).
+
+**How it works:** the module sniffs the container (`fLaC` / `ID3` / 0xFF sync),
+so `modcall_t` is unchanged. MP3 (minimp3, CC0) expands its int16 output to int32
+in place, backwards, so the player's loop is identical for both formats. ID3v2
+tags are counted out, not buffered (tags run to 215 KB against a 16 KB window).
+
+**THE TRAP: `mp3dec_decode_frame()` has a 16,592-byte stack frame** on this
+toolchain (`-fstack-usage`), and the play task had 8,192 — starting an MP3
+**rebooted the watch with no message**. Now `MODFLAC_STACK` is 24,576, in PSRAM.
+Any future decoder needs its stack frame measured before it is trusted.
+
+**REMOVED:** the per-track `/sd/modflac.txt` write (`dump_state`). It was a FATFS
+write per track and redundant since entry 52.
+
+**OPEN — THE INTERNAL RAM TRANSIENT IS NOT FIXED AND NOT ATTRIBUTED.** Removing
+`dump_state` did **not** fix it. Fresh-boot System Monitor readings: 74 KB free /
+68 KB min-free; browsing a 105-file folder unchanged (listing is in PSRAM);
+one MP3 playing 66/60 (the 8,192-byte state block); **four track changes → 65/27**.
+So ~30 KB of internal RAM is taken transiently in the stop/start path. Steady
+state is healthy; the low-water passes below the 65,536 SSH floor momentarily.
+Next step is a heap trace around `play()` (the entry-46 method), not another
+subsystem switch.
+
+**MEASUREMENT NOTE — the audio clock cannot measure decode speed.** Elapsed time
+is frames/rate and frames are I2S-paced, so it tracks wall time whether or not
+the decoder has headroom. This cycle established only that 320 kbps and 48 kHz
+streams sustain realtime. A real figure needs a decode-only timer inside the
+module.
+
+**Ground rules that keep costing cycles:**
+- `check_addr_fresh.py` compares **image size only**. The loader also compares the
+  API-table address, so after any rebuild diff `g_modhost_ptr` (new ELF) against
+  the blob's `linked_host` (header bytes 40..52). Both were checked this cycle.
+- Any app-size change forces: flash app → `read_modaddr.py` → `make flac` → flash
+  module. Every UI-string edit changes the size. **Batch edits before building.**
+- `read_modaddr.py` and `make flac` default to `$(PORT)/build`, which does not
+  exist. Pass `--app-bin ../build-desktop/tinydesk.bin` and
+  `APP_ELF=.../build-desktop/tinydesk.elf APP_BIN=.../build-desktop/tinydesk.bin`.
+
+**INSTRUMENT FAULT (unchanged):** the USB mirror renders the app UI fine but not
+multi-line command output from the Terminal. Use System Monitor for heap figures
+(it is an app, so the mirror renders it) and SSH for tables.
 
 ## 2026-12-04: entry 55 — entry 54 PASSED on the glass
 
