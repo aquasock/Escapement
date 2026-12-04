@@ -1,7 +1,49 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-03T18:20
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-03T18:30
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
+
+## 2026-12-03: entry 43 — shell stack PASSES; `tdtouch` is under its floor
+
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `05cbd82` (entry 43); fork
+`t-watch-ultra` `e1f36a6`. No firmware built or flashed this cycle; the watch
+still runs entry 41's build (`ota status`: `0.4.0`, built Nov 27 21:50, `ota_0`).
+
+**Entry 41's owed verdict is closed: PASS.** `tdsh` is 20,480 bytes and holds
+**7,420 never-touched** after `py -c` listing a bucket and reading 64 KiB from
+`/sd/media/tama/rom.bin`. That is 13,060 used against a 4,096 floor. The low-stack
+warning cannot fire there. Deepest point is slightly deeper than entry 41's
+12,660 — a new high-water, not a regression.
+
+**Entry 41's seven, all still inside the 2,048 floor** (never-touched): tinydesk
+2,720, statusbar 2,580, tdpaint 2,820, tdpwrkey 2,204, bleuart 2,220, tdpusher
+2,320, tdsh 7,420.
+
+**NEW: `tdtouch` (touch poll task, `main/touch.c:1274`) is at 768 never-touched
+of a 3,072 stack** — 1,616 under the floor, and it was never in entry 41's seven.
+Pre-existing (present in the first reading, before any probing). Not fixed; a fix
+is a source change plus a build and a flash of both slots. Honest size from the
+high-water is 2,304 used + 2,048 = 4,352.
+
+**Heap:** free 80,019, largest 31,744, **min-free 63,991** (entry 41: 80,767 /
+74,071). Current free still clears the 65,536 SSH floor; the LOW-WATER no longer
+does. A 64 KiB MicroPython read is the plausible cause — lead, not finding, not
+isolated against a smaller read.
+
+**Tool defect found and fixed:** `tools/scrollread.py` opened `/dev/ttyACM0`,
+which is the **TinyTang** on this workstation — two of my commands went into the
+Tang's shell (`command not found`, nothing changed). It now imports
+`watch-screen.py`'s by-id resolver and refuse-if-not-Espressif guard; `--port`
+added. Fork `e1f36a6`. **Use `tools/watch-screen.py` or the fixed `scrollread.py`;
+never a bare ttyACM path.**
+
+**Method notes worth keeping** (both cost time this session):
+- The USB mirror sends only CHANGED cells — a capture into a blank model is
+  incomplete until something forces a full repaint.
+- With the Terminal focused, Ctrl+L is eaten by the shell as clear-screen, not
+  passed to the desktop. It emptied the window and looked like lost output.
+- What worked: `mem tasks > /tmp/f`, then `py -c` printing just the fields
+  wanted as one short line. `grep` and `rm -f` do not exist in tdsh.
 
 ## 2026-12-03: entry 42 — the port README corrected to two images
 
