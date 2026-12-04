@@ -1,3 +1,33 @@
+## 50 COMMIT Unreleased 2026-12-03T21:00:27-07:00
+
+#### Coming From:
+
+Unreleased cff88c2
+
+#### Purpose:
+
+Test whether BLE input and WiFi data transfer coexist under real simultaneous load, which the reference recorded as untried.
+
+#### Outcome:
+
+BLE INPUT AND WIFI DATA TRANSFER RUN TOGETHER ON THIS BOARD AND NEITHER DROPS, which closes the one coexistence question the reference left open with a measurement rather than an inference. THE SETUP: an Xbox Wireless Controller was paired into the controller slot (`bt pair controller 1`, found at -36 dBm as `Xbox Wireless Controller 78:86:2E:BB:45:79`), the watch associated to a WiFi network via `wifiadd` and took the address 10.10.0.18, and the shell's SSH server was started. With both radios up, a 2 MiB file was pushed over SFTP at **39.8 KiB/s** and pulled back at **98.2 KiB/s**, both md5-verified and the returned file byte-identical to the source. THE CONTROLLER WAS PROVEN LIVE RATHER THAN MERELY ATTACHED, and that distinction is the whole test: `bt status` reported `controller ready ... (36 reports)` throughout, but 36 is the count from connection set-up and would not change if reports had stopped arriving. The operator pressed buttons after the transfers finished and the counter read **191**, so input reports were still being delivered after two megabytes had moved in each direction. `bt status` also stayed at `Radio: up`, 44,288 bytes, 2 pairings stored, with the K06 still present in the combo slot alongside. THE SPEEDS ARE HIGHER THAN THE RECORDED FIGURES AND THAT IS NOT A RESULT TO LEAN ON: SSH-001 measured 28.9 KiB/s up and 74.0 KiB/s down, and this run got 39.8 and 98.2, but those were taken on a different access point on a different day, so the difference is recorded as an observation rather than as an improvement. What the run does establish is that the transfer path is not degraded by concurrent BLE input, which is the question it was built to answer. THE NUMBER THAT MATTERS MOST IS A WARNING RATHER THAN A PASS: during the transfer internal memory fell to `free 58151 / min-free 20199`, against `free 78327` at SSH start-up and a 65,536-byte floor. So the admission check is evaluated once, before the server's own task exists, and says nothing about the heap once a session is moving data -- which is the SOC-006 shape with a measured number attached to a sustained transfer. A session that starts comfortably can still run the heap well below the floor it was admitted under. `ssh status` also reported `Internal RAM free: 58907` while both radios and the server were up, below the floor and after admission. TWO COMMAND-SYNTAX FACTS COST A ROUND EACH AND ARE WORTH KEEPING: `wificonnect` takes a SAVED SSID and rejects an inline password, so provisioning a new network is `wifiadd <ssid> <password>` followed by the policy connecting it; and the password typed into the shell is echoed to the panel, so it appeared on the glass and in this agent's capture of it, which is why an operator should be told before a credential goes in that way. NOTHING WAS LEFT CHANGED: the 2 MiB payload was removed from the card and every scratch file under `/tmp` was deleted and the directory confirmed empty, the controller and WiFi were left connected, and no firmware was built, flashed or modified. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read during this session, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules, the numbering after entry 49 and the 100-entry limit, the log standing at 50.
+
+#### Next Steps:
+
+THE COEXISTENCE QUESTION IS CLOSED FOR THE LOAD TESTED AND SHOULD NOT BE RE-OPENED WITHOUT A HEAVIER ONE: BLE HID input survived 2 MiB each way, which is a sustained transfer, but nothing here tested a BLE link under WiFi at the board's own ceiling (NET-001 records about 409 KB/s bulk), nor a reconnect during transfer, nor the BLE UART console streaming while a transfer runs. Those are separate load shapes rather than repeats. THE HEAP FINDING IS THE ITEM WORTH ACTING ON: min-free 20,199 during a 2 MiB transfer, with admission checked once at 65,536 before the server's task exists, means the floor is a start-up gate and not a session guarantee. The honest next step is either to raise the floor, to check it again mid-transfer, or to document plainly that a large SFTP transfer on this board can leave internal RAM far below the figure that admitted it -- and the third is cheapest but the first is what a wearer would want if a transfer ever coincides with something that needs an internal allocation. THE MODULE TOOLING IS STILL OWED A REFRESH before any blob build: `modules/moddata.at` records `inst=0x42ae0000 data=0x3cce0000 app=3129296` against a live `0x42aa0000/0x3cca0000`, so `check_addr_fresh.py` refuses every module link until `make modaddr` runs with the board booted and both module regions are reflashed. The second unattributed internal region at `0x3fcf0000` is still unnamed and can wait. `/etc/board.conf.bak` is still on the littlefs and can be deleted. THE REST OF THE ORDERED WORK IS UNCHANGED: `s_apps[]` and `slotb_app_descs[]` are joined by position and only their length is checked; `TD_MAX_APPS` is 32 of 32; `TAMA_ACT_EXIT` is gated, named, handled and unreachable; the Tamagotchi still has one shared `tama.sav`; savestates give no feedback on the glass for Game Boy and Pokemon Mini; the cross-cartridge savestate refusal is unexercised on Pokemon Mini; the picker repaints each left column label at full height on start-up and rescans the card on every launch; `/root/Apps/pm.py` is orphaned; the 0x1A000 stage trail and 0x1B000 launch record are owed removal; the unchecked `spi_device_acquire_bus()` return is the operator's decision; the stall-log experiment is stashed as `stash@{0}`; `core-syntax.md` still names the wrong device; Pokemon Mini and the Tamagotchi have still not been launched since the split; and entry 42's item stands -- the emulator commands, and so the diagnostics behind them, are unreachable on a watch running the shipped images.
+
+#### Files Modified:
+
+None.
+
+#### Status:
+
+- Build: N/A
+- Deployment: N/A
+- User Test: PASS
+
+---
+
 ## 49 COMMIT Unreleased 2026-12-03T20:34:39-07:00
 
 #### Coming From:
