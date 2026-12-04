@@ -1,3 +1,33 @@
+## 52 COMMIT Unreleased 2026-12-03T21:34:24-07:00
+
+#### Coming From:
+
+Unreleased 567a01a
+
+#### Purpose:
+
+Fix music playback, which the operator reported as silent after a successful-looking start.
+
+#### Outcome:
+
+MUSIC PLAYS AGAIN, AND THE CAUSE WAS THE MODULE TOOLING STALENESS THAT ENTRIES 46 THROUGH 51 KEPT RECORDING AS OWED: the flashed FLAC blob was linked for module mmap bases the board no longer maps. The loader refused it and said so exactly -- `module linked for inst 42ae0000 data 3cce0000 host 3c2820e8, live 42aa0000 3cca0000 3c24d548 -- rebuild it: make modaddr && make flac`. That is MOD-002's guard working as designed: the blob would otherwise have EXECUTED and read its constants 64 KB away from where they live. The failure presented as silence with no explanation because the shell command prints `music: playing` BEFORE the decode task runs, so the only visible evidence was the absence of sound; a bare `music` with no argument reports the real state and is where the reason was. THIS ENTRY ALSO CORRECTS A CLAIM MADE EARLIER IN THE SAME SESSION, in conversation rather than in the log, when a successful `music: playing` was reported as proof the module worked. That was wrong: `music: playing` is an acknowledgement that the request was accepted, not that a decoder was constructed, and it appears for a module the loader has already refused. The fix was three steps, each verified. `read_modaddr.py` re-read the pair from the board's storage partition -- it carries `/root/modaddr.txt`, which `modload_prepare()` rewrites at every boot -- against the DESKTOP image, and rewrote `moddata.at` to `inst=0x42aa0000 data=0x3cca0000 app=2798752`. The module was rebuilt at 26,725 bytes of `.text` and 1,976 of `.rodata`. Both regions were flashed -- `0xC00000` for code, `0xE00000` for constants -- and both read back byte-identical. ON THE BOARD: the 440 Hz tone decodes 352,800 frames with 0 errors and 0 short writes at 44,100 Hz stereo 16-bit with handle magic `464c4143`, which is AUD-002's reference figure exactly; and a 5:58 track played with the operator confirming they could hear it, reading 658,944 frames with 0 errors when checked mid-playback. THAT AUDIBLE CONFIRMATION IS THE TEST THAT MATTERS, because this board's failure mode here is silent: every counter said the decode was clean while the speaker was quiet, and only a person listening could separate the two. ONE TOOLING TRAP IS WORTH CARRYING: `make flac` resolves the app image as `$(PORT)/build/tinydesk.bin`, which is the default single-image `idf.py` directory. With the asymmetric split that directory is normally absent, so the build must be given `APP_ELF` and `APP_BIN` pointing at `build-desktop` -- and without them `addrcheck` fails with "build the app first" on a tree where the app is built. The same applies to `read_modaddr.py`, whose `--app-bin` defaults to the same non-existent path. NOTHING ELSE CHANGED: no firmware was built or flashed, `moddata.at` is the only source file touched, and the board was left with the desktop up and the module working. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read during this session, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules, the numbering after entry 51 and the 100-entry limit, the log standing at 52.
+
+#### Next Steps:
+
+`moddata.at` NOW MATCHES THE BUILD THAT IS FLASHED, AND THE STANDING RULE IT ENTAILS IS THE ONE MOD-002 STATES: any change that alters the app image size moves both module bases, so a rebuild of either personality owes `make modaddr`, a module rebuild and a reflash of both module regions. The practical hazard is that the app image size does not change for most edits, which is why this went stale without anyone noticing -- it needs a check on the APP size rather than on whether the code "looks like" it moved. `check_addr_fresh.py` is that check and it now passes; keeping it passing is cheap and the failure it prevents is silent. THE MUSIC UI PATH IS UNTESTED BY THIS CYCLE: the fix was verified from the shell command, and the on-glass player -- the Music window and its track picker -- was not exercised after the rebuild, so a wearer opening Music from the Start menu is the next thing worth trying. The volume control is also unexercised on the glass for this path (entry 30 covered the emulators' shared control). THE MODULE TOOLING DEFAULTS ARE STILL WRONG FOR THIS TREE and were worked around rather than fixed: `APP_ELF`/`APP_BIN` in `modules/Makefile` and `--app-bin` in `read_modaddr.py` both point at `$(PORT)/build`, which the asymmetric split made non-existent. Making the default prefer `build-desktop` would remove a trap that cost this cycle a failed invocation each. The second unattributed internal region at `0x3fcf0000` is still unnamed and can wait. `/etc/board.conf.bak` is still on the littlefs and can be deleted. THE REST OF THE ORDERED WORK IS UNCHANGED: `s_apps[]` and `slotb_app_descs[]` are joined by position and only their length is checked; `TD_MAX_APPS` is 32 of 32; `TAMA_ACT_EXIT` is gated, named, handled and unreachable; the Tamagotchi still has one shared `tama.sav`; savestates give no feedback on the glass for Game Boy and Pokemon Mini; the cross-cartridge savestate refusal is unexercised on Pokemon Mini; the picker repaints each left column label at full height on start-up and rescans the card on every launch; `/root/Apps/pm.py` is orphaned; the 0x1A000 stage trail and 0x1B000 launch record are owed removal; the unchecked `spi_device_acquire_bus()` return is the operator's decision; the stall-log experiment is stashed as `stash@{0}`; the panel power ordering from entry 49 is a robustness change rather than a bug; `core-syntax.md` still names the wrong device; Pokemon Mini and the Tamagotchi have still not been launched since the split; and entry 42's item stands -- the emulator commands, and so the diagnostics behind them, are unreachable on a watch running the shipped images.
+
+#### Files Modified:
+
+None in this repository; the fork carries the fix at `79f365d` (`ports/twatchultra/modules/moddata.at`).
+
+#### Status:
+
+- Build: PASS
+- Deployment: PASS
+- User Test: PASS
+
+---
+
 ## 51 COMMIT Unreleased 2026-12-03T21:21:04-07:00
 
 #### Coming From:
