@@ -3,6 +3,28 @@
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
 
+## 2026-12-03T19:41: full 16 MiB backup taken before the reserve change
+
+**`~/twatch-backup/working-2026-12-03-1920-pre-reserve.bin`**, 16,777,216 B,
+sha256 `da845d830c2c6d415f3e6293434517e50db68ceab30c0522f1304bff9567eada`
+(hash also saved beside it as `.sha256`).
+
+Taken with `scripts/watch-backup.sh`, which reads then verifies against the chip
+with the board held in the bootloader, so NVS writes cannot invalidate it.
+**Verify: `-- verify OK (digest matched)`.**
+
+Independently checked beyond the script's own verify:
+
+- size is exactly 16,777,216 B
+- the partition table decodes and matches `partitions.csv` (nvs, phy_init,
+  ota_0, ota_1, coredump, otadata, storage, modules, moddata)
+- `ota_0` region (`0x20000`, 2,798,752 B) **byte-identical** to
+  `build-desktop/tinydesk.bin`
+- `ota_1` region (`0x400000`, 3,130,384 B) **byte-identical** to
+  `build-slotb/tinydesk.bin`
+
+So a restore returns exactly the entry 44/46 build on both personalities.
+
 ## 2026-12-03: entry 46 — the 32 KiB is `CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL`
 
 **NAMED, AND IT IS NOT A LEAK.** Escapement `main` `2b3b849`; fork unchanged at
