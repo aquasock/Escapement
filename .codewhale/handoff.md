@@ -1,7 +1,45 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-03T21:23
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-03T21:36
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
+
+## 2026-12-03: entry 52 — module bases refreshed; MUSIC PLAYS
+
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `b8b5476` (entry 52); fork
+`79f365d`. Desktop up, music working, operator confirmed audible.
+
+**The bug was the `moddata.at` staleness every entry since 46 flagged as owed.**
+The flashed FLAC blob was linked for `inst 42ae0000 / data 3cce0000` against a live
+`0x42aa0000 / 0x3cca0000`. The loader refused it, exactly as MOD-002 designed:
+
+```
+module linked for inst 42ae0000 data 3cce0000 host 3c2820e8,
+live 42aa0000 3cca0000 3c24d548 -- rebuild it: make modaddr && make flac
+```
+
+**`music: playing` IS NOT PROOF.** The shell command prints it *before* the decode
+task runs, so a refused module still says "playing". Only bare **`music`** (no
+args) reports `state error/playing/done` plus the real reason. I reported
+"music plays" earlier this session on the strength of that line — it was wrong.
+
+**Fixed and verified:** `read_modaddr.py` re-read the pair off the board's storage
+(`/root/modaddr.txt`), `moddata.at` rewritten, module rebuilt (26,725 B text +
+1,976 B rodata), flashed to `0xC00000` and `0xE00000`, both read back identical.
+440 Hz tone: 352,800 frames, 0 errors. 5:58 track: 658,944 frames, 0 errors,
+**operator heard it**.
+
+**TOOLING TRAP:** `make flac` and `read_modaddr.py` default the app image to
+`$(PORT)/build/`, which the asymmetric split made non-existent. Pass
+`APP_ELF`/`APP_BIN` = `build-desktop/tinydesk.*` (and `--app-bin` for the reader),
+or `addrcheck` fails with "build the app first" on a fully built tree.
+
+**Standing rule:** any change to app image SIZE moves both module bases → owes
+`make modaddr` + module rebuild + reflash of both regions. Size usually does NOT
+change, which is how this went stale silently. `check_addr_fresh.py` is the guard
+and it passes now — keep it passing.
+
+**Not tested:** the on-glass Music app/picker after the rebuild (fix verified from
+the shell only).
 
 ## 2026-12-03: entry 51 — use SSH for diagnostics, not the USB mirror
 
