@@ -1,7 +1,48 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-03T20:25
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-03T20:36
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
+
+## 2026-12-03: entry 49 — cold-boot panel test RAN; fault not reachable by power cycle
+
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `c940715` (entry 49); fork
+`b498e16`. No firmware changed or flashed. Board left on the desktop, `ota_0`.
+
+**RESULT: a real power cycle into slot B gives a working panel.** Operator held
+the power key to power off, pressed again; slot B came back with its menu drawn.
+Stage trail confirms independently: stage 10 (MENU) at 1,946 ms.
+
+**Why the first attempt proved nothing:** `slotb_confirm()` runs only after an app
+starts (`slotb.c:648`). Powering off while still in the picker leaves the slot
+unconfirmed, the bootloader marks it ABORTED and falls back to the desktop — which
+is what `otadata` showed (one VALID, one ABORTED). **Correct protocol: start a
+cartridge first, then power cycle.** After that both entries read VALID.
+
+**Why the panel works despite the code order:** `panel_init()` sends the whole
+CO5300 init table from `display_init()`, *before* `slotb_peripherals()` raises
+ALDO2/P07. An unpowered CO5300 would ignore it and come up with no correct
+picture. It shows one, so the panel HAD power at init — the expander kept its P07
+latch and the rail was back before the table went out.
+
+**INFERRED, NOT MEASURED:** the step "ALDO2 returns at power-up / expander is not
+depowered with the SoC". Nothing read PMU power-on defaults or expander CONFIG0
+across the transition.
+
+**So:** entry 33's "luck" framing overstates the risk — a wearer cannot reach the
+fault by turning the watch off and on. The ordering is still worth fixing as
+**robustness**, not as a bug fix (battery-disconnect would still init an unpowered
+panel). Nothing fails today because of it.
+
+**Instrument facts to reuse:**
+- `esp_ota_select_entry_t` is **32 bytes/sector**: `ota_seq`(4) + `seq_label[20]`
+  + `ota_state`(4 at offset 24) + `crc`(4). Not 80.
+- `esptool ... --after no_reset` silences the USB mirror until a hard reset
+  (TOL-006) — looks like a dead watch. Happened twice this cycle.
+- Read `otadata` before trusting which slot booted.
+
+**If the mechanism is ever wanted:** read XL9555 CONFIG0/OUTPUT0 at slot B start,
+before `board_display_power_on()` runs. P07 still configured as output ⇒ latch
+survived.
 
 ## 2026-12-03: entry 48 — the IRAM alias measured; 98% is load-bearing
 
