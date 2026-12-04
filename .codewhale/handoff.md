@@ -1,7 +1,30 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-03T19:00
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-03T19:05
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
+
+## 2026-12-03: entry 45 — entry 44 PASSED on the glass; memory line closed
+
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `06d68b7` (entry 45); fork
+`t-watch-ultra` `e4bfbe9`. **No test owed.**
+
+**Operator: *"i played gbc. worked perfect."*** That closes entry 44's resize.
+It was the half that could not be measured — slot B runs the app-touch callbacks
+on `tdtouch` and has no shell. Reaching a cartridge means tapping the picker, so
+the press path was exercised before the game even started. It also re-confirms
+slot B boots the new `ota_1` and a cartridge runs under it.
+
+**Not established:** no number. Slot B has no `mem tasks`, so the only figure is
+the desktop's 2,432 of 4,608.
+
+**The memory line is closed except one item.** Every port task clears the 2,048
+floor; heap low-water is explained (MicroPython init 4,100 B, not the card read).
+**Remaining: the 32,768-byte buffer at `0x3fcbb380`** — Bluetooth, WiFi, the SD
+card and the panel bus are all excluded by measurement (entry 44). Next step is a
+malloc trace recording return addresses above 16 KB.
+
+**The watch runs entry 44's images unmodified:** `eae6af85` in `ota_0`,
+`9e2833d1` in `ota_1`.
 
 ## 2026-12-03: entry 44 — memory line closed except one unnamed buffer
 
