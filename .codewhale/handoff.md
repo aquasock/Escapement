@@ -1,7 +1,102 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-04T14:30
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-04T15:05
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
+
+## 2026-12-04: entry 59 — WAV plays; mono half-speed fault fixed (verdict OWED)
+
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `17d9916` (entry 59); fork
+`c85087a`. Both slots flashed; module relinked, flashed, read back identical.
+
+**Formats now: FLAC, MP3, WAV.** (Before this cycle: FLAC and MP3 only — WAV was
+never supported, despite the four `.wav` files sitting on the card.)
+
+**Operator has NOT tested.** Walk: Music → `clip10` or `full` in the root →
+a track from `Various` (MP3) → one from The Wall (FLAC).
+
+**THE REAL FIND WAS A BUG, NOT THE FEATURE.** Mono has been broken for every
+format since MP3 landed: the player computes `frames = samples/2` and calls
+`sound_stream_write_stereo_wait()`, so a mono stream arrived as half the frames
+with one channel read as two — half speed and garbled. Fixed at the module
+boundary: every format is normalised to stereo interleaved int32, mono
+duplicated into both channels. Proven on the glass with a 75 s mono MP3: 22 s of
+audio across ~22 s of wall time (the old fault would show ~11 s).
+
+**WAV specifics:** a parser, not a library (~900 B). State machine because chunk
+boundaries fall anywhere in a 16 KB window; skips LIST/INFO/bext by declared
+length and honours the RIFF pad byte on odd-sized chunks. Integer PCM, 1–2 ch,
+8/16/24/32-bit, plus WAVE_FORMAT_EXTENSIBLE. Float/ADPCM/>2ch → ERROR.
+
+**Host-verified against ffmpeg** using the real parser extracted from the module:
+16-bit, 24-bit, EXTENSIBLE all bit-exact; 8-bit mono bit-exact vs a mono
+reference (ffmpeg's mono→stereo upmix applies gain — compare in mono); 300 KB
+JUNK + odd LIST gives identical PCM; float WAV refused.
+
+**Running build:** desktop 2,801,280 B `ota_0`, slot B 3,133,056 B `ota_1`.
+Module 38,917 B text + 9,540 B data at `0xC00000`/`0xE00000`, `inst=0x42aa0000
+data=0x3cca0000 host=0x3c24d608`. Restore point:
+`~/twatch-backup/working-2026-12-04-wav.bin`
+(sha256 `89d265b0f95fbb31d5bbf061d0d57430e603cfad9784f8688362a92ccd985339`),
+all four regions verified byte-for-byte.
+
+## NEXT: Ogg Vorbis (measured, not yet built)
+
+Measured on this toolchain before promising it:
+
+```
+stb_vorbis v1.25, public domain, single file
+  .text 24,948 B   .rodata 1,456 B   worst stack frame 2,496 B
+  float -> hardware add.s/mul.s (S3 has a single-precision FPU)
+  needs: libm (sin cos pow floor log exp ldexp — statically links into the blob,
+         proven with a host link test) and a REAL qsort (a no-op silently
+         corrupts the codeword/floor tables)
+  PSRAM: 160 KiB @q1, 190 @q5, 215 @q10  <-- codebook tables are runtime-parsed,
+         cannot be const in flash
+```
+
+**The risk is placement, not size.** Tables must live in PSRAM; this board has no
+data cache and a dependent PSRAM read costs ~179 ns (EMU-003), so "does it
+sustain realtime" is unknown. Measure on the device FIRST — a 30-second file,
+frames against wall time, plus a decode-only timer (the audio clock is I2S-paced
+and cannot measure headroom).
+
+Also note: **no `.ogg` exists on either card.** Test material must be generated
+(ffmpeg works: `-vn -c:a libvorbis`) or supplied. An Ogg carrying a video stream
+is rejected by stb_vorbis; single-stream music Oggs are fine.
+
+Then: volume/level matching (DAC at unity + sample scaling, per USB-006/AUD-001);
+`.m3u` playlists; a decode-margin timer in the module.
+
+## Ground rules that keep costing cycles
+
+- `check_addr_fresh.py` compares **image size only**. The loader also compares the
+  API-table address: after any rebuild diff `g_modhost_ptr` (new ELF) against the
+  blob's `linked_host` (header bytes 40..52). Both must be checked.
+- Any app-size change forces: flash app → `read_modaddr.py` → `make flac` → flash
+  module. Every UI-string edit changes the size. **Batch edits before building.**
+- Defaults point at `$(PORT)/build`, which does not exist. Pass
+  `--app-bin ../build-desktop/tinydesk.bin` and
+  `APP_ELF=.../build-desktop/tinydesk.elf APP_BIN=.../build-desktop/tinydesk.bin`.
+- `mp3dec_decode_frame()` has a **16,592-byte stack frame**; the play task stack
+  is 24,576 for that reason. Measure any new decoder with `-fstack-usage` — an
+  overflow reboots the watch with no message.
+- The module cannot call libc. Declare byte routines `extern "C"` in the module
+  source; do NOT `#include <string.h>`.
+- Toolchain `export.sh` fails on a missing `riscv32-esp-elf-gdb`; set `IDF_PATH`,
+  `IDF_PYTHON_ENV_PATH`, `IDF_TOOLS_PATH` and put
+  `~/.espressif/tools/xtensa-esp-elf/esp-13.2.0_20240530/xtensa-esp-elf/bin` on
+  `PATH`, then `ninja -C build-desktop` / `build-slotb`.
+
+## Instrument faults, all still live
+
+- USB mirror renders the **app UI** but not multi-line Terminal output. Use System
+  Monitor for heap figures, SSH for tables — never for a memory measurement (a
+  connected SSH session alone costs ~30 KB internal, entry 58).
+- Some terminal commands hang the shell with no output; Ctrl+C recovers.
+- A warm reset sometimes leaves the SD unmounted — Music shows `(no card)`.
+- The terminal loses focus easily after a window closes; type a character and
+  check it echoes before sending a command.
+- SFTP to the watch needs `--host 10.10.0.18`; the tool defaults to .15.
 
 ## 2026-12-04: entry 58 — the "30 KB RAM transient" was the SSH server
 
