@@ -1,7 +1,42 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-03T20:20
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-03T20:25
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
+
+## 2026-12-03: entry 48 — the IRAM alias measured; 98% is load-bearing
+
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `19576b5` (entry 48); fork
+`b498e16`. Nothing built or flashed — this cycle read two ELFs and their maps.
+Watch still runs entry 47's reverted build.
+
+**The 1:1 cost is proven, not assumed.** `.iram0.text` 113,915 + vectors 1,027 +
+end 257 = 115,199; `.dram0.dummy` = 115,200. `_heap_start` = `dram0_0_seg` origin
++ `.data` + `.bss` + that dummy. Both personalities have **identical** IRAM
+(`_iram_text_start` 0x40378404 → `_iram_text_end` 0x40394200) because emulator
+code is flash-resident; their `_heap_start` differs by exactly the `.bss`+`.data`
+difference (50,152 = 49,768 + 384). So **1 byte of `IRAM_ATTR` = 1 byte of data
+RAM.** 115,200 / 0x53700 = 33.7%, so "a third of the DRAM segment" was right.
+
+**What's in it — all required:** `spi_master` 3,416 (flash ops with cache off);
+BT `lld_con/scan/adv` 8,732 (radio ISR timing); `phy_reg` 2,771; `esp_flash_api`
+2,761 (same cache-off reason); `xtensa_vectors` 1,506; USB `hcd_dwc` 1,305;
+`spi_bus_lock` 1,109; `cpu_start` 1,006; newlib `locks` 923. Plus WiFi packet
+processing, FreeRTOS, TLSF, ringbuf.
+
+**Only disposable slice: 2,220 B of RMT** (`rmt_tx` 1,791 + `rmt_encoder` 429),
+pulled in *solely* by MicroPython's `td_py_hw_esp.c.obj`. Port never calls RMT.
+MicroPython also drags in Wiznet — flash only, 0 IRAM.
+
+**NOT established:** 2,220 is read off the IRAM section, not measured as a heap
+delta. The ratio is proven; that specific saving is not.
+
+**Conclusion — the last big lever is also a dead end.** Same shape as entry 47:
+looks reclaimable, is the price of correctness. Memory line is now complete:
+every large item named, every apparent lever tested.
+
+**If RMT is ever removed:** one cycle, edit the bindings, rebuild both, flash,
+read `mem heap` against 78,459 / 72,519 — and note it moves both module bases,
+so `make modaddr` + module reflash is owed.
 
 ## 2026-12-03: entry 47 — the reserve is NOT a lever; halving it measured and reverted
 
