@@ -1,14 +1,47 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-04T11:50
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-04T13:05
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
 
-## 2026-12-04: entry 54 — Music browses the card as a folder tree (operator verdict OWED)
+## 2026-12-04: entry 55 — entry 54 PASSED on the glass
 
-**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `2c72635` (entry 54); fork
-`a539788`. Both slots flashed and read back identical, `otadata` erased, board on
-`ota_0`. Working-flash backup: `~/twatch-backup/working-2026-12-04-musicbrowse.bin`
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `70f83c4` (entry 55); fork
+`a539788`. No code changed and nothing was flashed this cycle — the watch runs
+entry 54's images unmodified.
+
+**Operator: *"perfect. pass."*** The Music folder browser works as a wearer meets
+it: Start menu → Music, folders descend and climb, a FLAC in an album folder
+plays. Entry 54's mirror-based readings and the operator's verdict now agree from
+two directions.
+
+**Not covered by that sentence** (so still owed, not passed): auto-advance was
+exercised by the agent only; `Various` and its "no FLAC here" line were not named;
+no MP3 played because none can — 640 of 999 files on this card are MP3.
+
+**Running build:** desktop 2,801,376 B in `ota_0`, slot B 3,133,168 B in `ota_1`,
+FLAC blob at `0xC00000`/`0xE00000` linked for `inst=0x42aa0000 data=0x3cca0000
+host=0x3c24d688`. Restore point:
+`~/twatch-backup/working-2026-12-04-musicbrowse.bin`
 (sha256 `50b30631b063689a1793a3c1d7cf17f4f6254a5bda8f3f8819de634f9aa2aabb`).
+
+**NEXT: MP3 — the only remaining gap in the music line.** The browser reaches 76
+folders and can fill 359 of them. Decided shape: minimp3 (CC0, single header, no
+allocation, MPEG1/2/2.5 layer III) in the same `modules` blob beside micro-flac,
+selected by a format field on `modcall_t`, decoder state in PSRAM (a 16 KB
+internal block would starve the SSH floor). The format is admitted in exactly one
+place — `name_is_flac()` in `music_player.c` — which is where a second extension
+belongs. **Decode rate at 320 kbps is UNMEASURED** and is the number that could
+change the plan; time it before deciding whether the write loop needs anything.
+
+**Still owed from entry 54, both instrument limits:** the desktop's own `mem heap`
+after `.dram0.bss` grew 2,432 bytes (the USB mirror will not render multi-line
+command output; use SSH, and read before the session exists). The by-ear audio
+check is now partly answered — the operator heard the music to pass it.
+
+## 2026-12-04: entry 54 — Music browses the card as a folder tree
+
+**Fork `a539788`.** Both slots flashed and read back identical, `otadata` erased,
+board on `ota_0`.
 
 **The Music window walks folders now.** It was one flat directory of 256 `.flac`
 names, so this card's 999 files across 76 folders showed only the two test tones.
@@ -16,14 +49,13 @@ Now: folders + FLAC, folders first, natural sort (`Disc 10` after `Disc 9`),
 Enter descends/plays, Up climbs (hidden and inert at the root), playing row
 matched by path, finished track auto-advances to the next file in the folder.
 
-**Verified on the glass** (USB mirror, this cycle): `/sd/media/audio` root; 18
-artists in order; Pink Floyd's 14 albums 1967→1994; The Wall's 26 tracks 01→26
-with the path line reading `../Pink Floyd/1979 - The Wall`; play with a live
-clock; the 8-second tone finished and tone1000 started by itself; Stop → idle;
-Up reselected the folder just left (proved by scrolling out of row 18 of 18).
-**Operator has NOT tested yet.**
+**Verified on the glass** (USB mirror): `/sd/media/audio` root; 18 artists in
+order; Pink Floyd's 14 albums 1967→1994; The Wall's 26 tracks 01→26 with the path
+line reading `../Pink Floyd/1979 - The Wall`; play with a live clock; the 8-second
+tone finished and tone1000 started by itself; Stop → idle; Up reselected the
+folder just left (proved by scrolling out of row 18 of 18).
 
-**Empty folders say why now:** `no FLAC here (105 other files)` / `empty folder`.
+**Empty folders say why:** `no FLAC here (105 other files)` / `empty folder`.
 `Various` is 105 MP3s and `TMBG - Flood` is 19 — both were silent-empty before.
 
 **THE MODULE LESSON — `check_addr_fresh.py` IS NOT ENOUGH.** The two mmap bases
@@ -44,21 +76,7 @@ matter the window size, and single-line `ssh status` stopped rendering too after
 the first session. The mirror still renders the *app UI* fine, which is why the
 browse verification worked. For tables: start SSH, read, close — and read the
 heap BEFORE the session exists, or redirect to a card file and `cat` it over SSH
-(this was attempted; the redirect produced an empty file, so it is unproven).
-
-**Owed measurements:** the desktop's own `mem heap` figure (not read — see
-above); the operator's verdict on the browse.
-
-**NEXT CYCLE: MP3.** 640 of the 999 files on this card are MP3 and none can play,
-so the browser now reaches folders it cannot fill. Decided shape: minimp3 (CC0,
-single header, no allocation) in the same `modules` blob beside micro-flac,
-selected by a format field on `modcall_t`, decoder state in PSRAM (a 16 KB
-internal block would starve the SSH floor). Decode realtime on this part is
-UNMEASURED — 320 kbps is the common bitrate on this card and must be timed.
-
-**Root order:** `/sd/media/audio` first (the shipped card), then
-`/sd/ROCKBOX/Audio`, then `/sd/music`. The Rockbox tree is a REFERENCE copy on a
-loop-mounted image, not the card in the watch — do not copy it over.
+(attempted; the redirect produced an empty file, so it is unproven).
 
 ## 2026-12-03: entry 53 — audio follows the USB-C DAC (PASSED on the glass)
 
