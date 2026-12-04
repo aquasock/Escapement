@@ -1,7 +1,47 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-03T19:20
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-03T20:20
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
+
+## 2026-12-03: entry 47 — the reserve is NOT a lever; halving it measured and reverted
+
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `e864ba4` (entry 47); fork
+`b498e16`. Watch runs the reverted build (sizes identical to entry 44's, so no
+module rebuild owed).
+
+**Do not try to reclaim `CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL` again.** Halving
+32,768 -> 16,384 was built, flashed and booted. Result, against 32,768:
+
+```
+            total    used    free   min-free
+32768      305951  226728   79223      72527
+16384      289879  211092   78787      62659
+```
+
+Free went **down** 436 B; the reported total fell by almost exactly the 16,384
+removed; **min-free fell 9,868 to 62,659 — below the 65,536 SSH floor.** The
+reserved bytes do not return to the general pool when the figure shrinks. Entry
+46's "reclaimable" claim was reasoning from the mechanism, not measurement.
+
+**Reverted and verified:** both files back at 32,768, rebuilt, both slots flashed
+and read back identical, `otadata` erased, board reports `free 78459 / min-free
+72519 / largest 31744` (pre-experiment was 72,527). `/root/modaddr.txt` still
+`inst=0x42aa0000 data=0x3cca0000`; `music` plays.
+
+**Correction to entry 46: there are TWO 32,768 regions, not one.**
+- `0x3fcbb380` — the reserve; this is the one the setting controls (halved when
+  the setting did, pointer-identical across the change).
+- `0x3fcf0000` — 32,768 B, 32,032 free, **did not move**. Identity NOT
+  established. Entry 41 called this the reserve; that attribution is now
+  contradicted. Untouched memory, not a fault.
+
+**Backup taken before the experiment:**
+`~/twatch-backup/working-2026-12-03-1920-pre-reserve.bin`, sha256
+`da845d83...7eada`, verified against the chip and against both build files.
+
+**Memory line is closed, both outcomes recorded:** tasks clear the 2,048 floor
+(44, passed on glass 45); heap low-water is MicroPython's init, not card reads
+(44); the 32 KiB is named (46); reclaiming it is a measured dead end (47).
 
 ## 2026-12-03T19:41: full 16 MiB backup taken before the reserve change
 
