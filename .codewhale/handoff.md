@@ -1,7 +1,45 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-03T21:36
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-03T22:05
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
+
+## 2026-12-03: entry 53 — audio follows the USB-C DAC (PASSED on the glass)
+
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `0444a2d` (entry 53); fork
+`5b697f2`. Flashed both slots, verified, board on `ota_0`.
+
+**Operator: *"pass. everything works perfect. i can plug and unplug the dac during
+playback and the audio switches perfectly now."*** Both directions of the rule:
+DAC in → speaker silent, audio on the DAC. DAC out → speaker returns.
+
+**What was missing:** the DAC path was never broken — `uac2` worked since entry 17
+— but nothing fed it. `sound_stream_write_stereo_wait()` wrote to I2S
+unconditionally. Now `dac_route(rate)` decides **per write**, not at stream open,
+which is why mid-song plug/pull works with no state to unwind. While routed,
+nothing goes to I2S so the amp's ring drains and the speaker goes quiet.
+
+**The rate is the admission test** — DAC offers 8000/16000/32000/44100/48000/96000.
+Music + Pokemon Mini (44100) and Tamagotchi (16000) can route; **Game Boy (43691)
+and NES (44172) cannot** and stay on the speaker rather than being silently
+resampled into a pitch change. Routing those is a separate decision.
+
+**Also:** `s_stream_rate` remembered at open; `moddata.at` app size → 2798944.
+Module bases were **re-read and had NOT moved**, so no module rebuild was needed —
+the rule is a check, not a reflex. `check_addr_fresh.py` passes.
+
+**Speaker path verified separately** (fallback must be tested to be a fallback):
+440 Hz tone audible with no DAC, 352,800 frames, 0 errors.
+
+**OPEN:** DAC volume is `50% / -18.00 dB` and attenuates samples; the speaker path
+does not. Outputs are **not level-matched**, and Mute/25/50/75/Max governs neither.
+Options: drive `uac2 set vol` from the shared volume control, or hold DAC at unity.
+
+**Not exercised:** reconnect under full-ring load (USB-003 — a jack change is a USB
+disconnect). Pulled/replaced during playback worked; a deliberate re-enumeration
+mid-stream was not provoked.
+
+**Recovery note:** in OTG host mode there is **no USB console** — only telnet (23).
+Switch to "Normal: PC" in Settings → USB to get the USB mirror back.
 
 ## 2026-12-03: entry 52 — module bases refreshed; MUSIC PLAYS
 
