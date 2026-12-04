@@ -1,3 +1,33 @@
+## 45 COMMIT Unreleased 2026-12-03T18:55:57-07:00
+
+#### Coming From:
+
+Unreleased b4ec2a1
+
+#### Purpose:
+
+Record the operator's result for entry 44's resized touch task, which was flashed with its test still owed.
+
+#### Outcome:
+
+ENTRY 44 PASSES AND THE OPERATOR'S TWO SENTENCES CLOSE THE HALF THAT COULD NOT BE MEASURED -- *"i played gbc. worked perfect."* The resize was made on a high-water mark read from the DESKTOP personality, and the reason for the extra 256 bytes above the strict 4,352 minimum was that slot B runs the app-touch callbacks on the same `tdtouch` task and has no shell, so its figure cannot be read at all; the test therefore had to be an operator using it, not an instrument. Reaching a Game Boy Color cartridge means tapping through the picker first, because the picker has no keyboard path in that personality, so the press path was necessarily exercised before a cartridge ever started -- and playing the game exercises the margins' shared control on top of it. The result also re-confirms two things entry 44 could only assert from the stage trail: that slot B boots the newly flashed `ota_1` image, and that a cartridge starts under it. What this does NOT establish is a number -- no high-water mark was read after the run and none can be in that personality, so the claim is that the task survived real use rather than that it sits at any particular figure. The desktop's reading of 2,432 never-touched of 4,608 remains the only measurement there is, and it is where entry 44 left it. NO SOURCE CHANGED in this cycle and none needed to: the watch is running entry 44's images, `eae6af85` in `ota_0` and `9e2833d1` in `ota_1`, unmodified, and this entry is recorded so the verdict sits against the build it describes. THE MEMORY LINE IS NOW CLOSED EXCEPT FOR ONE ITEM AND THAT IS WORTH STATING WITH THE VERDICT RATHER THAN LATER: every port task clears the 2,048-byte floor, the heap low-water is understood rather than wondered about, and the only thing left unattributed is the 32,768-byte buffer that entry 44 excluded Bluetooth, WiFi, the card and the panel bus from. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read during this session, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules, the numbering after entry 44 and the 100-entry limit, the log standing at 45.
+
+#### Next Steps:
+
+THE 32,768-BYTE BUFFER IS THE ONLY THING THE MEMORY LINE STILL OWES, and the next step is the malloc trace entry 44 names rather than another subsystem switch: four candidates are excluded by measurement, and it is an IDF component's early internal allocation, so a trace recording the return address of every allocation above 16 KB would name it outright. THE IRAM ALIAS IS THEN THE LAST BIG LEVER AND THE BIGGEST UNEXAMINED ONE at 115,200 bytes, a third of the DRAM segment, where code forced into internal RAM is charged against data RAM on this part -- anything carrying `IRAM_ATTR` that does not need it costs twice. THE MODULE TOOLING IS OWED A REFRESH BEFORE THE NEXT BLOB BUILD: `modules/moddata.at` records bases the board no longer has (`0x42ae0000` against a live `0x42aa0000`), so `check_addr_fresh.py` refuses every module link until `make modaddr` runs with the board booted and both module regions are reflashed; the running firmware is unaffected because `music` plays. `/etc/board.conf.bak` is still on the littlefs and can be deleted. THE REST OF THE ORDERED WORK IS UNCHANGED: `s_apps[]` and `slotb_app_descs[]` are joined by position and only their length is checked; `TD_MAX_APPS` is 32 of 32; `TAMA_ACT_EXIT` is gated, named, handled and unreachable; the Tamagotchi still has one shared `tama.sav`; savestates give no feedback on the glass for Game Boy and Pokemon Mini; the cross-cartridge savestate refusal is unexercised on Pokemon Mini; the picker repaints each left column label at full height on start-up and rescans the card on every launch; `/root/Apps/pm.py` is orphaned; the 0x1A000 stage trail and 0x1B000 launch record are owed removal; the unchecked `spi_device_acquire_bus()` return is the operator's decision; the stall-log experiment is stashed as `stash@{0}`; the cold-boot panel ordering fault found in entry 33 is STILL UNTESTED; `core-syntax.md` still names the wrong device; Pokemon Mini and the Tamagotchi have still not been launched since the split; and entry 42's item stands -- the emulator commands, and so the diagnostics behind them, are unreachable on a watch running the shipped images.
+
+#### Files Modified:
+
+None.
+
+#### Status:
+
+- Build: N/A
+- Deployment: N/A
+- User Test: PASS
+
+---
+
 ## 44 COMMIT Unreleased 2026-12-03T18:52:23-07:00
 
 #### Coming From:
