@@ -1,7 +1,48 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-03T21:02
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-03T21:23
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
+
+## 2026-12-03: entry 51 — use SSH for diagnostics, not the USB mirror
+
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `e17e361` (entry 51); fork
+`37d37ab`. Watch running, SSH up, desktop on `ota_0`.
+
+**`tools/watch-ssh.py` — use this to read tables off the board.**
+
+```sh
+tools/watch-ssh.py --ping                    # is the slot free?
+tools/watch-ssh.py 'mem tasks' 'bt status'   # several cmds, one connection
+```
+
+The USB mirror is 40x26 and scrolls tables away; SSH returns plain unwrapped text.
+That limitation cost cycles (entry 37 and every `py -c` workaround since).
+
+**Four traps, all in the tool's docstring:**
+- **One channel per connection.** A second `exec_command()` fails
+  `Secsh channel 1 open FAILED: Administratively prohibited` + EOFError. Looks
+  like auth/firewall; it isn't. One shell channel, many commands.
+- **`invoke_shell()` with NO pty.** With a pty you get an ANSI repaint of the
+  desktop's Terminal, not output — that reads as a hang.
+- **No pipes.** `mem heap | head` fails `tdsh: open '-4'`. Redirect to a file.
+- **One client at a time** (SSH-003). I hung the slot with unclosed connections
+  this session and the operator had to reboot. The tool closes in `finally`.
+
+**THE COST — govern how you use it:**
+
+```
+                 free   largest   min-free
+USB shell      78,303    31,744     72,519
+SSH session    28,815     8,192      4,939
+```
+
+~49 KB of internal RAM and it collapses the largest free block to 8 KiB. Use it
+to read a table, then close it. **Not started at boot** (`ssh.autostart = 0`) —
+after any reboot it must be started from the glass or over telnet first.
+
+**Telnet (23) is not an alternative interface:** it logs in but hands you the
+desktop's Terminal window, so keystrokes go through the desktop's escape parser
+(a typed `ssh start` was swallowed once). Needs an ANSI-stripping client.
 
 ## 2026-12-03: entry 50 — BLE and WiFi coexist under a 2 MiB transfer
 
