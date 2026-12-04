@@ -1,9 +1,57 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-03T18:30
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-03T19:00
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
 
-## 2026-12-03: entry 43 — shell stack PASSES; `tdtouch` is under its floor
+## 2026-12-03: entry 44 — memory line closed except one unnamed buffer
+
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `7c66fa3` (entry 44); fork
+`t-watch-ultra` `e4bfbe9`. **FLASHED AND RUNNING — USER TEST OWED.**
+
+**Built, flashed and verified this cycle:** desktop `eae6af85...` and slot B
+`9e2833d1...`, both slots written, both read back byte-identical to their OWN
+build, both confirmed to differ from each other, `otadata` erased and read back
+all `0xFF`, desktop up on `ota_0`. Image sizes unchanged (2,798,752 /
+3,130,384), so **no `make modaddr`, no module reflash owed**.
+
+**The three answers:**
+
+- **The 32,768 block is NOT Bluetooth.** Still present at `0x3fcbb380` with
+  `bt.enable = 0`. Not a task stack (that address is in no task's home). Not
+  WiFi (pools are 8+8 x 1,600 B, in the 1-2 KB bucket; still there with
+  `network autowifi off` and no `wifi` task at all). Not the SD card (unchanged
+  after `sd umount`). Not `spi_bus_initialize` (`max_transfer_sz` `0x40000+8`).
+  It is an IDF component's early internal buffer. **Next step is a malloc trace
+  that records the return address above 16 KB**, not another subsystem switch.
+- **Min-free dip was NOT the card read.** Ladder on one fresh boot: `74195`
+  before MicroPython, `70095` after `py -c "print(1)"`, and **the same 70095**
+  after a 1 KiB read and after a 64 KiB read. The 4,100 bytes are MicroPython's
+  own init. A fresh boot's 74,195 clears the 65,536 SSH floor.
+- **`tdtouch` fixed: 3,072 -> 4,608.** Was 768 never-touched, 1,616 under the
+  floor. Now reads **2,432**, inside by 384. Cost: internal free 80,019 ->
+  78,599, min-free 68,559 (still above 65,536).
+
+**All port tasks now clear the 2,048 floor:** tdsh 7,820, statusbar 4,068,
+tdtouch 2,432, tdpaint 2,820, tdpwrkey 2,908, tinydesk 2,720, tdpusher 2,320,
+bleuart 2,220.
+
+**Instrument traps re-met this cycle:** slot B's USB mirror is dead whenever it
+draws pixels (DSP-003) — read its stage trail at `0x1A000` instead (this boot:
+`SLBS` stage 5 = SD, 1,576 ms). A coredump whose app SHA matches neither running
+build is stale, not a panic. `grep`, `rm -f`, `log` and `modload` do not exist in
+tdsh. `board set <key> <value>` is the supported writer for `board.conf`.
+
+**Pre-existing tooling trap, reported not fixed:** `modules/moddata.at` records
+`inst=0x42ae0000 data=0x3cce0000 app=3129296`; the board reports
+`inst=0x42aa0000 data=0x3cca0000`. So `check_addr_fresh.py` refuses every module
+link from this tree. Harmless to the running firmware (`music` plays, so the
+flashed blob matches the live mapping). Refresh with `make modaddr` (board
+booted) then reflash `0x0C00000` and `0x0E00000`.
+
+**THE TEST OWED:** go through slot B into a cartridge and use the touch margins —
+that is the resized task. `/etc/board.conf.bak` is still on the littlefs.
+
+## 2026-12-03: entry 43 — shell stack PASSES; `tdtouch` was under its floor
 
 **BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `05cbd82` (entry 43); fork
 `t-watch-ultra` `e1f36a6`. No firmware built or flashed this cycle; the watch
