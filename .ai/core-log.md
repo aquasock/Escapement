@@ -1,3 +1,33 @@
+## 55 COMMIT Unreleased 2026-12-04T13:04:55-07:00
+
+#### Coming From:
+
+Unreleased 7ead872
+
+#### Purpose:
+
+Record the operator's result for entry 54's folder browser, which was committed and flashed with its user test still owed.
+
+#### Outcome:
+
+ENTRY 54 PASSES AND THE OPERATOR'S VERDICT IS *"perfect. pass."*, which closes the one thing that entry left owing and confirms the Music window on the glass rather than through the USB mirror the agent had been reading. What that sentence establishes is that the browse-and-play path works as a wearer meets it: the Start menu opens Music, folders descend and climb, a FLAC file in an album folder plays, and the window reads correctly while it does -- and because entry 54's verification had already walked the same path over the mirror with the row counts, orderings and counters it recorded, the operator's acceptance and the instrument's readings now agree from two directions. What it does NOT establish is anything entry 54 did not build, and that boundary is worth stating plainly because this is a one-sentence verdict: the auto-advance to the next track was exercised by the agent and not by the operator, `Various` and its "no FLAC here" line were not named in the report, and no MP3 was played because none can be -- 640 of the 999 files on this card are MP3 and the browser currently reaches folders it cannot fill. NO SOURCE CHANGED in this cycle and none needed to: the watch is running entry 54's images unmodified, desktop 2,801,376 bytes in `ota_0` and slot B 3,133,168 in `ota_1`, with the FLAC blob at `0xC00000`/`0xE00000` linked for `inst=0x42aa0000 data=0x3cca0000 host=0x3c24d688`, so this entry is recorded so the verdict sits against the build it describes and the images are not rebuilt merely to stamp a second hash. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules, the Status values, the numbering after entry 54 and the 100-entry limit, the log standing at 55.
+
+#### Next Steps:
+
+THE ONLY REMAINING GAP IN THE MUSIC LINE IS MP3, AND IT IS THE WHOLE OF WHAT A PERSON WOULD NOTICE NEXT: the browser now reaches 76 folders on this card and can fill 359 of them, while the 640 MP3 files in the other folders show as `no FLAC here` rather than as music. The shape decided in entry 54 and not yet built is minimp3 (CC0, single header, no allocation, MPEG1/2/2.5 layer III) inside the existing `modules` blob beside micro-flac, selected by a format field on the call, with the decoder state in PSRAM because a 16 KB internal block would starve the SSH server's floor; the format is admitted in exactly one place (`name_is_flac()` in `music_player.c`), which is where a second extension belongs. THE DECODE-RATE QUESTION IS THE ONE THAT COULD CHANGE THE PLAN AND IT IS UNMEASURED: the common bitrate on this card is 320 kbps and nothing has timed an MP3 decode on this part, so a cycle that builds the decoder should time it on a 320 kbps file before deciding whether the player needs anything beyond the existing write loop. TWO MEASUREMENTS ENTRY 54 LEFT OWED ARE STILL OWED, both because the USB mirror stopped rendering multi-line command output: the desktop's own `mem heap` figure after the path buffers grew `.dram0.bss` by 2,432 bytes, and the audio itself by ear rather than by counters -- the second is now partly answered by this verdict, since the operator heard the music to pass it. THE VOLUME LINE IS UNTOUCHED AND WAITS BEHIND MP3: the DAC applies its own `50% / -18.00 dB` while the speaker path does not, so the two outputs are not level-matched and the Mute/25/50/75/Max control governs neither in OTG host mode, and the two honest fixes remain driving `uac2 set vol` from the shared control or holding the DAC at unity. THE REST OF THE ORDERED WORK IS UNCHANGED: Pokemon Mini and the Tamagotchi are admitted by the DAC's rate test and need only a decision; `s_apps[]` and `slotb_app_descs[]` are joined by position and only their length is checked; `TD_MAX_APPS` is 32 of 32; `TAMA_ACT_EXIT` is gated, named, handled and unreachable; the Tamagotchi still has one shared `tama.sav`; savestates give no feedback on the glass for Game Boy and Pokemon Mini; the picker repaints each left column label at full height on start-up and rescans the card on every launch; `/root/Apps/pm.py` is orphaned; the 0x1A000 stage trail and 0x1B000 launch record are owed removal; the unchecked `spi_device_acquire_bus()` return is the operator's decision; and `/etc/board.conf.bak` is still on the littlefs and can be deleted.
+
+#### Files Modified:
+
+None.
+
+#### Status:
+
+- Build: N/A
+- Deployment: N/A
+- User Test: PASS
+
+---
+
 ## 54 COMMIT Unreleased 2026-12-04T11:44:48-07:00
 
 #### Coming From:
