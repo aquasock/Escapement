@@ -166,4 +166,32 @@ None.
 - Deployment: N/A
 - User Test: PASS
 
+## 7 COMMIT Unreleased 2026-12-05T12:39:26-07:00
+
+#### Coming From:
+
+Unreleased eff8a68
+
+#### Purpose:
+
+Lighten the Slate margin preset's face one step, keeping the amber border and cream label entry 5 gave it.
+
+#### Outcome:
+
+THE SLATE FACE IS NOW `0x18E3` (`#181C18`) instead of `0x10A2` (`#101410`) -- one step on a ladder the operator is walking by eye. THE STEP WAS CHOSEN AGAINST A COMPUTED LADDER RATHER THAN BY PICKING A NUMBER: the original grey's channels are not equal (r5=2, g6=5, b5=2), so it carries a slight green cast, and a naive "make it lighter" that moved each channel by the same amount would have flattened it toward neutral and changed its character. Each step raises r5 and b5 by one and g6 by two, which preserves the cast. THE FIRST LADDER ATTEMPT WAS WRONG AND WAS CORRECTED BEFORE THE COMMIT: the comment drafted four values by hand and two of them were not on the step rule at all, which a check of the arithmetic caught -- each computed value is now printed beside the table so the next adjustment does not have to recompute or re-derive the rule, only pick the next line. THE WINDOW BODY FOLLOWS WITHOUT A SECOND EDIT, because `margin_apply()` defines the theme's reserved palette slot from the active preset's face, so Slate's window body is this same value; the two surfaces cannot drift apart, which was the point of entry 4's mechanism. THE CHANGE IS ONE WORD in `s_margin_presets[]` plus the ladder comment, and the image sizes did not move -- desktop `0x2b02a0` (2,818,720) and slot B `0x3013b0` (3,150,768), identical to entries 4, 5 and 6 -- so `check_addr_fresh.py` reports the module fresh and it was NOT relinked. THE HOST SUITE IS UNCHANGED at 51 of 52 with only the long-standing `board_keys` failure, and `api_stable` passes without a re-record because no public declaration moved. All four regions were written and read back with `verify_flash` reporting a matching digest for each, and the board was hard-reset and captured at 5,157 bytes parsing as `[Start]`, `root` and its Wi-Fi indicator. THE USER TEST IS OWED AND THIS IS THE FOURTH CONSECUTIVE CYCLE whose result is a lightness judgement the agent cannot make: whether one step is enough, whether it overshot, and whether the face still reads as a recess under the amber border are questions about how it looks, and the mirror carries characters rather than colours. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules that forbid lists and code blocks in Outcome and Next Steps, the Status values, the numbering after entry 6 and the 100-entry limit, the log standing at 7.
+
+#### Next Steps:
+
+IF ONE STEP IS NOT ENOUGH, THE NEXT VALUE IS ON THE LADDER in the comment beside `s_margin_presets[]`: `0x2124` (#202420), then `0x2965`, `0x31A6`, `0x39E7`. The comment records that above about `0x31A6` the face stops reading as a recess against the amber border and competes with it, so the useful range is two more steps. IF IT OVERSHOT, the original `0x10A2` is one line away. THE SAME LADDER IS THE PLACE TO ADJUST THE AMBER FACE if it wants company, though that one is a brown and the rule above does not describe it. THE MIRROR'S INPUT PATH IS NOW THE ONLY THING STANDING BETWEEN THIS LINE AND INDEPENDENT VERIFICATION at eleven cycles: four consecutive lightness and colour cycles have shipped unseen and every one has needed the operator's eye, which is a cost that would now be paid once rather than every cycle. IT DESERVES A CYCLE OF ITS OWN. SEEKING REMAINS THE NEXT BUILD CYCLE the operator named, with the estimated MP3 length to settle before a seek target is computed from it. THREE REFERENCE ITEMS ARE QUEUED AND SMALL: a YAML validator for `core-reference.md` section 5, a record of the DTR/RTS trap, and a routing row for the bootloader-after-`no_reset` state that TOL-006 documents. THE EMULATOR'S FIVE-POSITION VOLUME IS STILL ITS OWN. THE EIGHT `zzogg_*` FILES ARE STILL OWED REMOVAL from `/sd/media/audio/`. A DECODE-MARGIN TIMER INSIDE THE MODULE REMAINS WANTED. TWO SMALLER DEFECTS REMAIN QUEUED: the zero-byte file that reports `finished` rather than an error, and `.m3u` playlists. THE REST OF THE ORDERED WORK IS UNCHANGED: Pokemon Mini and the Tamagotchi are admitted by the DAC's rate test and need only a decision; `s_apps[]` and `slotb_app_descs[]` are joined by position and only their length is checked; `TD_MAX_APPS` is 32 of 32; `TAMA_ACT_EXIT` is gated, named, handled and unreachable; the Tamagotchi still has one shared `tama.sav`; savestates give no feedback on the glass for Game Boy and Pokemon Mini; the picker repaints each left column label at full height on start-up and rescans the card on every launch; `/root/Apps/pm.py` is orphaned; the 0x1A000 stage trail and 0x1B000 launch record are owed removal; the unchecked `spi_device_acquire_bus()` return is the operator's decision; and `/etc/board.conf.bak` is still on the littlefs and can be deleted.
+
+#### Files Modified:
+
+None in this repository; the fork carries the change at `29d4732`.
+
+#### Status:
+
+- Build: PASS
+- Deployment: PASS
+- User Test: NOT RUN
+
 ---
