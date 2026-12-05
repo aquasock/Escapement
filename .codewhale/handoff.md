@@ -1,12 +1,21 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T12:00
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T11:59
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
 
 ## State right now
 
-**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `91f074c` (entries 74–94);
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `aa10ed6` plus a rollover — see below;
 fork `d617088`.
+
+**THE ACTIVE LOG WAS ROLLED OVER.** `.ai/core-log.md` restarted at entry 1; the
+previous 94 entries are `archived_logs/core-log-2026-12-05-1157.tar.gz`
+(sha256 `342c83d2…1a5faa`, verified byte-identical before clearing). core.md
+forbids consulting an archive without the operator's approval — **ask before
+reading it.** Everything needed to resume is restated in entry 1 and in this file.
+
+> **EVERY `entry NN` REFERENCE BELOW IS TO THE ARCHIVED LOG** (entries 1–94),
+> not to the new one. Nothing in this file cites a new-log entry yet.
 
 ```
 desktop   2,817,392 B (0x2afd70) in ota_0   slot B  3,149,408 B (0x300e60) in ota_1
@@ -26,7 +35,8 @@ spare row at 19.
 
 **`host=` is NOT monotonic in image size.** Seen: d720 → d718 (shrank 176 B,
 entry 75) → d720 (grew 912 B, entry 77) → d778 (entry 79) → d758 (entry 83,
-held 85-88) → d750 (entry 89). Re-read it, never infer it from a size delta.
+held 85-88) → d750 (entry 89) → d760 (entry 91). Re-read it, never infer it from
+a size delta.
 
 ## The Music window as it stands
 
