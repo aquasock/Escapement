@@ -1,11 +1,11 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T09:00
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T09:05
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
 
 ## State right now
 
-**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `d0fe590` (entries 74–79);
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `c897619` (entries 74–80);
 fork `18b1469`.
 
 ```
@@ -74,20 +74,19 @@ NOT made on the agent's own initiative. Ask before touching either.
 
 ## What is next, in order
 
-1. **The operator's progress-bar test** — owed. Play a track of known length and
-   watch that the bar reaches the end when the sound does. A VBR MP3 is the one
-   format whose length is estimated (file size over bitrate), so it is the one
-   that can visibly drift.
-2. **Seeking** — the next cycle the operator named. `td_progress` becomes
+1. **Seeking** — the next cycle the operator named. `td_progress` becomes
    focusable like `td_slider`, and a seek path has to reach the decoder — which is
    the module ABI question entry 79 avoided rather than answered.
-3. **Delete the 8 `zzogg_*` files** from `/sd/media/audio/` — entry 71 recorded
+   **Settle the MP3 estimate first:** a VBR file's total is file size over
+   bitrate, and a seek built on an estimate lands in the wrong place. Either have
+   the operator play a known VBR file, or make the probe count frames.
+2. **Delete the 8 `zzogg_*` files** from `/sd/media/audio/` — entry 71 recorded
    the Ogg verdict. The card is **not mounted on this host**; do it over telnet
    or SFTP with the watch reachable, or by hand.
-4. **Decode-margin timer in the module** — four decoders share one loop whose
+3. **Decode-margin timer in the module** — four decoders share one loop whose
    headroom has never been measured; every realtime figure here says playback
    kept up, never by how much.
-5. `.m3u` playlists; the zero-byte-file-reports-`finished` defect (entry 61).
+4. `.m3u` playlists; the zero-byte-file-reports-`finished` defect (entry 61).
 
 ## The invariants that must not be broken
 
