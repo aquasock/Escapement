@@ -1,12 +1,12 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T12:15
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T12:25
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
 
 ## State right now
 
-**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `6d3d5f6`;
-fork `b6b48e8`.
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `f0ab3b7`;
+fork `d481d4a`.
 
 **THE ACTIVE LOG WAS ROLLED OVER.** `.ai/core-log.md` restarted at entry 1; the
 previous 94 entries are `archived_logs/core-log-2026-12-05-1157.tar.gz`
@@ -15,10 +15,10 @@ forbids consulting an archive without the operator's approval — **ask before
 reading it.** Everything needed to resume is restated in entry 1 and in this file.
 
 > **EVERY `entry NN` REFERENCE BELOW IS TO THE ARCHIVED LOG** (entries 1–94),
-> not to the new one. The new log has entries 1 and 2 so far.
+> not to the new one. The new log has entries 1–4 so far.
 
 ```
-desktop   2,818,464 B (0x2b01a0) in ota_0   slot B  3,150,512 B (0x3012b0) in ota_1
+desktop   2,818,720 B (0x2b02a0) in ota_0   slot B  3,150,768 B (0x3013b0) in ota_1
 module    52,501 B text + 11,270 B constants, at 0xC00000 / 0xE00000
           linked for inst=0x42aa0000 data=0x3cca0000 host=0x3c24d7d8
           (all four regions read back and digest-verified)
@@ -26,7 +26,7 @@ restore   ~/twatch-backup/working-2026-12-04-transport.bin
           sha256 b2f606ad02d87784389f731bc3433dfec4d38d95e522ea4bc3f80c88caf853bc
           (entry 72's app -- THREE cycles behind; not the current image)
 formats   FLAC, MP3, WAV, Ogg Vorbis — all four confirmed by ear
-version   TD_VERSION 0.8.0 (margin colour presets)
+version   TD_VERSION 0.9.0 (exact theme colour slot)
 ```
 
 **`band_bottom` IS 19, NOT 17.** `client.h(23) - LIST_ROWS_BELOW(3) - 1`. Entry 87
@@ -140,6 +140,17 @@ and **confirmed on the glass in entry 94 — the Amber palette is settled.**
 
 **`shadow_bg` is coupled to `desktop_bg`.** 234 (`#1C1C1C`) on a black desktop,
 or the shadow vanishes; it is 232 (`#080808`) only when the desktop is grey.
+
+**Amber's window body is `TD_THEME_COLOUR_SLOT` (index 46), not a palette entry.**
+It matches the Edges margin face exactly — `#382008`, which is not in the xterm
+cube at any lightness. The port defines the slot via `display_theme_colour_set()`,
+called from `margin_apply()`, so the window body FOLLOWS the margin preset.
+
+`display.c` resolves every index through `palette_at()`; changing what an index
+means needs `td_full_redraw()`, not invalidate — the cell-diff painter would
+otherwise keep the old colour. `margin_apply_saved()` always applies (default
+preset 0) because it is the only thing that defines the slot; without that,
+a watch that never opened Settings would show a bright green window body.
 
 ## Margin button colours, and how to add a preset
 
