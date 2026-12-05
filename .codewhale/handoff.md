@@ -1,7 +1,109 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-04T19:47
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-04T20:22
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
+
+## 2026-12-04: entry 64 — halved list PASSED; Ogg verdict still owed
+
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `84d014a` (entry 64); fork
+`842b646`. No code changed, nothing flashed this cycle.
+
+**Operator: *"looks perfect. pass."*** on the nine-row library list. That closes
+entry 63.
+
+**ENTRY 62 (Ogg Vorbis) IS STILL `User Test: NOT RUN`.** The operator said "ok.
+nice" in passing before asking for the layout cycle — an acknowledgement, not a
+verdict, and it names no file played. It is recorded as owed rather than assumed.
+
+**The build that answers it is still on the watch**: entry 63/64 changed only
+window layout, no decoding path, so the `zzogg_*` files play exactly as entry 62
+left them. One file and one ear closes it without a rebuild.
+
+**Running build:** desktop 2,812,144 B `ota_0`, slot B 3,143,952 B `ota_1`.
+Module 52,501 B text + 11,270 B constants, `inst=0x42aa0000 data=0x3cca0000
+host=0x3c24d618`. Restore point:
+`~/twatch-backup/working-2026-12-04-halfList.bin`
+(sha256 `5eb6ee4aaea7528f6f704f59990f6827fbc2bf1b9549c9a03a17326ff7c11d0a`).
+
+**Formats: FLAC, MP3, WAV, Ogg Vorbis.**
+
+## Window layout as it stands (23-row client, maximised)
+
+```
+row 0        path line
+rows 1-9     library list (9 rows; computed from client rect, floor 3)
+rows 10-20   EMPTY — the reclaimed band, 9 rows
+row 21       now playing
+row 22       status (time / rate / count)
+row 23       transport  [ Up ][ < ][ Play ][ > ][ Stop ]
+row 24       message line
+```
+
+The band was left empty deliberately and the operator has now seen it and
+called it right, so it is decided space available to be filled.
+
+## NEXT
+
+1. **Fill the reclaimed band — volume control** (operator's queued subject).
+   The shared Mute/25/50/75/Max stepper already exists for the emulators with
+   AUD-001's cubic taper and already scales samples in `sound_stream_write()`,
+   so this drives existing machinery rather than inventing a law.
+   **DAC level matching is the open decision**: the DAC applies its own
+   `50% / -18.00 dB`, the speaker path does not, so outputs are not level-matched
+   and the shared control governs neither in OTG host mode. USB-006 says the
+   DAC's own volume STALLs on mute and does not sound like its reading on
+   headphones; AUD-001 says sample scaling is exact — that argues for holding the
+   DAC at unity and scaling samples. Verify at the line output, not by ear.
+2. Entry 62's Ogg verdict (one file, one ear).
+3. Decode-margin timer in the module (four decoders, one loop, headroom unknown).
+4. `.m3u` playlists; the zero-byte-file-reports-`finished` defect (entry 61);
+   delete the 8 Ogg test files (4 MiB in the library root).
+5. A progress bar was NOT put in the band: it needs a total duration the FLAC
+   handle cannot supply without an ABI change to the module.
+
+## Ground rules that keep costing cycles
+
+- `check_addr_fresh.py` compares **image size only**. The loader also compares the
+  API-table address: after any rebuild diff `g_modhost_ptr` (new ELF) against the
+  blob's `linked_host` (header bytes 40..52). Both must be checked.
+- **Any UI-string edit changes the image size**, which forces: flash app →
+  `read_modaddr.py` → `make flac` → flash module. Batch edits before building.
+- **Make does not track flag changes.** After editing module CFLAGS you must
+  `rm -f modules/build/*.o` or the old objects are reused silently.
+- Defaults point at `$(PORT)/build`, which does not exist. Pass
+  `--app-bin ../build-desktop/tinydesk.bin` and
+  `APP_ELF=.../build-desktop/tinydesk.elf APP_BIN=.../build-desktop/tinydesk.bin`.
+- Vendored decoders and the blob's two windows: prebuilt libs (libm, libgcc)
+  lack `-mtext-section-literals`, so their `.literal` sections cannot be placed
+  within `l32r` reach of code at `0x42aa0000`. Math goes through
+  `modhost_t.math`, libgcc doubles through `modhost_t.libgcc`, and the decoder
+  itself is float-only. See entry 62.
+- Stack frames: `mp3dec_decode_frame()` 16,592 B, stb_vorbis 2,496 B; play task
+  stack is 24,576 for the former. Measure any new decoder with `-fstack-usage`.
+- The module cannot call libc. Declare byte routines `extern "C"`; do NOT
+  `#include <string.h>`. **Definitions outside `extern "C"` get C++ mangling.**
+- Every format is normalised to stereo interleaved int32 at the module boundary,
+  mono duplicated. The player's loop has no channel branches; do not add any.
+- Toolchain `export.sh` fails on a missing `riscv32-esp-elf-gdb`; set `IDF_PATH`,
+  `IDF_PYTHON_ENV_PATH`, `IDF_TOOLS_PATH` and put
+  `~/.espressif/tools/xtensa-esp-elf/esp-13.2.0_20240530/xtensa-esp-elf/bin` on
+  `PATH`, then `ninja -C build-desktop` / `build-slotb`.
+
+## Instrument faults, all still live
+
+- USB mirror renders the **app UI** fine but not multi-line Terminal output. Use
+  System Monitor for heap figures, SSH for tables — never for a memory
+  measurement (a connected SSH session alone costs ~30 KB internal, entry 58).
+- Some terminal commands hang the shell with no output; Ctrl+C recovers.
+- A warm reset (`esptool read_flash`) sometimes leaves the SD unmounted or the
+  mirror blank — reset again across a full boot.
+- The terminal loses focus easily after a window closes; type a character and
+  check it echoes before sending a command.
+- SFTP needs `--host 10.10.0.18` (the tool defaults to .15) and wedges on any
+  timeout — `ssh restart` from the Terminal is the fix.
+- **Arrow keys auto-play the next/previous track while audio is running**; stop
+  playback (`music stop` in a Terminal) before navigating if only the selection
+  should move.
 
 ## 2026-12-04: entry 63 — library list halved (verdict OWED)
 
