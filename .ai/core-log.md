@@ -1,3 +1,33 @@
+## 80 COMMIT Unreleased 2026-12-05T08:59:19-07:00
+
+#### Coming From:
+
+Unreleased 2d2edcb
+
+#### Purpose:
+
+Record the operator's result for entry 79's progress bar, which was built, flashed and verified with its test on the glass still owed.
+
+#### Outcome:
+
+ENTRY 79 PASSES AND THE OPERATOR'S VERDICT IS *"pass. works perfect."*, which closes the progress bar and the duration probe behind it. THE CYCLE THAT PRODUCED IT IS WORTH CONTRASTING WITH THE THREE THAT PRECEDED IT, because the log had carried this work as blocked on a decoder ABI change and the blockage turned out to be a property of where the question was being asked rather than of the problem: the module's state block genuinely has no total, and the file genuinely states its own length, and three cycles passed without anyone noticing that the second fact made the first one irrelevant. The lesson is specific and reusable -- when a plan says a piece of data is unavailable, check whether a DIFFERENT component already holds it before accepting an expensive change as the only route. THE VERDICT COVERS THE BAR AND THE CLOCK, which are the two things a wearer can see: the bar advancing with the sound, and `elapsed / total` reading as a duration rather than as a number. WHAT IT DOES NOT SEPARATELY COVER IS THE ESTIMATED LENGTH, and that is recorded rather than assumed: entry 79's Next Steps asked specifically whether a variable-bitrate MP3 -- the one format whose total is file size over bitrate rather than a declared frame count -- drifted visibly by the end, and the verdict is general enough that it settles the bar rather than that case. THE ESTIMATE THEREFORE REMAINS KNOWN-AND-UNVERIFIED RATHER THAN KNOWN-GOOD, and the distinction matters for the next cycle because an estimated total is the number a seek control would be built on: a bar that arrives a second early is a cosmetic imprecision, but a seek target computed from the same estimate would move the wearer to the wrong place in the track. NO SOURCE CHANGED in this cycle: the watch runs entry 79's images, desktop 2,816,896 bytes at `0x2afb80` in `ota_0`, slot B 3,148,832 at `0x300c20` in `ota_1`, and the module at `0xC00000`/`0xE00000` linked for `host=0x3c24d778`. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules that forbid lists and code blocks in Outcome and Next Steps, the Status values, the numbering after entry 79 and the 100-entry limit, the log standing at 80.
+
+#### Next Steps:
+
+SEEKING IS THE NEXT CYCLE THE OPERATOR NAMED, and the shape of it is now constrained by what this one learned: `td_progress` has to become focusable the way `td_slider` is, and the seek itself has to reach the decoder, which is the module ABI question entry 79 avoided rather than answered -- so the cycle that adds seeking is the cycle that finally pays for a handle that can be told where to start. THE ESTIMATED MP3 LENGTH SHOULD BE SETTLED BEFORE IT IS BUILT ON, either by the operator playing a known VBR file and saying whether the bar drifts, or by making the probe count frames rather than divide the file size; the second is more work and removes the question permanently. THE EMULATOR'S FIVE-POSITION VOLUME IS STILL ITS OWN, so the watch carries two volume stories that share no state. THE TWO `core-reference.md` CORRECTIONS ARE STILL AWAITING THE OPERATOR'S WORD -- AUD-001's contradiction between its own two sentences about what ten percent costs, and the routing row that answers where firmware logs go with the Linux-era NET-003 mechanism this port does not have. THE EIGHT `zzogg_*` FILES ARE STILL OWED REMOVAL from `/sd/media/audio/`, which needs the watch reachable over telnet or SFTP or a hand on the card. A DECODE-MARGIN TIMER INSIDE THE MODULE REMAINS WANTED, four decoders sharing one loop whose headroom only the I2S-paced clock's silence can describe. TWO SMALLER DEFECTS REMAIN QUEUED: the zero-byte file that reports `finished` rather than an error, found in entry 61 and hit again in entry 65, and `.m3u` playlists. THE REST OF THE ORDERED WORK IS UNCHANGED: Pokemon Mini and the Tamagotchi are admitted by the DAC's rate test and need only a decision; `s_apps[]` and `slotb_app_descs[]` are joined by position and only their length is checked; `TD_MAX_APPS` is 32 of 32; `TAMA_ACT_EXIT` is gated, named, handled and unreachable; the Tamagotchi still has one shared `tama.sav`; savestates give no feedback on the glass for Game Boy and Pokemon Mini; the picker repaints each left column label at full height on start-up and rescans the card on every launch; `/root/Apps/pm.py` is orphaned; the 0x1A000 stage trail and 0x1B000 launch record are owed removal; the unchecked `spi_device_acquire_bus()` return is the operator's decision; and `/etc/board.conf.bak` is still on the littlefs and can be deleted.
+
+#### Files Modified:
+
+None.
+
+#### Status:
+
+- Build: N/A
+- Deployment: N/A
+- User Test: PASS
+
+---
+
 ## 79 COMMIT Unreleased 2026-12-05T08:56:18-07:00
 
 #### Coming From:
