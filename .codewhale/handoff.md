@@ -1,11 +1,11 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T11:20
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T11:25
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
 
 ## State right now
 
-**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `3a97553` (entries 74–89);
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `5de3311` (entries 74–90);
 fork `f46f9d9`.
 
 ```
@@ -94,12 +94,23 @@ Three rules when editing a record — all four faults were one of these:
 Check with: parse section 5, assert 169 records, unique ids, ten fields each.
 Entry 82 suggests putting that in `tools` as a script.
 
+## The Music window: every row has a verdict
+
+Entries 74–90 close the whole window. Not one row of it is inferred — each was
+approved by the operator on the glass: formats by ear (55–71), band (74, 76),
+volume and taper (77, 78), bar and duration probe (79, 80), inset bar and clock
+(83, 84), stack order (86), layout (85, 87, 88), clocks (89, 90).
+
+**One figure has no verdict:** the estimated MP3 length (file size ÷ bitrate,
+when there is no Xing tag). Asked in 79 and 80; never answered about a VBR file.
+It is the number a seek would be computed from, so settle it first.
+
 ## What is next, in order
 
-1. **Seeking** — the next build cycle the operator named. `td_progress` becomes
-   focusable like `td_slider` (it already draws a label), and a seek path has to
-   reach the decoder — which is the module ABI question entries 79 and 83 avoided
-   rather than answered.
+1. **Seeking** — the next build cycle the operator named, and the only
+   substantial feature left on the music line. `td_progress` becomes focusable
+   like `td_slider`, and a seek path has to reach the decoder — the module ABI
+   question entries 79 and 83 routed around rather than answered.
    **Settle the MP3 estimate first:** a VBR file's total is file size over
    bitrate, and a seek built on an estimate lands in the wrong place. Either have
    the operator play a known VBR file, or make the probe count frames.
