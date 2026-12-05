@@ -1,3 +1,33 @@
+## 60 COMMIT Unreleased 2026-12-04T18:02:38-07:00
+
+#### Coming From:
+
+Unreleased 8f7ec9e
+
+#### Purpose:
+
+Record the operator's result for entry 59's WAV playback, which was committed and flashed with its user test still owed.
+
+#### Outcome:
+
+ENTRY 59 PASSES AND THE OPERATOR'S VERDICT IS *"clip10 and full play perfect. pass."*, which closes the cycle on the two files named in advance as its test. What the sentence establishes is narrow and worth stating as narrowly as it was given: the two large WAV files in the library root play correctly from the Music browser, which is the format this cycle added, and correct playback of a 44.1 kHz stereo file is the whole of the feature's intent. THE MONO FAULT THAT THE SAME CYCLE FIXED IS NOT COVERED BY THIS VERDICT AND SHOULD NOT BE READ INTO IT: the evidence for that fix is a clock rather than a listen -- a 75-second mono MP3 played with 22 seconds of audio across roughly 22 seconds of wall time, where the half-speed fault would have shown about 11 -- and the operator's sentence names two stereo WAVs, so nobody has yet heard a mono file at the corrected speed. That is recorded as owed rather than absorbed, because the fault it corrects affected every mono MP3 that was ever played on this board and a fix confirmed only by arithmetic deserves one listen. NO SOURCE CHANGED in this cycle and none needed to: the watch is running entry 59's images unmodified, desktop 2,801,280 bytes in `ota_0`, slot B 3,133,056 in `ota_1`, and the module at `0xC00000`/`0xE00000` linked for `inst=0x42aa0000 data=0x3cca0000 host=0x3c24d608`, so this entry is recorded so the verdict sits against the build it describes and the images are not rebuilt merely to stamp a second hash. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules, the Status values, the numbering after entry 59 and the 100-entry limit, the log standing at 60.
+
+#### Next Steps:
+
+OGG VORBIS IS THE NEXT FORMAT AND ITS FEASIBILITY QUESTION IS APPARENTLY UNANSWERED RATHER THAN UNASKED: stb_vorbis v1.25 measured 24,948 bytes of text and 1,456 of constants with a 2,496-byte worst stack frame on this toolchain, its float path compiles to hardware single-precision instructions, and a host link test proved libm and a real qsort both resolve inside a blob -- but its codebook tables are parsed at run time and cannot be `const` in flash, so they must live in PSRAM, measured at 160 KiB at q1, 190 at q5 and 215 at q10. THIS BOARD HAS NO DATA CACHE AND A DEPENDENT PSRAM READ COSTS ABOUT 179 NS, so whether a Vorbis decode sustains realtime with its tables at that distance is genuinely unknown and must be measured on the device before the feature is designed around it; a cycle that vendors the decoder and measures frames against wall time with a decode-only timer is the honest first step, and a negative result is a result. THERE IS ALSO NO TEST MATERIAL: neither the shipped card nor the reference tree holds a single `.ogg`, so files must be generated or supplied, and an Ogg carrying a muxed video stream is rejected by stb_vorbis, so test files should be audio-only. THE MONO LISTEN IS OWED AND IS ONE FILE AND ONE EAR. THE VOLUME LINE REMAINS UNTOUCHED AND IS THE OPERATOR'S STATED SUBJECT AFTER THE FORMATS: the DAC applies its own `50% / -18.00 dB` while the speaker path does not, so the outputs are not level-matched and the shared Mute/25/50/75/Max control governs neither in OTG host mode, with reference USB-006 and AUD-001 already arguing for holding the DAC at unity and letting sample scaling be the only attenuation, verified at the DAC's line output rather than by ear. TWO SMALLER ITEMS REMAIN: `.m3u` playlists, and a decode-margin timer inside the module, which is now more valuable because three decoders share one loop whose headroom has never been measured. THE REST OF THE ORDERED WORK IS UNCHANGED: Pokemon Mini and the Tamagotchi are admitted by the DAC's rate test and need only a decision; `s_apps[]` and `slotb_app_descs[]` are joined by position and only their length is checked; `TD_MAX_APPS` is 32 of 32; `TAMA_ACT_EXIT` is gated, named, handled and unreachable; the Tamagotchi still has one shared `tama.sav`; savestates give no feedback on the glass for Game Boy and Pokemon Mini; the picker repaints each left column label at full height on start-up and rescans the card on every launch; `/root/Apps/pm.py` is orphaned; the 0x1A000 stage trail and 0x1B000 launch record are owed removal; the unchecked `spi_device_acquire_bus()` return is the operator's decision; and `/etc/board.conf.bak` is still on the littlefs and can be deleted.
+
+#### Files Modified:
+
+None.
+
+#### Status:
+
+- Build: N/A
+- Deployment: N/A
+- User Test: PASS
+
+---
+
 ## 59 COMMIT Unreleased 2026-12-04T15:01:13-07:00
 
 #### Coming From:
