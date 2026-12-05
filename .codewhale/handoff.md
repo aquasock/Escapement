@@ -1,7 +1,109 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-04T18:40
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-04T19:35
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
+
+## 2026-12-04: entry 62 — Ogg Vorbis plays (verdict OWED)
+
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `c0ba3d1` (entry 62); fork
+`6a80a45`. Both slots flashed, module relinked and flashed, all four regions
+verified byte-for-byte from a full dump before the board ran it.
+
+**Formats now: FLAC, MP3, WAV, Ogg Vorbis.** All four confirmed playing.
+
+**Operator has NOT tested.** Walk: in the library root, play `zzogg_44k_st_q5`
+(ordinary) and `zzogg_tone_3s` (short), then any older format to confirm no
+regression.
+
+**Measured on the glass:** all 8 Ogg files appear and play. 60 s q5 stream
+advanced 31 s of audio in 31 s wall time. q10 (215 KiB codebooks — hardest
+PSRAM case) sustained realtime through 30 s and auto-advanced. 8 kHz mono and
+48 kHz stereo both play. PSRAM fell 7,527 → 7,240 KB during decode, confirming
+the codebooks land in PSRAM. FLAC/MP3/WAV still play after the handle grew
+80 → 88 bytes.
+
+**THE BIG FINDING — VENDORED CODE AND THE BLOB'S TWO WINDOWS.** libm.a and
+libgcc's double routines are built WITHOUT `-mtext-section-literals`, so their
+constants sit in `.literal` sections. This blob's linker script must put those
+in the data window (0x3cca0000) while code runs from the instruction window
+(0x42aa0000); `l32r` cannot span 1.6 GB, so the link fails "dangerous
+relocation: l32r: literal target out of range". Putting literals in the
+instruction window is impossible — data reads from it fault. Therefore:
+- **math goes through the host table** (`modhost_t.math`: sin/cos/pow/floor/
+  log/exp/ldexp + float variants). Firmware links libm; blob forwards.
+- **libgcc doubles too** (`modhost_t.libgcc`) for the seek path we never call.
+- **the decoder is float-only** — two setup helpers converted from double to
+  float (recorded in `stb_vorbis.vendored.md`, validated against ffmpeg to
+  0.0003 dB).
+
+**Any future vendored decoder hits the same wall.** Check `-mtext-section-literals`
+in whatever prebuilt library a decoder needs before designing around it.
+
+**Other machinery added, all in `modshim.c` / `modhost.h`:**
+- `realloc` in the host table (took a reserved slot; ABI unchanged). Its
+  accounting reads the old size BEFORE the realloc — on a move the pointer is
+  freed and the first draft was a use-after-free.
+- `qsort` implemented as heapsort (a no-op sort silently corrupts codebooks).
+  Validated against insertion sort over 300 random trials.
+- `.__errno` stub (newlib libm wants one).
+- `link.ld` sends `.data` to `.rodata`: stb_vorbis declares five tiny lookup
+  tables without `const`; checked by searching for assignments, not assumed.
+
+**Running build:** desktop 2,812,112 B `ota_0`, slot B 3,143,904 B `ota_1`.
+Module 52,501 B text + 11,270 B constants at `0xC00000`/`0xE00000`,
+`inst=0x42aa0000 data=0x3cca0000 host=0x3c24d618`. Restore point:
+`~/twatch-backup/working-2026-12-04-vorbis.bin`
+(sha256 `d93e5b826b8f8174baf91764f6c1546d696b76e235b3bd2144ab1b4ce0806c2d`).
+
+## NEXT, in the log's order
+
+1. **A decode-margin timer inside the module.** Four decoders share one loop and
+   Vorbis is the heaviest. The audio clock is I2S-paced so it cannot measure
+   headroom — it shows "keeps up", not "keeps up by how much". Blob rebuild only,
+   no app change. Take it before stacking anything else on the player.
+2. **Volume / level matching** (operator's stated subject). DAC at unity +
+   sample scaling, per USB-006 / AUD-001; verify at the line output.
+3. `.m3u` playlists; the zero-byte-file-reports-`finished` defect (entry 61);
+   delete the 8 test Ogg files (4 MiB in the library root) once heard.
+
+## Ground rules that keep costing cycles
+
+- `check_addr_fresh.py` compares **image size only**. The loader also compares the
+  API-table address: after any rebuild diff `g_modhost_ptr` (new ELF) against the
+  blob's `linked_host` (header bytes 40..52). Both must be checked.
+- Any app-size change forces: flash app → `read_modaddr.py` → `make flac` → flash
+  module. **Every UI-string edit changes the size — batch edits before building.**
+- **Make does not track flag changes.** After editing module CFLAGS you must
+  `rm -f modules/build/*.o` or the old objects are reused silently.
+- Defaults point at `$(PORT)/build`, which does not exist. Pass
+  `--app-bin ../build-desktop/tinydesk.bin` and
+  `APP_ELF=.../build-desktop/tinydesk.elf APP_BIN=.../build-desktop/tinydesk.bin`.
+- Stack frames: `mp3dec_decode_frame()` 16,592 B, stb_vorbis 2,496 B; play task
+  stack is 24,576 for the former. Measure any new decoder with `-fstack-usage`.
+- The module cannot call libc. Declare byte routines `extern "C"` in the module
+  source; do NOT `#include <string.h>`. **Definitions outside `extern "C"` get
+  C++ mangling and fail to link** — that cost a cycle here.
+- Every format is normalised to stereo interleaved int32 at the module boundary,
+  mono duplicated. The player's loop has no channel branches; do not add any.
+- Toolchain `export.sh` fails on a missing `riscv32-esp-elf-gdb`; set `IDF_PATH`,
+  `IDF_PYTHON_ENV_PATH`, `IDF_TOOLS_PATH` and put
+  `~/.espressif/tools/xtensa-esp-elf/esp-13.2.0_20240530/xtensa-esp-elf/bin` on
+  `PATH`, then `ninja -C build-desktop` / `build-slotb`.
+
+## Instrument faults, all still live
+
+- USB mirror renders the **app UI** but not multi-line Terminal output. Use System
+  Monitor for heap figures, SSH for tables — never for a memory measurement (a
+  connected SSH session alone costs ~30 KB internal, entry 58).
+- Some terminal commands hang the shell with no output; Ctrl+C recovers.
+- A warm reset (`esptool read_flash`) sometimes leaves the SD unmounted or the
+  mirror blank — reset again across a full boot.
+- The terminal loses focus easily after a window closes; type a character and
+  check it echoes before sending a command.
+- SFTP needs `--host 10.10.0.18` (the tool defaults to .15) and wedges on any
+  timeout — `ssh restart` from the Terminal is the fix.
+- **Arrow keys auto-play the next/previous track while audio is running**; stop
+  playback before navigating if only the selection should move.
 
 ## 2026-12-04: entry 61 — mono confirmed by ear
 
