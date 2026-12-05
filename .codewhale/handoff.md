@@ -1,11 +1,11 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T09:05
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T09:10
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
 
 ## State right now
 
-**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `c897619` (entries 74–80);
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `a37ec59` (entries 74–81);
 fork `18b1469`.
 
 ```
@@ -57,20 +57,26 @@ The layout arithmetic: `LIST_ROWS_BELOW` is 3, the list keeps its nine rows, and
 the freed row went to the band (nine rows to ten). It is integer halving, so a
 one-row change below does not move the list.
 
-## Two project-control edits AWAITING THE OPERATOR
+## Project-control corrections MADE in entry 81
 
-Both are corrections to `core-reference.md`, which is authoritative — so they are
-NOT made on the agent's own initiative. Ask before touching either.
+Both were approved by the operator and applied to `core-reference.md`:
 
-1. **AUD-001 contradicts itself** on what 10% costs. It says linear-in-dB spends
-   an even 3.6 dB per 10% and that the bottom of the travel is −36 dB (so 10% =
-   −32.4 dB, gain 0.024), then says 10% gives gain 0.063 (−24 dB). The two differ
-   by 8.4 dB. **The code follows the first**, because that is the sentence the
-   record says was verified in firmware arithmetic. The real resolution cost at
-   10% is therefore ~786 counts, not the record's 2069.
-2. **The routing table's "Where do firmware logs go after handoff?"** still points
-   at NET-003, which describes the Linux-era `ESP_LOG_IF` shim and `/dev/esp-log`
-   — neither exists on this port.
+1. **AUD-001 fixed** — the resolution sentence said 10% of travel gives gain
+   0.063 (−24.01 dB, 2064 counts), contradicting the linear-in-dB law stated six
+   lines earlier, which puts 10% at −32.40 dB. 0.063 is the gain at 33.3%. Now
+   reads 0.0240 / 786 counts / ~9.6 effective bits, with a `Revised` note.
+2. **SOC-007 added, routing row repointed** — the "where do firmware logs go"
+   question pointed at NET-003 (Linux-era `ESP_LOG_IF`, `/dev/esp-log`, neither of
+   which exists here). It now points at SOC-007. NET-003 is untouched as history.
+   The SOC topic blurb and the fast-lookup index were brought in line.
+
+## STILL OPEN: the reference's YAML does not parse
+
+`core-reference.md` section 5 is a ```yaml block, and two records in it are
+malformed — **EMU-021** (an unquoted scalar holding `"..."` and a colon) and
+**USB-004**. This predates entry 81: the block fails to parse at HEAD too.
+167 of 169 records parse individually. Not fixed — they are settled records and
+that is a separate, approved change.
 
 ## What is next, in order
 
@@ -234,10 +240,12 @@ fork root — expect 50 of 51, only the standing `board_keys` failure.
   a full repaint closed the operator's windows and stopped the track under test
   — the reading destroyed the evidence. Attach and accumulate diffs instead; a
   partial view is the honest fallback. Reset only when asked.
-- **The loader prints to the same console and the desktop paints over it**, so
-  absence of `music`/`mod`/`flac` lines in a capture is not evidence that the
-  module loaded or failed. No log command is registered in `link_twatch.c`; the
-  only proof a module works is sound reaching an ear.
+- **FIRMWARE LOGS REACH NO PORT AT ALL** (SOC-007, entry 81). The port sets
+  `CONFIG_ESP_CONSOLE_NONE=y`, so `ESP_LOGx()` output is discarded — it is NOT
+  printed and then painted over. The USB-Serial-JTAG carries only the desktop's
+  own terminal stream. So absence of a log line proves nothing, and no amount of
+  capturing will produce one: diagnose with a tdsh command, a status-line
+  counter, or a file on the card.
 - **It sometimes goes blank** mid-session; the watch is fine. Hard-reset only
   with the operator's agreement, then wait ~18 s.
 - **Never run a broad recursive grep** over the whole fork — it gets killed.
