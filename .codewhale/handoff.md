@@ -55,8 +55,26 @@ stb_vorbis v1.25, public domain, single file
 cache; a dependent PSRAM read costs ~179 ns (EMU-003). Vendor it and measure
 frames-vs-wall-time with a decode-only timer FIRST; a negative result is a result.
 
-**No `.ogg` on either card** — generate with ffmpeg (`-vn -c:a libvorbis`),
-audio-only (stb_vorbis rejects a muxed video stream).
+**TEST MATERIAL NOW EXISTS** — 8 Ogg files written to
+`/sd/media/audio/zzogg_*.ogg` (4.0 MiB), generated with ffmpeg as single-stream
+Vorbis (audio-only; stb_vorbis rejects a muxed video stream). Each was opened
+and fully decoded by stb_vorbis v1.25 on the host before being written, so a
+decode failure on the watch is the watch and not the file:
+
+```
+zzogg_44k_st_q5.ogg    60 s  44100  2ch   190 KiB tables
+zzogg_44k_mono_q5.ogg  30 s  44100  1ch   199 KiB
+zzogg_48k_st_q5.ogg    30 s  48000  2ch   190 KiB
+zzogg_22k_st_q3.ogg    30 s  22050  2ch   146 KiB
+zzogg_44k_st_q1.ogg    30 s  44100  2ch   160 KiB   <- smallest codebooks
+zzogg_44k_st_q10.ogg   30 s  44100  2ch   215 KiB   <- largest codebooks
+zzogg_8k_mono.ogg      10 s   8000  1ch   116 KiB   <- rate extreme
+zzogg_tone_3s.ogg       3 s  44100  2ch   189 KiB   <- fast smoke test
+```
+
+The measured PSRAM figures above confirm the earlier estimate across the
+quality range. They are INVISIBLE in the browser until `.ogg` is admitted in
+`name_is_audio()` — that is the point of the cycle, not a fault.
 
 Then: volume/level matching (DAC at unity + sample scaling, per USB-006/AUD-001,
 verify at the line output); `.m3u` playlists; a decode-margin timer in the module;
