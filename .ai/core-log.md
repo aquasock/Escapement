@@ -1,3 +1,33 @@
+## 93 COMMIT Unreleased 2026-12-05T11:48:57-07:00
+
+#### Coming From:
+
+Unreleased 7b700fc
+
+#### Purpose:
+
+Put the Amber theme's desktop back to true black and lighten the window body to a grey, which is the split the operator was asking for rather than a reversal of entry 92.
+
+#### Outcome:
+
+TWO CYCLES OF LOOKING SETTLED WHAT ONE ARGUMENT COULD NOT, and the answer was neither of the two candidates the first cycle had considered. Entry 91 made the desktop true black on the AMOLED argument; entry 92 reverted it to Dark's grey because the operator asked for the grey back; the actual complaint was about the WINDOW BODY, and entry 92 fixed the wrong field. THE SPLIT IS NOW DESKTOP BLACK, WINDOW GREY: `desktop_bg` returns to 16 (#000000) and `win_bg` moves the other way, 233 (#121212) to 236 (#303030). The effect is a lit grey panel floating on a dark screen rather than a nearly-black rectangle on a nearly-black one -- which is why, in the first version, a window was hard to tell from its own shadow. WHAT USES `win_bg` IS EXACTLY THE REGION THE OPERATOR NAMED, and that was checked in the source rather than assumed: `draw_touchart`, `draw_progress` and `draw_slider` all `pick(w->bg, t->win_bg)`, so the three band buttons, the progress bar and the volume slider share one value, and changing it moves the field around every control in the Music window. `draw_list` uses `input_bg` instead and stays at 233 (#121212), so the library reads as a recessed well inside a grey frame rather than every surface sitting at one value. THE SHADOW BASE RETURNED TO #1C1C1C WITH THE BLACK DESKTOP, because that is the value it needs in that combination: a shadow on true black has to be a grey that exists, while on a grey desktop the same value would be the background itself and the shadow would vanish. That pair of constraints is now recorded in the theme's comment, since it is the kind of coupling that a later edit to one field silently breaks. THE REST OF THE PALETTE IS UNTOUCHED: the amber chrome (#FFAF00 fills with black text, #D75F00 focus and active taskbar, #875F00 pattern), the neutral greys, the whites and the red close-button hover are all as entry 91 left them. THE THEME'S COMMENT AND THE RELEASE NOTES WERE REWRITTEN AGAIN because both still described the grey desktop, and a comment that argues for a decision the code no longer makes is the shape this project has paid for before. THE HOST SUITE IS UNCHANGED at 51 of 52 with only the long-standing `board_keys` failure and `api_stable` passing without a re-record. BOTH IMAGES BUILT at exactly the sizes entries 91 and 92 left them -- desktop `0x2afd70` (2,817,392) and slot B `0x300e60` (3,149,408) -- because three constants moved and no code was added, so `check_addr_fresh.py` reports the module fresh and it was NOT relinked. All four regions were written and read back with `verify_flash` reporting a matching digest for each, and the board was hard-reset and captured at 5,014 bytes parsing as `[Start]`, `root` and its Wi-Fi indicator. THE USER TEST IS OWED AND THE AGENT STILL CANNOT SEE ANY OF IT: three cycles on this palette, not one colour of which has been observed from a host. THAT THE LAST TWO CYCLES EACH LOOKED COMPLETE AND WERE WRONG IN A WAY ONLY THE GLASS COULD SHOW is the strongest argument this log has produced for fixing the mirror's input path before any more appearance work. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules that forbid lists and code blocks in Outcome and Next Steps, the Status values, the numbering after entry 92 and the 100-entry limit, the log standing at 93.
+
+#### Next Steps:
+
+THE OPERATOR LOOKS AT THE GREY WINDOW ON A BLACK DESKTOP, which is the arrangement they described and the one neither previous cycle tried. The palette questions still open are unchanged and each is a single index: title-bar contrast (black on #FFAF00), whether the #D75F00 focus fill reads distinct from the #FFAF00 selection, and whether the #875F00 pattern is visible enough -- and the pattern is now judged against true black again, where a dim amber should read easily. THE WINDOW GREY ITSELF MAY WANT A SECOND VALUE: 236 is #303030, and if it reads too light against amber chrome then 238 (#444444) is the next step up rather than a different hue. THE MIRROR'S INPUT PATH IS NOW THE CLEAREST THING THIS PROJECT COULD FIX: three consecutive cycles of palette work, each shipped unverified, two of them wrong in ways only the glass showed -- and entry 83 established, five cycles ago, that input reaches the desktop's event handling not at all. SEEKING REMAINS THE NEXT BUILD CYCLE the operator named, with the MP3 estimate to settle first. THREE REFERENCE ITEMS ARE QUEUED AND SMALL: the YAML validator entry 82 proposed, a record of the DTR/RTS trap from entry 83, and a routing row for the bootloader-after-`no_reset` state TOL-006 already documents. THE EMULATOR'S FIVE-POSITION VOLUME IS STILL ITS OWN. THE EIGHT `zzogg_*` FILES ARE STILL OWED REMOVAL from `/sd/media/audio/`. A DECODE-MARGIN TIMER INSIDE THE MODULE REMAINS WANTED. TWO SMALLER DEFECTS REMAIN QUEUED: the zero-byte file that reports `finished` rather than an error, found in entry 61 and hit again in entry 65, and `.m3u` playlists. THE REST OF THE ORDERED WORK IS UNCHANGED: Pokemon Mini and the Tamagotchi are admitted by the DAC's rate test and need only a decision; `s_apps[]` and `slotb_app_descs[]` are joined by position and only their length is checked; `TD_MAX_APPS` is 32 of 32; `TAMA_ACT_EXIT` is gated, named, handled and unreachable; the Tamagotchi still has one shared `tama.sav`; savestates give no feedback on the glass for Game Boy and Pokemon Mini; the picker repaints each left column label at full height on start-up and rescans the card on every launch; `/root/Apps/pm.py` is orphaned; the 0x1A000 stage trail and 0x1B000 launch record are owed removal; the unchecked `spi_device_acquire_bus()` return is the operator's decision; and `/etc/board.conf.bak` is still on the littlefs and can be deleted.
+
+#### Files Modified:
+
+None in this repository; the fork carries the change at `d617088`.
+
+#### Status:
+
+- Build: PASS
+- Deployment: PASS
+- User Test: NOT RUN
+
+---
+
 ## 92 COMMIT Unreleased 2026-12-05T11:36:20-07:00
 
 #### Coming From:
