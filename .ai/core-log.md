@@ -1,3 +1,33 @@
+## 66 COMMIT Unreleased 2026-12-04T21:31:28-07:00
+
+#### Coming From:
+
+Unreleased a1a1904
+
+#### Purpose:
+
+Record the operator's result for entry 65's parent row, which was committed and flashed with its user test still owed.
+
+#### Outcome:
+
+ENTRY 65 PASSES AND THE OPERATOR'S VERDICT IS *"works perfect. pass."*, which closes the parent-row cycle. The word that matters is "works" rather than "looks": the sentence is about the behaviour, so it covers the half of the design that the agent's own glass work could only describe and not validate -- that Enter on "../" climbs, that a listing opens on the first real entry rather than on the way out, and that the row's absence at the root reads as a boundary rather than as something missing. THE CYCLE REMOVED A CONTROL RATHER THAN ADDING ONE, WHICH IS THE PATTERN WORTH RECORDING. The Up button was a button for a PLACE rather than for an action, and it carried two costs the row does not: it sat away from the tree it acted on, and it had to disappear at the root to avoid being a control that is drawn and dead, which meant a visibility toggle and a comment defending a special case. The replacement is the idiom every file manager has used for forty years, so the change reduced both the widget count and the number of states the window can be in, and the verdict says the result is better rather than merely acceptable. THE THREE-CYCLE UI SEQUENCE IS NOW CLOSED: entry 63 halved the library list and returned nine rows to the bottom of the window, entry 64 confirmed the shape of that change, and entry 65 used the room it created to move the way out of a folder into the list itself. What remains below the list is an empty band the operator has now seen and approved as space, and filling it is the next decision rather than an outstanding defect. THE COST THAT CAME WITH THE CHANGE IS ONE INVARIANT AND IT IS RECORDED IN THE CODE RATHER THAN ONLY HERE: the list index is no longer the directory index, and four functions -- `has_parent()`, `list_count()`, `row_to_dir()` and `dir_to_row()` -- are the only place the two meet. That invariant held under test in the one path where it could have broken silently, since auto-advance inside a folder was exercised with two short tracks and both were observed mid-play rather than inferred from a finished state, and it will be the first thing any future edit to this window has to respect. NO SOURCE CHANGED in this cycle: the watch is running entry 65's images unmodified, desktop 2,812,720 bytes in `ota_0`, slot B 3,144,560 in `ota_1`, and the module at `0xC00000`/`0xE00000` linked for `inst=0x42aa0000 data=0x3cca0000 host=0x3c24d618`, so this entry records a verdict against that build rather than a change to it. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules, the Status values, the numbering after entry 65 and the 100-entry limit, the log standing at 66.
+
+#### Next Steps:
+
+ENTRY 62'S OGG VORBIS VERDICT IS STILL OWED AND IS NOW THE OLDEST OUTSTANDING ITEM IN THE LOG, having survived three UI cycles in which no decoder was touched -- so one of the eight `zzogg_*` files and one ear still closes it, and the files are still in the library root for exactly that reason. THE RECLAIMED BAND UNDER THE LIST IS THE NEXT BUILD AND THE OPERATOR'S QUEUED SUBJECT FOR IT IS THE VOLUME CONTROL: nine rows by thirty-six cells, approved as space and empty. It would drive machinery that already exists rather than invent a volume law, because the shared Mute/25/50/75/Max stepper is already implemented for the emulators with the cubic taper AUD-001 measured and already scales samples in `sound_stream_write()`, so the work is making a working control visible rather than deciding what volume should mean. THE DAC LEVEL-MATCHING DECISION ARRIVES WITH IT AND REMAINS OPEN: the DAC applies its own `50% / -18.00 dB` while the speaker path does not, so the two outputs are not level-matched and the shared control governs neither in OTG host mode. Reference USB-006 records that the DAC's own volume control refuses SET_CUR on mute and does not sound like its reading on headphones, while AUD-001 records sample scaling as exact -- which argues for holding the DAC at unity and letting sample scaling be the only attenuation, verified at the line output rather than by ear. THAT VERIFICATION NEEDS THE OPERATOR PRESENT, which is worth knowing before the cycle starts: it is a measurement against a meter or a second device, not something the glass can answer. A DECODE-MARGIN TIMER INSIDE THE MODULE REMAINS WANTED: four decoders share one loop whose headroom has never been measured, and the audio clock is I2S-paced, so every realtime figure this project holds is a statement that playback kept up and never how far  ahead it ran. TWO SMALLER DEFECTS REMAIN QUEUED, both now recorded twice apiece: the zero-byte file that reports `finished` rather than an error, found in entry 61 and hit again in entry 65 when a wedged SFTP transfer left two empty files on the card, and `.m3u` playlists, which matter more now that folders of shuffled singles play but not in an authored order. A PROGRESS BAR REMAINS BLOCKED on a total duration the FLAC handle cannot supply without an ABI change to the module, and that ABI change would reach the blob, the module and the tests, so it is a cycle of its own rather than a line of UI. THE REST OF THE ORDERED WORK IS UNCHANGED: Pokemon Mini and the Tamagotchi are admitted by the DAC's rate test and need only a decision; `s_apps[]` and `slotb_app_descs[]` are joined by position and only their length is checked; `TD_MAX_APPS` is 32 of 32; `TAMA_ACT_EXIT` is gated, named, handled and unreachable; the Tamagotchi still has one shared `tama.sav`; savestates give no feedback on the glass for Game Boy and Pokemon Mini; the picker repaints each left column label at full height on start-up and rescans the card on every launch; `/root/Apps/pm.py` is orphaned; the 0x1A000 stage trail and 0x1B000 launch record are owed removal; the unchecked `spi_device_acquire_bus()` return is the operator's decision; and `/etc/board.conf.bak` is still on the littlefs and can be deleted.
+
+#### Files Modified:
+
+None.
+
+#### Status:
+
+- Build: N/A
+- Deployment: N/A
+- User Test: PASS
+
+---
+
 ## 65 COMMIT Unreleased 2026-12-04T20:58:18-07:00
 
 #### Coming From:
