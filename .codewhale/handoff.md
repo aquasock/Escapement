@@ -1,12 +1,12 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T12:37
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T12:42
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
 
 ## State right now
 
-**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `5d64d52`;
-fork `a3fd378`.
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `e234e75`;
+fork `29d4732`.
 
 **THE ACTIVE LOG WAS ROLLED OVER.** `.ai/core-log.md` restarted at entry 1; the
 previous 94 entries are `archived_logs/core-log-2026-12-05-1157.tar.gz`
@@ -15,7 +15,7 @@ forbids consulting an archive without the operator's approval — **ask before
 reading it.** Everything needed to resume is restated in entry 1 and in this file.
 
 > **EVERY `entry NN` REFERENCE BELOW IS TO THE ARCHIVED LOG** (entries 1–94),
-> not to the new one. The new log has entries 1–6 so far.
+> not to the new one. The new log has entries 1–7 so far.
 
 ```
 desktop   2,818,720 B (0x2b02a0) in ota_0   slot B  3,150,768 B (0x3013b0) in ota_1
@@ -160,7 +160,7 @@ They live in `s_margin_presets[]` in `ports/twatchultra/main/link_twatch.c` and
 reach Settings through `td_margin_ops_t` (`count`, `name`, `get`, `set`).
 
 ```
-Slate  0x10A2 / 0xFD60 / 0xFF15     grey face,       amber edge, cream label
+Slate  0x18E3 / 0xFD60 / 0xFF15     grey face,       amber edge, cream label
 Amber  0x3901 / 0xFD60 / 0xFF15     dark brown face, amber edge, cream label
 ```
 
@@ -171,6 +171,12 @@ is known). `label == 0` means "keep the terminal's green".
 Add a preset by adding a row to that table — nothing else. The values must agree
 with each other: a face, an edge that reads against it, and a label that reads
 against both.
+
+**The Slate face has a ladder in the comment beside the table** — it has been
+adjusted by eye more than once, so the next steps are written down rather than
+recomputed: `0x18E3` now, then `0x2124`, `0x2965`, `0x31A6`, `0x39E7`. Above
+about `0x31A6` the face stops reading as a recess under the amber border.
+Changing the face also moves the window body, which follows it automatically.
 
 ## What is next, in order
 
