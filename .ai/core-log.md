@@ -194,4 +194,32 @@ None in this repository; the fork carries the change at `29d4732`.
 - Deployment: PASS
 - User Test: NOT RUN
 
+## 8 COMMIT Unreleased 2026-12-05T12:47:01-07:00
+
+#### Coming From:
+
+Unreleased 9d55834
+
+#### Purpose:
+
+Move the Music window's total-time label one column right, and stop the Settings theme buttons covering the labels beside them.
+
+#### Outcome:
+
+THE SETTINGS COLLISION WAS THE AGENT'S OWN FAULT AND HAD BEEN THERE FOR TWO CYCLES. The operator saw `Ed` where the label should read `Edges`; the cause is that a BUTTON is not a checkbox. A checkbox reserves a fixed caption width, so placing one at column 3 under a label at column 1 was safe. `td_button()` instead resizes itself to `caption + 4` every time its text is set -- `update_labels()` writes " Slate ", making it eleven columns -- and it is centred on nothing, so at column 3 it covered the label's last three letters. THE WORSE HALF IS THE CONDITIONAL: the placement was `narrow ? 3 : 10`, and this window's client is 44 columns against a threshold of 60, so `narrow` is TRUE and the conditional chose 3 on every single run -- the ten-column branch was dead code that had never once been taken. The same fault was on the Theme row from the moment entry 91 turned its two checkboxes into a button, which means "Theme" has read as "Th" since then and was accepted in three verdicts without being noticed. Both buttons are now at column 10 unconditionally, which clears a five-letter label at column 1 and still leaves room for the widest theme name, since "Classic" makes the button thirteen wide and ends it at column 22. THE CLOCK MOVED ONE COLUMN and the arithmetic was checked before the build rather than after: the three labels are eight columns wide at 3, 16 and 27, so the gaps become five columns before the middle one and three after it, and the rightmost label still ends at column 34 of a 38-column client. Because an eight-column label holding up to eight characters has no slack, the nudge moves the widget rather than the text inside it -- the figure stays centred in its own cell and the cell moves, which is what was asked for. THE DESKTOP IMAGE SHRANK SIXTEEN BYTES, which is enough to make the module stale: `check_addr_fresh.py` refused, the addresses were re-read from the board, and the module was relinked. `host` held at `0x3c24d7d8`. The host suite is unchanged at 51 of 52 with only the long-standing `board_keys` failure, `api_stable` passes without a re-record, and all four regions were written and read back with `verify_flash` reporting a matching digest for each. The board was hard-reset and captured at 5,077 bytes parsing as `[Start]`, `root` and its Wi-Fi indicator. THE USER TEST IS OWED ON BOTH CHANGES AND ONE OF THEM SHOULD HAVE BEEN CAUGHT EARLIER: a control that covers another control is a fault the operator should not have had to report, and it survived three verdicts because the previous cycles were asking about colour rather than layout. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules that forbid lists and code blocks in Outcome and Next Steps, the Status values, the numbering after entry 7 and the 100-entry limit, the log standing at 8.
+
+#### Next Steps:
+
+THE OPERATOR CHECKS THE TWO LABELS NOW READ IN FULL -- `Theme` and `Edges` -- and that the clock's middle figure sits where they wanted it. IF A THIRD SELECTOR IS EVER ADDED to that page it goes at column 10 by the same rule, and the page has rows free below the ones in use. THE GENERAL LESSON IS WORTH CARRYING: a widget that resizes to its content cannot be placed by the same arithmetic as one with a fixed caption, and `td_button()` is the only widget on this page that does that. THE MIRROR'S INPUT PATH REMAINS THE LARGEST KNOWN COST IN THIS LINE at eleven cycles, and this cycle is a small illustration of it -- a collision that a single look at the Settings page would have caught, and which took the operator noticing an odd `Ed` to surface. SEEKING REMAINS THE NEXT BUILD CYCLE the operator named, with the estimated MP3 length to settle before a seek target is computed from it. THREE REFERENCE ITEMS ARE QUEUED AND SMALL: a YAML validator for `core-reference.md` section 5, a record of the DTR/RTS trap, and a routing row for the bootloader-after-`no_reset` state that TOL-006 documents. THE EMULATOR'S FIVE-POSITION VOLUME IS STILL ITS OWN. THE EIGHT `zzogg_*` FILES ARE STILL OWED REMOVAL from `/sd/media/audio/`. A DECODE-MARGIN TIMER INSIDE THE MODULE REMAINS WANTED. TWO SMALLER DEFECTS REMAIN QUEUED: the zero-byte file that reports `finished` rather than an error, and `.m3u` playlists. THE REST OF THE ORDERED WORK IS UNCHANGED: Pokemon Mini and the Tamagotchi are admitted by the DAC's rate test and need only a decision; `s_apps[]` and `slotb_app_descs[]` are joined by position and only their length is checked; `TD_MAX_APPS` is 32 of 32; `TAMA_ACT_EXIT` is gated, named, handled and unreachable; the Tamagotchi still has one shared `tama.sav`; savestates give no feedback on the glass for Game Boy and Pokemon Mini; the picker repaints each left column label at full height on start-up and rescans the card on every launch; `/root/Apps/pm.py` is orphaned; the 0x1A000 stage trail and 0x1B000 launch record are owed removal; the unchecked `spi_device_acquire_bus()` return is the operator's decision; and `/etc/board.conf.bak` is still on the littlefs and can be deleted.
+
+#### Files Modified:
+
+None in this repository; the fork carries the change at `dfc0413`.
+
+#### Status:
+
+- Build: PASS
+- Deployment: PASS
+- User Test: NOT RUN
+
 ---
