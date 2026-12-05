@@ -1,11 +1,11 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T08:00
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T08:20
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
 
 ## State right now
 
-**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `57307de` (entries 74, 75);
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `28879ed` (entries 74–76);
 fork `d78abdb`.
 
 ```
@@ -48,25 +48,21 @@ one-row change below does not move the list.
 
 ## What is next, in order
 
-1. **First playback and the band's finger test** — both owed by the operator,
-   and they belong in one session. A relinked module that reads garbage reports
-   a *corrupt file* rather than silence, so only a track played to the end
-   settles entry 75.
+1. **Volume control in the band** — next, and fully unblocked: the space is
+   settled and the band is proven on the glass. It drives the shared
+   Mute/25/50/75/Max stepper with AUD-001's cubic taper, which already scales
+   samples in `sound_stream_write()`. **The DAC level-matching half needs the
+   operator present**: it is a line-output measurement against a meter or second
+   device. USB-006 and AUD-001 argue for holding the DAC at unity and letting
+   sample scaling be the only attenuation.
 2. **Delete the 8 `zzogg_*` files** from `/sd/media/audio/` — entry 71 recorded
    the Ogg verdict. The card is **not mounted on this host**; do it over telnet
    or SFTP with the watch reachable, or by hand.
-3. **Volume control in the band** — now unblocked, since the space is settled.
-   It drives the shared Mute/25/50/75/Max stepper with AUD-001's cubic taper,
-   which already scales samples in `sound_stream_write()`. **The DAC
-   level-matching half needs the operator present**: it is a line-output
-   measurement against a meter or second device.
-   USB-006 and AUD-001 argue for holding the DAC at unity and letting sample
-   scaling be the only attenuation.
-4. **Decode-margin timer in the module** — four decoders share one loop whose
+3. **Decode-margin timer in the module** — four decoders share one loop whose
    headroom has never been measured; every realtime figure here says playback
    kept up, never by how much.
-5. `.m3u` playlists; the zero-byte-file-reports-`finished` defect (entry 61).
-6. Progress bar — **blocked** on a total duration the FLAC handle cannot supply
+4. `.m3u` playlists; the zero-byte-file-reports-`finished` defect (entry 61).
+5. Progress bar — **blocked** on a total duration the FLAC handle cannot supply
    without an ABI change reaching blob + module + tests.
 
 ## The invariants that must not be broken
@@ -188,8 +184,23 @@ fork root — expect 50 of 51, only the standing `board_keys` failure.
 - **The mouse CAN be driven from the mirror**: `\x1b[<0;COL;ROWM` press,
   `\x1b[<3;COL;ROWM` release, 1-based cells. It exercises the widget path but NOT
   `td_wm_touch_wants()` — only a finger tests the touch routing.
-- **It sometimes goes blank** mid-session; the watch is fine. Hard-reset with
-  `esptool.py ... --after hard_reset read_mac` and wait ~18 s.
+- **The mirror is DIFF-ONLY.** It transmits changed cells, never a snapshot, so a
+  short read returns fragments (`\x1b[24;6H7` …) and proves nothing about what
+  is on screen. To see the screen: take a baseline from a boot repaint, parse it
+  into a 40x26 grid, then overlay every later cell diff onto that grid. Parsers
+  at `/tmp/vtparse.py` (boot → grid), `/tmp/vtdiff.py` (diff → grid), grid state
+  in `/tmp/grid.json`. If `/tmp` is gone, they are 30 lines each: handle `ESC[r;cH`
+  absolute positioning and ignore everything else.
+- **DO NOT RESET THE BOARD TO GET A PICTURE.** Entry 76: resetting twice to force
+  a full repaint closed the operator's windows and stopped the track under test
+  — the reading destroyed the evidence. Attach and accumulate diffs instead; a
+  partial view is the honest fallback. Reset only when asked.
+- **The loader prints to the same console and the desktop paints over it**, so
+  absence of `music`/`mod`/`flac` lines in a capture is not evidence that the
+  module loaded or failed. No log command is registered in `link_twatch.c`; the
+  only proof a module works is sound reaching an ear.
+- **It sometimes goes blank** mid-session; the watch is fine. Hard-reset only
+  with the operator's agreement, then wait ~18 s.
 - **Never run a broad recursive grep** over the whole fork — it gets killed.
 - **Arrow keys auto-play while audio runs**; stop playback before navigating.
   `play()` stops and RESTARTS a track, so Enter on the playing row resets to 00:00.
