@@ -1,23 +1,28 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T08:20
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T08:35
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
 
 ## State right now
 
-**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `28879ed` (entries 74–76);
-fork `d78abdb`.
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `e092a4e` (entries 74–77);
+fork `5daf305`.
 
 ```
-desktop   2,814,128 B (0x2af0b0) in ota_0   slot B  3,146,048 B (0x300140) in ota_1
+desktop   2,815,040 B (0x2af440) in ota_0   slot B  3,146,976 B (0x3004e0) in ota_1
 module    52,501 B text + 11,270 B constants, at 0xC00000 / 0xE00000
-          linked for inst=0x42aa0000 data=0x3cca0000 host=0x3c24d718
-          (all four regions read back and digest-verified this cycle)
+          linked for inst=0x42aa0000 data=0x3cca0000 host=0x3c24d720
+          (all four regions read back and digest-verified)
 restore   ~/twatch-backup/working-2026-12-04-transport.bin
           sha256 b2f606ad02d87784389f731bc3433dfec4d38d95e522ea4bc3f80c88caf853bc
-          (entry 72's app -- one cycle behind, not the current image)
+          (entry 72's app -- TWO cycles behind; not the current image)
 formats   FLAC, MP3, WAV, Ogg Vorbis — all four confirmed by ear
+version   TD_VERSION 0.6.0 (slider is a new public declaration)
 ```
+
+**`host=0x3c24d720` is NOT monotonic in image size.** It went d720 → d718 when
+the app shrank by 176 B (entry 75) and back to d720 when it grew by 912 B
+(entry 77). Re-read it, never infer it from a size delta.
 
 ## The Music window as it stands
 
@@ -25,6 +30,7 @@ formats   FLAC, MP3, WAV, Ogg Vorbis — all four confirmed by ear
 row 0        path line
 rows 1-9     library list (9 rows; "../" is row 1 inside a folder)
 rows 13-16   the band:  [prev] [play/pause] [next]   8x4 cells each
+row 18       Vol  ██████████████░░░░░░░░░░░░░░░░  50%     the slider
 row 20       now playing
 row 21       status  (time / playing|paused|stopping / rate / count)
 row 22       message line
@@ -33,6 +39,10 @@ row 22       message line
 The three band buttons are **touch-art**: a tap works, and a tap does not move
 the keyboard off the list. They are **the whole of the transport** — no text row
 below them.
+
+The slider is **focusable**: Tab goes list → slider → list. ← / → move it in 10%
+steps, Home/End jump to the ends. The right margin's two arrow buttons send
+exactly those keys (`touch.c` `s_rkey`), so a thumb works it.
 
 ## THE DECISION IS TAKEN
 
@@ -46,15 +56,28 @@ The layout arithmetic: `LIST_ROWS_BELOW` is 3, the list keeps its nine rows, and
 the freed row went to the band (nine rows to ten). It is integer halving, so a
 one-row change below does not move the list.
 
+## Two project-control edits AWAITING THE OPERATOR
+
+Both are corrections to `core-reference.md`, which is authoritative — so they are
+NOT made on the agent's own initiative. Ask before touching either.
+
+1. **AUD-001 contradicts itself** on what 10% costs. It says linear-in-dB spends
+   an even 3.6 dB per 10% and that the bottom of the travel is −36 dB (so 10% =
+   −32.4 dB, gain 0.024), then says 10% gives gain 0.063 (−24 dB). The two differ
+   by 8.4 dB. **The code follows the first**, because that is the sentence the
+   record says was verified in firmware arithmetic. The real resolution cost at
+   10% is therefore ~786 counts, not the record's 2069.
+2. **The routing table's "Where do firmware logs go after handoff?"** still points
+   at NET-003, which describes the Linux-era `ESP_LOG_IF` shim and `/dev/esp-log`
+   — neither exists on this port.
+
 ## What is next, in order
 
-1. **Volume control in the band** — next, and fully unblocked: the space is
-   settled and the band is proven on the glass. It drives the shared
-   Mute/25/50/75/Max stepper with AUD-001's cubic taper, which already scales
-   samples in `sound_stream_write()`. **The DAC level-matching half needs the
-   operator present**: it is a line-output measurement against a meter or second
-   device. USB-006 and AUD-001 argue for holding the DAC at unity and letting
-   sample scaling be the only attenuation.
+1. **The operator's volume test** — owed. Tab to the slider, walk it with the
+   right-margin arrows, judge the 10% steps and whether 10% is still usable on
+   the speaker. If the bottom is too steep, the 36 dB range in
+   `music_volume_set()` is the one figure to turn (it is the same law as
+   `UAC2_VOL_RANGE_DB` in `uac2.c`).
 2. **Delete the 8 `zzogg_*` files** from `/sd/media/audio/` — entry 71 recorded
    the Ogg verdict. The card is **not mounted on this host**; do it over telnet
    or SFTP with the watch reachable, or by hand.
@@ -70,6 +93,16 @@ one-row change below does not move the list.
 - **A TOUCH-ART WIDGET IS NEVER FOCUSABLE.** Entries 69/70. Focus is the wearer's
   attention being aimed somewhere; a control that does not need the keyboard must
   not take it. If it needs both, put a normal button beside it.
+- **A SLIDER IS NOT A TOUCH-ART WIDGET.** `td_slider()` is focusable on purpose —
+  Tab reaches it and the margin arrows move it. The rule above is about art a
+  *finger* aims at; do not carry it over.
+- **There are TWO volume stories and they do not talk.** `sound.c`'s five-position
+  stepper belongs to the emulators (mono path, resets to Mute per stream). Music
+  has its own in `music_player.c` (stereo path, linear-in-dB over 36 dB, starts at
+  100). Changing one does not change the other — they share no state.
+- **The music gain is applied in the `out[i] = pcm[i] >> 16` loop** in
+  `music_player.c`, the one place every decoded sample passes exactly once.
+  Adding a second attenuation point would apply it twice.
 - **The desktop is not a touch surface.** `touch.c` takes the pointer path for a
   framebuffer touch only when `td_wm_touch_wants()` reports a touch-art widget
   under the point. **Do not widen that condition to fix a touch problem** — it is
