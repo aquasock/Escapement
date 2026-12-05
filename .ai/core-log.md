@@ -138,4 +138,32 @@ None in this repository; the fork carries the change at `a3fd378`.
 - Deployment: PASS
 - User Test: NOT RUN
 
+## 6 COMMIT Unreleased 2026-12-05T12:34:43-07:00
+
+#### Coming From:
+
+Unreleased feb805d
+
+#### Purpose:
+
+Record the operator's result for entry 5's Slate margin preset, which was rebuilt with an amber border and cream label and flashed with its visual test owed.
+
+#### Outcome:
+
+ENTRY 5 PASSES AND THE OPERATOR'S VERDICT IS *"looks good now. pass"*, which closes the margin colour work and, with it, four cycles spent on a five-word table. BOTH PRESETS ARE CONFIRMED ON THE GLASS: `Slate` as a grey face under the amber border and cream label, and `Amber` as a brown face under the same trim. THE SEQUENCE IS THE RECORD WORTH KEEPING, because the destination was two lines of constants and the route to it cost five cycles: entry 2 built the preset mechanism with a grey-and-violet default and an amber preset; entry 3 confirmed both; entry 4 was the window body following the Edges face through a reserved palette slot, which is the piece that actually needed engineering; entry 5 pointed Slate at Amber's trim; and this entry closes it. FOUR OF THOSE FIVE WERE SEPARATE OPERATOR CORRECTIONS about what the colours should be, and not one of them was a defect -- each was the agent building what was asked and the operator seeing it and asking for something else. That distinction matters for how this line should be read later: the archived log records many cycles where the work was wrong, and these were cycles where the work was right and the SPECIFICATION moved. THE ONE PIECE THAT DID NEED ENGINEERING held up without correction, which is worth noting because it was the only part where the agent had to reason rather than transcribe: `TD_THEME_COLOUR_SLOT` lets a theme name an exact colour the 256-colour palette does not contain, and the window body now follows the active preset's face rather than being a constant that could drift from it. NO SOURCE CHANGED in this cycle: the watch runs entry 5's images, desktop 2,818,720 bytes at `0x2b02a0` in `ota_0`, slot B 3,150,768 at `0x3013b0` in `ota_1`, and the module at `0xC00000`/`0xE00000` linked for `host=0x3c24d7d8`. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules that forbid lists and code blocks in Outcome and Next Steps, the Status values, the numbering after entry 5 and the 100-entry limit, the log standing at 6.
+
+#### Next Steps:
+
+THE MARGIN COLOURS AND THE THEME PALETTE ARE BOTH CLOSED. Nothing in this line is waiting on a colour judgement for the first time in several cycles, so the next cycle can be a build rather than an appearance change -- which matters, because appearance changes are the ones this agent cannot check and every one of them has needed the operator's eye. SEEKING IS THE NEXT BUILD CYCLE the operator named and the only substantial feature left on the music line: `td_progress` becomes focusable the way `td_slider` is, and a seek path has to reach the decoder, which is the module ABI question the duration work routed around rather than answered. SETTLE THE ESTIMATED MP3 LENGTH FIRST, since it is the one duration figure that is a file-size-over-bitrate estimate rather than a declared count and a seek computed from it would land in the wrong place. THE MIRROR'S INPUT PATH REMAINS THE LARGEST KNOWN COST IN THIS LINE at eleven cycles and is the single thing that would let the agent check an appearance change itself; ten consecutive colour and layout cycles have shipped unseen, and roughly half needed correcting. It deserves a cycle of its own before any more work whose correctness is visual. THREE REFERENCE ITEMS ARE QUEUED AND SMALL: a YAML validator for `core-reference.md` section 5, a record of the DTR/RTS trap that silences `/dev/ttyACM0` on a plain open, and a routing row for the bootloader-after-`no_reset` state that TOL-006 documents. THE EMULATOR'S FIVE-POSITION VOLUME IS STILL ITS OWN and still resets to Mute per stream, so the watch carries two volume stories that share no state. THE EIGHT `zzogg_*` FILES ARE STILL OWED REMOVAL from `/sd/media/audio/`, which needs the watch reachable over telnet or SFTP or a hand on the card. A DECODE-MARGIN TIMER INSIDE THE MODULE REMAINS WANTED, four decoders sharing one loop whose headroom only the I2S-paced clock's silence can describe. TWO SMALLER DEFECTS REMAIN QUEUED: the zero-byte file that reports `finished` rather than an error, and `.m3u` playlists. THE REST OF THE ORDERED WORK IS UNCHANGED: Pokemon Mini and the Tamagotchi are admitted by the DAC's rate test and need only a decision; `s_apps[]` and `slotb_app_descs[]` are joined by position and only their length is checked; `TD_MAX_APPS` is 32 of 32; `TAMA_ACT_EXIT` is gated, named, handled and unreachable; the Tamagotchi still has one shared `tama.sav`; savestates give no feedback on the glass for Game Boy and Pokemon Mini; the picker repaints each left column label at full height on start-up and rescans the card on every launch; `/root/Apps/pm.py` is orphaned; the 0x1A000 stage trail and 0x1B000 launch record are owed removal; the unchecked `spi_device_acquire_bus()` return is the operator's decision; and `/etc/board.conf.bak` is still on the littlefs and can be deleted.
+
+#### Files Modified:
+
+None.
+
+#### Status:
+
+- Build: N/A
+- Deployment: N/A
+- User Test: PASS
+
 ---
