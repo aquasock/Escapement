@@ -1,11 +1,11 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T08:35
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T08:40
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
 
 ## State right now
 
-**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `e092a4e` (entries 74–77);
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `98ece6e` (entries 74–78);
 fork `5daf305`.
 
 ```
@@ -73,11 +73,8 @@ NOT made on the agent's own initiative. Ask before touching either.
 
 ## What is next, in order
 
-1. **The operator's volume test** — owed. Tab to the slider, walk it with the
-   right-margin arrows, judge the 10% steps and whether 10% is still usable on
-   the speaker. If the bottom is too steep, the 36 dB range in
-   `music_volume_set()` is the one figure to turn (it is the same law as
-   `UAC2_VOL_RANGE_DB` in `uac2.c`).
+1. **The music line is closed out** — no work owed on it. Entries 74–78 are all
+   PASS. The next move is a decision, not a build.
 2. **Delete the 8 `zzogg_*` files** from `/sd/media/audio/` — entry 71 recorded
    the Ogg verdict. The card is **not mounted on this host**; do it over telnet
    or SFTP with the watch reachable, or by hand.
