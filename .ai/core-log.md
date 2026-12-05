@@ -1,3 +1,33 @@
+## 88 COMMIT Unreleased 2026-12-05T11:01:27-07:00
+
+#### Coming From:
+
+Unreleased ee4050f
+
+#### Purpose:
+
+Rearrange the Music window's stack under the band to the operator's stated order: remaining/total time, the progress bar, a blank row, and the volume slider.
+
+#### Outcome:
+
+THE STACK IS NOW FOUR ROWS IN THE OPERATOR'S ORDER, and the clock has moved off the bar onto a row of its own: on a 23-row client that is remaining/total at row 15, the progress bar at 16, a blank row 17 and the volume slider at 18, with row 19 spare before the now-playing line at 20. THE CLOCK READS REMAINING FIRST -- `-3:16 / 3:58` -- because elapsed time is what the bar's fill already shows, so printing it again would be the same fact twice in the two places least able to afford it. The bar no longer sets any text; the widget still supports a label and nothing in this window uses it, which is recorded in the code so the next reader does not go looking for a consumer. THE REMAINING FIGURE IS CLAMPED, and that is not defensive habit: `seconds` is frames over rate, the frame count can step past the declared duration by a fraction of a second on the last block, and an unclamped subtraction would print a negative time at exactly the moment the wearer is watching the track end. THE AGENT'S OWN ERROR FROM ENTRY 87 WAS FOUND AND CORRECTED IN PASSING: that entry claimed the progress bar "sits exactly on the last free row" at 17 against a `band_bottom` of 17. The arithmetic says otherwise -- `band_bottom` is `client.h - LIST_ROWS_BELOW - 1`, which with a 23-row client is 19 -- so the bar had TWO free rows below it, and the claim that one more row down would have been impossible was wrong. It happened to be the wrong reason for a right conclusion, since this cycle needed two of those rows and used them; but the handoff and entry 87 both carry the incorrect figure and the next agent would have inherited it. THE WARNING IT PRODUCED IS WITHDRAWN WITH IT: moving the stack down again IS still possible, and there is one spare row. A LATENT FAULT WAS FOUND AND FIXED WHILE WIRING THE NEW ROW UP, and it predates this cycle by several: `on_close()` cleared `s_pp`, `s_prev`, `s_next` and the pause flag but NEVER `s_prog`, which had been left pointing at a freed widget since the progress bar arrived in entry 79. The `if (s_prog)` guard in `show_status()` tests a POINTER rather than a live widget, so any caller reaching it after a close would have written into freed memory. Nothing had ever tripped it because the tick timer belongs to the window and stops with it, which is exactly the shape of a fault that waits quietly for a second caller. Both it and the new `s_clock` are now cleared in `on_close()`. THE HOST SUITE IS UNCHANGED at 51 of 52 with only the long-standing `board_keys` failure, and both images built with no new warnings, desktop at `0x2afc80` bytes (2,817,152) and slot B at `0x300d60` (3,149,152). THE MODULE WAS RE-READ AND RELINKED because the image grew 128 bytes; `host` held at `0x3c24d758` for the second cycle running. All four regions were written and read back with `verify_flash` reporting a matching digest for each, and the board was hard-reset and then captured at 4,950 bytes parsing as `[Start]`, `root` and its Wi-Fi indicator, so it booted and painted. THE USER TEST IS OWED: the mirror's input path has not reached the desktop for four cycles now, so the agent could verify the row numbers from the constants and the build from the digests but could not open the window and look at the result. Whether the countdown reads better than the elapsed clock, and whether the blank row between the bar and the slider is in the right place now that it has moved, are judgements for the eye that specified the order. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules that forbid lists and code blocks in Outcome and Next Steps, the Status values, the numbering after entry 87 and the 100-entry limit, the log standing at 88.
+
+#### Next Steps:
+
+CORRECT THE HANDOFF, which still carries entry 87's wrong `band_bottom` figure, in the same push as this entry: the stack is at 15-18 with row 19 spare, not "at its floor". THE OPERATOR'S EYE DECIDES THIS CYCLE, and the specific questions are whether a countdown reads better than an elapsed clock and whether the blank row now sits where it belongs -- between the bar and the volume, rather than between the band and everything. THE MIRROR'S INPUT PATH IS STILL THE MOST USEFUL UNRESOLVED FAULT in this line, four cycles deep, and it deserves a cycle of its own before more UI work is done; without it every layout change is computed rather than seen. SEEKING REMAINS THE NEXT BUILD CYCLE the operator named, with the MP3 estimate to settle first. THREE REFERENCE ITEMS ARE QUEUED AND SMALL: the YAML validator entry 82 proposed, a record of the DTR/RTS trap from entry 83, and a routing row for the bootloader-after-`no_reset` state TOL-006 already documents. THE EMULATOR'S FIVE-POSITION VOLUME IS STILL ITS OWN. THE EIGHT `zzogg_*` FILES ARE STILL OWED REMOVAL from `/sd/media/audio/`. A DECODE-MARGIN TIMER INSIDE THE MODULE REMAINS WANTED. TWO SMALLER DEFECTS REMAIN QUEUED: the zero-byte file that reports `finished` rather than an error, found in entry 61 and hit again in entry 65, and `.m3u` playlists. THE REST OF THE ORDERED WORK IS UNCHANGED: Pokemon Mini and the Tamagotchi are admitted by the DAC's rate test and need only a decision; `s_apps[]` and `slotb_app_descs[]` are joined by position and only their length is checked; `TD_MAX_APPS` is 32 of 32; `TAMA_ACT_EXIT` is gated, named, handled and unreachable; the Tamagotchi still has one shared `tama.sav`; savestates give no feedback on the glass for Game Boy and Pokemon Mini; the picker repaints each left column label at full height on start-up and rescans the card on every launch; `/root/Apps/pm.py` is orphaned; the 0x1A000 stage trail and 0x1B000 launch record are owed removal; the unchecked `spi_device_acquire_bus()` return is the operator's decision; and `/etc/board.conf.bak` is still on the littlefs and can be deleted.
+
+#### Files Modified:
+
+None in this repository; the fork carries the change at `89b3200`.
+
+#### Status:
+
+- Build: PASS
+- Deployment: PASS
+- User Test: NOT RUN
+
+---
+
 ## 87 COMMIT Unreleased 2026-12-05T10:45:13-07:00
 
 #### Coming From:
