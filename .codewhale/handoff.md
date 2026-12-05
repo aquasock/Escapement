@@ -1,7 +1,133 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-04T21:33
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-04T22:04
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
+
+## 2026-12-04: entry 67 — touch-art button + real pause (verdict OWED)
+
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `c260c52` (entry 67); fork
+`01fed97`. Both slots flashed, module relinked and flashed, all four regions
+verified from a full dump.
+
+**Operator has NOT tested — and the untested part is exactly one thing: A FINGER
+ON THE BUTTON.** Everything else was exercised: the art draws, Tab focuses it,
+Enter starts/pauses/resumes, the clock freezes, auto-advance still works, Stop
+returns the triangle. The touch path itself is the first time this port lets a
+framebuffer touch become a pointer event, so it is the interesting unknown.
+
+**If the touch does nothing**, the fault is in `td_wm_touch_wants()` or the
+coordinate conversion in `touch.c` — not in the widget, which is known good.
+
+**THE DESKTOP IS STILL NOT A TOUCH SURFACE.** `touch.c` only takes the pointer
+path for a framebuffer touch when `td_wm_touch_wants()` says a **touch-art
+widget** covers that cell. List rows, title bars and drag targets stay
+unreachable by finger, which is the property that kept thumbs off the taskbar.
+Do not "fix" a touch problem by widening that condition.
+
+**New public API (additive, version 0.4.0 → 0.5.0, `api/tinydesk.api` recorded):**
+`TD_WT_TOUCHART`, `td_touchart()`, `td_touchart_set_art()`,
+`td_widgets_touch_hit()`, `td_wm_touch_wants()`.
+**`td_touchart()` REFUSES art under 4 rows × 8 cols** and records the refusal on
+`win->incomplete` — no console in the portable layer. That floor is the whole
+safety argument; do not lower it without re-reading touch.c's header.
+
+**PAUSE IS A FLAG, NOT A FOURTH STATE.** `s_pause` stops the loop asking the
+amplifier for room; the stream stays open, the decoder keeps its position, the
+ring drains. `s_state` stays 1 while paused, so end-of-track and auto-advance
+tests were untouched. `music_status_t` grew `paused`.
+
+**Running build:** desktop 2,814,064 B `ota_0`, slot B 3,146,016 B `ota_1`.
+Module 52,501 B text + 11,270 B constants, `inst=0x42aa0000 data=0x3cca0000
+**host=0x3c24d680**` (moved this cycle — see the trap below). Restore point:
+`~/twatch-backup/working-2026-12-04-touchart.bin`
+(sha256 `3b8689084c26a286d130ab88595a8a54886751c9ae9ada7298bd1b6df087d8af`).
+
+**Formats: FLAC, MP3, WAV, Ogg Vorbis.**
+
+## Window layout as it stands (23-row client, maximised)
+
+```
+row 0        path line
+rows 1-9     library list (9 rows; "../" is row 1 inside a folder)
+rows 10-20   the band — play/pause touch button, 8x4 cells, centred
+row 21       now playing
+row 22       status (time / playing|paused|stopping / rate / count)
+row 23       transport  [ < ][ Play ][ > ][ Stop ]   (26 of 38 cells, starts col 6)
+row 24       message line
+```
+
+**The band has room for the rest of the transport** — 8 free rows either side of
+the button, which is where `<`, `>` and stop would go as the same art and the
+four text buttons along the bottom could then retire. That is a decision, not a
+consequence; nothing was removed.
+
+**THE INVARIANT STILL HOLDS: list index != directory index.** `has_parent()`,
+`list_count()`, `row_to_dir()`, `dir_to_row()`. Never index `music_dir_*` with a
+list row.
+
+## NEXT
+
+1. **Entry 67's finger test**, and **entry 62's Ogg verdict** (one file, one ear;
+   now four cycles old — those files were played again this cycle untested).
+2. Decode-margin timer in the module.
+3. DAC level matching — needs the operator present (line-output measurement).
+4. `.m3u` playlists; the zero-byte-file-reports-`finished` defect (entry 61).
+5. Progress bar blocked on a total duration the FLAC handle cannot supply
+   without an ABI change.
+
+## Ground rules that keep costing cycles
+
+- `check_addr_fresh.py` compares **image size only**. The loader also compares the
+  API-table address: after any rebuild diff `g_modhost_ptr` (new ELF) against the
+  blob's `linked_host` (header bytes 40..52). It moved this cycle
+  (`0x3c24d618` → `0x3c24d678` → `0x3c24d680`); the relink handled it.
+- **Any UI-string edit changes the image size**, which forces: flash app →
+  `read_modaddr.py` → `make flac` → flash module. Batch edits before building.
+- **`api_stable` fails on any public-header change.** Adding is allowed: bump
+  `TD_VERSION`/`_MINOR` in `td.h`, add a `RELEASE_NOTES.md` section, then
+  `python third_party/tdsh/tools/check_api.py --record api/tinydesk.api <the
+  header list from CMakeLists.txt:363>`. The Python contract is separate
+  (`TD_PYUI_W_*` in `apps/td_apps.h`) and unaffected by `td_widget_type_t`.
+- **Make does not track flag changes.** After editing module CFLAGS you must
+  `rm -f modules/build/*.o` or the old objects are reused silently.
+- Defaults point at `$(PORT)/build`, which does not exist. Pass
+  `--app-bin ../build-desktop/tinydesk.bin` and
+  `APP_ELF=.../build-desktop/tinydesk.elf APP_BIN=.../build-desktop/tinydesk.bin`.
+- Vendored decoders and the blob's two windows: prebuilt libs (libm, libgcc)
+  lack `-mtext-section-literals`, so their `.literals` cannot sit within `l32r`
+  reach of code at `0x42aa0000`. Math goes through `modhost_t.math` (entry 62).
+- Stack frames: `mp3dec_decode_frame()` 16,592 B, stb_vorbis 2,496 B; play task
+  stack is 24,576. Measure any new decoder with `-fstack-usage`.
+- The module cannot call libc. Declare byte routines `extern "C"`; definitions
+  outside `extern "C"` get C++ mangling.
+- **The portable layer (`src/`) has no console** — no `ESP_LOG*` in
+  `src/widgets.c`. Report failures via `win->incomplete` or a return value.
+- **Font glyph inventory** (`main/font8x16.c`, Uni2-VGA16, 799 chars): has
+  █▀▄▌▐ ░▒▓ ■▮ ▲▶►◀ •; **NO quadrant blocks** (▘▝▖▗). A 4-row button is
+  8×4 cells = 64×64 px. `▮` is 6 px tall in a 16 px cell — useless for bars.
+- Host suite: `ctest --test-dir build` from the fork root. Expect 50 of 51; the
+  standing failure is `board_keys` (`lcd.boot_pattern`), pre-existing.
+
+## Instrument faults, all still live
+
+- USB mirror renders the **app UI** fine but not multi-line Terminal output. Use
+  System Monitor for heap figures, SSH for tables — never for a memory
+  measurement (a connected SSH session alone costs ~30 KB internal, entry 58).
+- **The mirror drops keys under rapid input.** Send key presses in separate
+  invocations with ~1 s spacing, not as a burst.
+- **The mirror shows characters, not colours.** A focus change is invisible —
+  confirm it by behaviour (Enter on a row that would otherwise descend).
+- **Arrow keys auto-play the next/previous track while audio is running**; stop
+  playback before navigating if only the selection should move.
+- **The window does not rescan the card on focus.** Close and reopen to see a
+  folder created while it was open.
+- The desktop's mouse (VT mouse sequences) is a **different path** from touch;
+  the mirror can test widgets by keyboard and mouse but never by fingertip.
+- A warm reset (`esptool read_flash`) sometimes leaves the SD unmounted or the
+  mirror blank — reset again across a full boot.
+- SFTP needs `--host 10.10.0.18` (the tool defaults to .15) and **wedges on any
+  timeout**, leaving a 0-byte file and holding the single client slot —
+  `ssh restart` from a Terminal is the fix. Verify uploads by md5 afterwards.
 
 ## 2026-12-04: entry 66 — parent row PASSED; Ogg verdict still outermost
 
