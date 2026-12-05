@@ -1,3 +1,33 @@
+## 84 COMMIT Unreleased 2026-12-05T10:20:55-07:00
+
+#### Coming From:
+
+Unreleased fccf018
+
+#### Purpose:
+
+Record the operator's result for entry 83's progress-bar layout and on-bar clock, which was built and flashed with its visual test still owed.
+
+#### Outcome:
+
+ENTRY 83 PASSES AND THE OPERATOR'S VERDICT IS *"looks good pass."*, which closes the inset bar and the clock drawn on it. THE VERDICT IS THE ONLY EVIDENCE THAT COULD SETTLE TWO OF THE THREE CHANGES, and that is why it was owed rather than assumed: the host test asserts the colour RELATIONSHIP across the fill boundary but not how it looks, and the USB mirror carries characters rather than colours, so neither the legibility of the cut-out digits nor the reading of a one-cell margin was answerable from a host. Both were questions of appearance in a palette, and the operator is the instrument for those. NO SEPARATE COMPLAINT ARRIVED ABOUT EITHER, which is the ordinary way a visual change is accepted here -- entry 73 recorded that the operator accepting a risky glyph without a word about legibility was itself the evidence the design worked, and the same reading applies to digits cut into a filled bar. NOTHING WAS RECORDED ABOUT THE WIFI STATE, which the previous cycle flagged from the status bar reading `Offline`: that observation came from the agent's own repeated hard resets and was raised as an unrelated aside rather than a defect, so it is not carried forward as an outstanding item. It remains true that a reset drops the association and that the status bar is the only place that shows, which is expected behaviour and not a fault. NO SOURCE CHANGED in this cycle: the watch runs entry 83's images, desktop 2,816,960 bytes at `0x2afbc0` in `ota_0`, slot B 3,148,928 at `0x300c80` in `ota_1`, and the module at `0xC00000`/`0xE00000` linked for `host=0x3c24d758`. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules that forbid lists and code blocks in Outcome and Next Steps, the Status values, the numbering after entry 83 and the 100-entry limit, the log standing at 84.
+
+#### Next Steps:
+
+THE MUSIC WINDOW IS NOW COMPLETE AS SPECIFIED -- a folder browser, a three-control band that takes no focus, a volume slider on Tab, and a progress bar carrying its own clock -- and every part of it carries a verdict rather than an assumption except the estimated MP3 length, which was asked about in entries 79 and 80 and never answered specifically. SEEKING IS STILL THE NEXT BUILD CYCLE the operator named, and the widget work it needs is now smaller than it was: `td_progress` already draws a label and the clock already lives on it, so what remains is making the bar focusable the way `td_slider` is and giving the decoder a way to be told where to start -- the module ABI question that entries 79 and 83 each managed to avoid rather than answer. SETTLE THE MP3 ESTIMATE BEFORE A SEEK IS COMPUTED FROM IT, either by having the operator play a known VBR file or by counting frames rather than dividing the file size. TWO REFERENCE ITEMS ARE QUEUED AND SMALL: the validator entry 82 proposed, which would catch a YAML fault before it lands, and a record of the DTR/RTS trap from entry 83 if it proves repeatable. THE EMULATOR'S FIVE-POSITION VOLUME IS STILL ITS OWN, so the watch carries two volume stories that share no state. THE EIGHT `zzogg_*` FILES ARE STILL OWED REMOVAL from `/sd/media/audio/`, which needs the watch reachable over telnet or SFTP or a hand on the card. A DECODE-MARGIN TIMER INSIDE THE MODULE REMAINS WANTED, four decoders sharing one loop whose headroom only the I2S-paced clock's silence can describe. TWO SMALLER DEFECTS REMAIN QUEUED: the zero-byte file that reports `finished` rather than an error, found in entry 61 and hit again in entry 65, and `.m3u` playlists. THE REST OF THE ORDERED WORK IS UNCHANGED: Pokemon Mini and the Tamagotchi are admitted by the DAC's rate test and need only a decision; `s_apps[]` and `slotb_app_descs[]` are joined by position and only their length is checked; `TD_MAX_APPS` is 32 of 32; `TAMA_ACT_EXIT` is gated, named, handled and unreachable; the Tamagotchi still has one shared `tama.sav`; savestates give no feedback on the glass for Game Boy and Pokemon Mini; the picker repaints each left column label at full height on start-up and rescans the card on every launch; `/root/Apps/pm.py` is orphaned; the 0x1A000 stage trail and 0x1B000 launch record are owed removal; the unchecked `spi_device_acquire_bus()` return is the operator's decision; and `/etc/board.conf.bak` is still on the littlefs and can be deleted.
+
+#### Files Modified:
+
+None.
+
+#### Status:
+
+- Build: N/A
+- Deployment: N/A
+- User Test: PASS
+
+---
+
 ## 83 COMMIT Unreleased 2026-12-05T09:21:02-07:00
 
 #### Coming From:
