@@ -1,3 +1,33 @@
+## 74 COMMIT Unreleased 2026-12-05T07:49:18-07:00
+
+#### Coming From:
+
+Unreleased 08c90ee
+
+#### Purpose:
+
+Retire the Music window's bottom text transport row so that the touch-art band is the whole of the controls on the glass, which is the quiet-transport choice the operator took when entry 73 left that decision open.
+
+#### Outcome:
+
+THE OPERATOR CHOSE THE QUIET TRANSPORT, and the four text buttons along the bottom of the Music window -- angle-prev, Play, angle-next and Stop -- are deleted, leaving the band of three 8x4 touch-art controls as the only transport on the glass. The row was not replaced and no control moved into the band to compensate: the band already carried prev, play/pause and next, and it was carrying them as the same actions the text row offered, which is exactly the duplication the decision was about. FOUR CONSEQUENCES FOLLOW AND ALL FOUR ARE DELIBERATE. `LIST_ROWS_BELOW` drops from four to three, and now-playing and status move up one row each to -3 and -2 while the message line stays at -1, so the three remaining lines sit flush against the bottom edge. THE LIST DOES NOT GAIN THE FREED ROW: the halving is integer arithmetic on `client.h - 1 - LIST_ROWS_BELOW`, which on this client is 19 rows of slack giving nine list rows either way, so the row the text transport stopped claiming went to the band instead, which grows from nine rows to ten and re-centres its art in the taller space. STOP LEFT WITH THE ROW AND THAT IS THE COST OF THE CHOICE RATHER THAN A GAP LEFT BY IT, because three is the operator's stated limit for the band and so there was no fourth slot to move it into; `music stop` on the console still stops playback, and the code says so at the place where the row used to be, including the condition under which stop could return to the glass. THREE CALLBACKS WERE DELETED AS UNREFERENCED, `on_stop`, `on_prev` and `on_next`, and the last two were byte-identical duplicates of the band's own `on_prev_click` and `on_next_click` -- one `step()` behind two names, which is the same two-controllers-for-one-duty shape this window has been corrected for before; `on_play` was kept because `on_play_pause()` calls it on the path where nothing is playing or paused and the highlighted row is what should start. THE FILE HEADER AND EVERY LAYOUT COMMENT THAT STILL NAMED THE ROW WERE REWRITTEN IN THE SAME DIFF, because several of them described the window as an inventory of a row that no longer exists and a stale comment is the same defect as a stale control. BOTH IMAGES WERE BUILT AND VERIFIED: desktop is `0x2af0b0` bytes (2,814,128, down 176 from entry 73) and slot B is `0x300140` bytes (3,146,048, down 208), both with no compiler warnings in `music_ui.c`, and both were written by hand at `0x20000` and `0x400000` and read back with `verify_flash` reporting a matching digest for each. A rebuild after a comment-only correction produced the same sizes and different digests because the app descriptor carries a build timestamp, so both slots were reflashed rather than assumed unchanged, and the board was then read on the serial console drawing its status bar, which is the evidence that the reset landed on a working image rather than a boot loop. THE OPERATOR HAS NOT YET OPENED THE WINDOW, so the finger test is owed. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules that forbid lists and code blocks in Outcome and Next Steps, the Status values, the numbering after entry 73 and the 100-entry limit, the log standing at 74.
+
+#### Next Steps:
+
+THE FINGER TEST IS OWED ON A LAYOUT THAT IS NOW SMALLER RATHER THAN LARGER: whether the three band controls sit where a thumb expects them in a band that has grown a row, whether a tap on any of them still leaves the keyboard in the list, and whether the absence of Stop is noticed in ordinary use or was only ever a safety net. IF STOP IS MISSED, THE DECISION TO REVISIT IS WHAT GIVES UP ITS SLOT rather than how a fourth control fits, because three is the stated limit and the band is the only transport now. THE VOLUME CONTROL IS UNBLOCKED AND IS THE NEXT QUEUED FEATURE, since the space it was competing for is settled; it drives the shared Mute/25/50/75/Max stepper with AUD-001's cubic taper, which already scales samples in `sound_stream_write()`, so the code side is making an existing mechanism reachable, while THE DAC LEVEL-MATCHING HALF STILL NEEDS THE OPERATOR PRESENT because it is a measurement at the line output against a meter or a second device, and reference USB-006 and AUD-001 argue for holding the DAC at unity and letting sample scaling be the only attenuation. THE EIGHT `zzogg_*` FILES ARE STILL IN THE LIBRARY ROOT and remain the one cleanup entry 71 cleared; the card was not mounted on the build host this cycle, so they have to come off over telnet or SFTP with the watch reachable, or by hand. A DECODE-MARGIN TIMER INSIDE THE MODULE REMAINS WANTED, four decoders sharing one loop whose headroom only the I2S-paced clock's silence can describe; every realtime figure this project holds says playback kept up and never by how much. TWO SMALLER DEFECTS REMAIN QUEUED: the zero-byte file that reports `finished` rather than an error, found in entry 61 and hit again in entry 65, and `.m3u` playlists. A progress bar remains blocked on a total duration the FLAC handle cannot supply without an ABI change. THE REST OF THE ORDERED WORK IS UNCHANGED: Pokemon Mini and the Tamagotchi are admitted by the DAC's rate test and need only a decision; `s_apps[]` and `slotb_app_descs[]` are joined by position and only their length is checked; `TD_MAX_APPS` is 32 of 32; `TAMA_ACT_EXIT` is gated, named, handled and unreachable; the Tamagotchi still has one shared `tama.sav`; savestates give no feedback on the glass for Game Boy and Pokemon Mini; the picker repaints each left column label at full height on start-up and rescans the card on every launch; `/root/Apps/pm.py` is orphaned; the 0x1A000 stage trail and 0x1B000 launch record are owed removal; the unchecked `spi_device_acquire_bus()` return is the operator's decision; and `/etc/board.conf.bak` is still on the littlefs and can be deleted.
+
+#### Files Modified:
+
+None in this repository; the fork carries the change at `2bfc4b5`.
+
+#### Status:
+
+- Build: PASS
+- Deployment: PASS
+- User Test: NOT RUN
+
+---
+
 ## 73 COMMIT Unreleased 2026-12-05T00:26:23-07:00
 
 #### Coming From:
