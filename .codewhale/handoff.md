@@ -1,11 +1,11 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T09:25
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T10:25
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
 
 ## State right now
 
-**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `571807f` (entries 74–83);
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `7a41f94` (entries 74–84);
 fork `c99889f`.
 
 ```
@@ -88,9 +88,10 @@ Entry 82 suggests putting that in `tools` as a script.
 
 ## What is next, in order
 
-1. **Seeking** — the next cycle the operator named. `td_progress` becomes
-   focusable like `td_slider`, and a seek path has to reach the decoder — which is
-   the module ABI question entry 79 avoided rather than answered.
+1. **Seeking** — the next build cycle the operator named. `td_progress` becomes
+   focusable like `td_slider` (it already draws a label), and a seek path has to
+   reach the decoder — which is the module ABI question entries 79 and 83 avoided
+   rather than answered.
    **Settle the MP3 estimate first:** a VBR file's total is file size over
    bitrate, and a seek built on an estimate lands in the wrong place. Either have
    the operator play a known VBR file, or make the probe count frames.
