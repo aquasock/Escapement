@@ -1,3 +1,33 @@
+## 64 COMMIT Unreleased 2026-12-04T20:20:59-07:00
+
+#### Coming From:
+
+Unreleased d1874da
+
+#### Purpose:
+
+Record the operator's result for entry 63's halved library list, which was committed and flashed with its user test still owed.
+
+#### Outcome:
+
+ENTRY 63 PASSES AND THE OPERATOR'S VERDICT IS *"looks perfect. pass."*, which closes the layout cycle and -- because this cycle was a look rather than a test -- answers exactly the question it was built to ask: whether nine rows of library with the reclaimed band beneath reads as intended. It does. What that establishes is the shape of the window and nothing about the behaviour under it, and the distinction is worth stating because the two are different kinds of evidence: the scrollbar behaviour, the row-to-entry mapping and the empty band's extent were measured on the glass by the agent in entry 63, and this verdict says the result is the one wanted rather than that the measurements were repeated. THE RECLAIMED BAND IS NOW A DECIDED SPACE RATHER THAN A SIDE EFFECT. Entry 63 left nine rows empty on purpose, recording that what belongs there is a UI decision; the operator has now seen that emptiness and called it right, which means the band is available to be filled deliberately rather than being available space nobody has accounted for. ENTRY 62'S VERDICT IS STILL OWED AND IS DELIBERATELY NOT RECORDED HERE. The operator acknowledged the Vorbis cycle in passing before asking for this one, and an acknowledgement is not a pass: nothing in that sentence names a file played, an error absent, or a result accepted, and the log's rule is that User Test is PASS only when the user reports acceptance of the hardware result. Vorbis was measured extensively on the glass by the agent -- all eight files present and playing, realtime sustained at q5 and at q10, PSRAM falling by the expected 287 KiB, the other three formats unaffected -- but the person has not said it works, so entry 62 stands at User Test: NOT RUN. THE BUILD THAT WOULD ANSWER IT IS STILL ON THE WATCH: this cycle changed only the window layout and touched no decoding path, so the Ogg files play exactly as entry 62 left them, and one file and one listen closes the question without a rebuild. NO SOURCE CHANGED in this cycle: the watch is running entry 63's images unmodified, desktop 2,812,144 bytes in `ota_0`, slot B 3,143,952 in `ota_1`, and the module at `0xC00000`/`0xE00000` linked for `inst=0x42aa0000 data=0x3cca0000 host=0x3c24d618`, so this entry records a verdict against that build rather than a change to it. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules, the Status values, the numbering after entry 63 and the 100-entry limit, the log standing at 64.
+
+#### Next Steps:
+
+TWO THINGS COME BEFORE ANY NEW FEATURE AND BOTH ARE SMALL: entry 62's owed verdict is one file and one ear, and the eight Ogg test files totalling four megabytes should come off the library root once that is done, so the card returns to the state it was in before this format work began. THE RECLAIMED BAND IS THE NEXT BUILD AND THE OPERATOR'S QUEUED SUBJECT FOR IT IS THE VOLUME CONTROL: nine rows by thirty-six cells is a slider's worth of width, and the shared Mute/25/50/75/Max control is already implemented for the emulators with a cubic taper this project measured (AUD-001) and already governs sample scaling in `sound_stream_write()`, so a visible control in that band would be driving existing machinery rather than inventing a volume law. THE DAC'S BIDIRECTIONALITY IS THE PART THAT NEEDS A DECISION RATHER THAN CODE: the DAC applies its own `50% / -18.00 dB` while the speaker path does not, so the two outputs are not level-matched and the shared control governs neither in OTG host mode -- reference USB-006 records that the DAC's own volume control refuses SET_CUR on mute and does not sound like its reading on headphones, while AUD-001 records sample scaling as exact, which argues for holding the DAC at unity and letting the shared control do all of the attenuation. That should be verified at the DAC's line output rather than by ear. A DECODE-MARGIN TIMER INSIDE THE MODULE REMAINS WANTED: four decoders share one loop whose headroom has never been measured, and the audio clock is I2S-paced so it can show that playback keeps up but not by how much. THREE SMALLER ITEMS REMAIN QUEUED: `.m3u` playlists, which matter more now that folders of shuffled singles play but not in an authored order; the zero-byte file that reports `finished` rather than an error, found in entry 61 and still unfixed; and a progress bar, which was not put in the reclaimed band because it needs a total duration the FLAC handle cannot supply without an ABI change to the module. THE REST OF THE ORDERED WORK IS UNCHANGED: Pokemon Mini and the Tamagotchi are admitted by the DAC's rate test and need only a decision; `s_apps[]` and `slotb_app_descs[]` are joined by position and only their length is checked; `TD_MAX_APPS` is 32 of 32; `TAMA_ACT_EXIT` is gated, named, handled and unreachable; the Tamagotchi still has one shared `tama.sav`; savestates give no feedback on the glass for Game Boy and Pokemon Mini; the picker repaints each left column label at full height on start-up and rescans the card on every launch; `/root/Apps/pm.py` is orphaned; the 0x1A000 stage trail and 0x1B000 launch record are owed removal; the unchecked `spi_device_acquire_bus()` return is the operator's decision; and `/etc/board.conf.bak` is still on the littlefs and can be deleted.
+
+#### Files Modified:
+
+None.
+
+#### Status:
+
+- Build: N/A
+- Deployment: N/A
+- User Test: PASS
+
+---
+
 ## 63 COMMIT Unreleased 2026-12-04T19:45:11-07:00
 
 #### Coming From:
