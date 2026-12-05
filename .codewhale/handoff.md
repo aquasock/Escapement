@@ -1,12 +1,12 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T11:40
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T11:52
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
 
 ## State right now
 
-**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `3c0bedd` (entries 74–92);
-fork `2151757`.
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `f5dc5a9` (entries 74–93);
+fork `d617088`.
 
 ```
 desktop   2,817,392 B (0x2afd70) in ota_0   slot B  3,149,408 B (0x300e60) in ota_1
@@ -122,10 +122,13 @@ title 25, select 24, focus 31, accent 75, pattern 24. Amber swaps those for
 214 (#FFAF00), 166 (#D75F00), 94 (#875F00) and keeps every grey neutral.
 Bright-amber fills carry BLACK text; dark fills carry white.
 
-**The desktop is `#1C1C1C` — Dark's grey, not true black.** Entry 91 tried
-`#000000` on the AMOLED power argument; the operator compared and asked for the
-grey back (entry 92). `shadow_bg` is 232 (#080808), as Dark has it — it is 234
- if the desktop is black, or the shadow vanishes into the background.
+**Desktop `#000000` (true black), window body `#303030` (grey).** That split is
+the arrangement the operator wanted, found in entry 93 after two wrong guesses.
+`win_bg` is what the band buttons, progress bar and volume slider all draw on;
+`input_bg` (233, `#121212`) is lists and text boxes and stays dark.
+
+**`shadow_bg` is coupled to `desktop_bg`.** 234 (`#1C1C1C`) on a black desktop,
+or the shadow vanishes; it is 232 (`#080808`) only when the desktop is grey.
 
 ## What is next, in order
 
