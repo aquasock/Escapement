@@ -1,7 +1,101 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-04T19:35
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-04T19:47
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
+
+## 2026-12-04: entry 63 — library list halved (verdict OWED)
+
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `eb11524` (entry 63); fork
+`842b646`. Both slots flashed, module relinked and flashed, all four regions
+verified from a full dump.
+
+**Operator has NOT looked at it yet.** Just open Music and say whether the
+nine-row list reads right and whether the empty band under it is the shape
+wanted.
+
+**The list is now 9 rows, was 17.** Height is COMPUTED FROM THE CLIENT RECT, not
+a row count: this window opens MAXIMISED (`TD_OPEN_MAXIMIZED` is set for the
+board), so the client is 23 rows on a 40x26 screen, not the 20x38 the descriptor
+asks for. A literal `-12` would be half of one size and wrong on the next.
+`LIST_ROWS_ABOVE`/`LIST_ROWS_BELOW` name the budget; floor is 3 rows.
+
+**BOTTOM LAYOUT NOW:**
+
+```
+row 0        path line
+rows 1-9     library list (was 1-17)
+rows 10-20   EMPTY — this is the reclaimed space
+row 21       now playing
+row 22       status (time / rate / count)
+row 23       transport  [ Up ][ < ][ Play ][ > ][ Stop ]
+row 24       message line
+```
+
+**The empty band is deliberate, not a bug.** It was left unfilled rather than
+invented upon — what goes there is a UI decision. The queued candidate is the
+volume control (the operator's stated next subject), which wants a slider's
+width; alternatives are a progress bar (needs a total duration the FLAC handle
+cannot supply without an ABI change) or a larger now-playing block.
+
+**Running build:** desktop 2,812,144 B `ota_0`, slot B 3,143,952 B `ota_1`.
+Module 52,501 B text + 11,270 B constants, `inst=0x42aa0000 data=0x3cca0000
+host=0x3c24d618`. Restore point:
+`~/twatch-backup/working-2026-12-04-halfList.bin`
+(sha256 `5eb6ee4aaea7528f6f704f59990f6827fbc2bf1b9549c9a03a17326ff7c11d0a`).
+
+**Formats: FLAC, MP3, WAV, Ogg Vorbis** — all four playing.
+
+## NEXT
+
+1. **Fill the reclaimed band** — volume control is the queued subject.
+2. Decode-margin timer in the module (four decoders, one loop, headroom unknown;
+   the audio clock is I2S-paced and cannot measure it).
+3. `.m3u` playlists; the zero-byte-file-reports-`finished` defect (entry 61);
+   delete the 8 Ogg test files (4 MiB in the library root).
+
+## Ground rules that keep costing cycles
+
+- `check_addr_fresh.py` compares **image size only**. The loader also compares the
+  API-table address: after any rebuild diff `g_modhost_ptr` (new ELF) against the
+  blob's `linked_host` (header bytes 40..52). Both must be checked.
+- **Any UI-string edit changes the image size**, which forces: flash app →
+  `read_modaddr.py` → `make flac` → flash module. Batch edits before building.
+- **Make does not track flag changes.** After editing module CFLAGS you must
+  `rm -f modules/build/*.o` or the old objects are reused silently.
+- Defaults point at `$(PORT)/build`, which does not exist. Pass
+  `--app-bin ../build-desktop/tinydesk.bin` and
+  `APP_ELF=.../build-desktop/tinydesk.elf APP_BIN=.../build-desktop/tinydesk.bin`.
+- Vendored decoders and the blob's two windows: prebuilt libs (libm, libgcc)
+  lack `-mtext-section-literals`, so their `.literal` sections cannot be placed
+  within `l32r` reach of code at `0x42aa0000`. Math goes through
+  `modhost_t.math`, libgcc doubles through `modhost_t.libgcc`, and the decoder
+  itself is float-only. See entry 62.
+- Stack frames: `mp3dec_decode_frame()` 16,592 B, stb_vorbis 2,496 B; play task
+  stack is 24,576 for the former. Measure any new decoder with `-fstack-usage`.
+- The module cannot call libc. Declare byte routines `extern "C"`; do NOT
+  `#include <string.h>`. **Definitions outside `extern "C"` get C++ mangling.**
+- Every format is normalised to stereo interleaved int32 at the module boundary,
+  mono duplicated. The player's loop has no channel branches; do not add any.
+- Toolchain `export.sh` fails on a missing `riscv32-esp-elf-gdb`; set `IDF_PATH`,
+  `IDF_PYTHON_ENV_PATH`, `IDF_TOOLS_PATH` and put
+  `~/.espressif/tools/xtensa-esp-elf/esp-13.2.0_20240530/xtensa-esp-elf/bin` on
+  `PATH`, then `ninja -C build-desktop` / `build-slotb`.
+
+## Instrument faults, all still live
+
+- USB mirror renders the **app UI** fine but not multi-line Terminal output. Use
+  System Monitor for heap figures, SSH for tables — never for a memory
+  measurement (a connected SSH session alone costs ~30 KB internal, entry 58).
+- Some terminal commands hang the shell with no output; Ctrl+C recovers.
+- A warm reset (`esptool read_flash`) sometimes leaves the SD unmounted or the
+  mirror blank — reset again across a full boot.
+- The terminal loses focus easily after a window closes; type a character and
+  check it echoes before sending a command.
+- SFTP needs `--host 10.10.0.18` (the tool defaults to .15) and wedges on any
+  timeout — `ssh restart` from the Terminal is the fix.
+- **Arrow keys auto-play the next/previous track while audio is running**; stop
+  playback (`music stop` in a Terminal) before navigating if only the selection
+  should move.
 
 ## 2026-12-04: entry 62 — Ogg Vorbis plays (verdict OWED)
 
