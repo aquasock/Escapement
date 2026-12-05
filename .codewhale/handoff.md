@@ -1,28 +1,28 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T08:40
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T09:00
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
 
 ## State right now
 
-**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `98ece6e` (entries 74–78);
-fork `5daf305`.
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `d0fe590` (entries 74–79);
+fork `18b1469`.
 
 ```
-desktop   2,815,040 B (0x2af440) in ota_0   slot B  3,146,976 B (0x3004e0) in ota_1
+desktop   2,816,896 B (0x2afb80) in ota_0   slot B  3,148,832 B (0x300c20) in ota_1
 module    52,501 B text + 11,270 B constants, at 0xC00000 / 0xE00000
-          linked for inst=0x42aa0000 data=0x3cca0000 host=0x3c24d720
+          linked for inst=0x42aa0000 data=0x3cca0000 host=0x3c24d778
           (all four regions read back and digest-verified)
 restore   ~/twatch-backup/working-2026-12-04-transport.bin
           sha256 b2f606ad02d87784389f731bc3433dfec4d38d95e522ea4bc3f80c88caf853bc
-          (entry 72's app -- TWO cycles behind; not the current image)
+          (entry 72's app -- THREE cycles behind; not the current image)
 formats   FLAC, MP3, WAV, Ogg Vorbis — all four confirmed by ear
 version   TD_VERSION 0.6.0 (slider is a new public declaration)
 ```
 
-**`host=0x3c24d720` is NOT monotonic in image size.** It went d720 → d718 when
-the app shrank by 176 B (entry 75) and back to d720 when it grew by 912 B
-(entry 77). Re-read it, never infer it from a size delta.
+**`host=` is NOT monotonic in image size.** Seen: d720 → d718 (shrank 176 B,
+entry 75) → d720 (grew 912 B, entry 77) → d778 (entry 79). Re-read it, never
+infer it from a size delta.
 
 ## The Music window as it stands
 
@@ -30,6 +30,7 @@ the app shrank by 176 B (entry 75) and back to d720 when it grew by 912 B
 row 0        path line
 rows 1-9     library list (9 rows; "../" is row 1 inside a folder)
 rows 13-16   the band:  [prev] [play/pause] [next]   8x4 cells each
+row 17       progress bar  (hidden when the track's length is unknown)
 row 18       Vol  ██████████████░░░░░░░░░░░░░░░░  50%     the slider
 row 20       now playing
 row 21       status  (time / playing|paused|stopping / rate / count)
@@ -73,20 +74,29 @@ NOT made on the agent's own initiative. Ask before touching either.
 
 ## What is next, in order
 
-1. **The music line is closed out** — no work owed on it. Entries 74–78 are all
-   PASS. The next move is a decision, not a build.
-2. **Delete the 8 `zzogg_*` files** from `/sd/media/audio/` — entry 71 recorded
+1. **The operator's progress-bar test** — owed. Play a track of known length and
+   watch that the bar reaches the end when the sound does. A VBR MP3 is the one
+   format whose length is estimated (file size over bitrate), so it is the one
+   that can visibly drift.
+2. **Seeking** — the next cycle the operator named. `td_progress` becomes
+   focusable like `td_slider`, and a seek path has to reach the decoder — which is
+   the module ABI question entry 79 avoided rather than answered.
+3. **Delete the 8 `zzogg_*` files** from `/sd/media/audio/` — entry 71 recorded
    the Ogg verdict. The card is **not mounted on this host**; do it over telnet
    or SFTP with the watch reachable, or by hand.
-3. **Decode-margin timer in the module** — four decoders share one loop whose
+4. **Decode-margin timer in the module** — four decoders share one loop whose
    headroom has never been measured; every realtime figure here says playback
    kept up, never by how much.
-4. `.m3u` playlists; the zero-byte-file-reports-`finished` defect (entry 61).
-5. Progress bar — **blocked** on a total duration the FLAC handle cannot supply
-   without an ABI change reaching blob + module + tests.
+5. `.m3u` playlists; the zero-byte-file-reports-`finished` defect (entry 61).
 
 ## The invariants that must not be broken
 
+- **Track length comes from `music_duration.c`, never from the decoder.** The
+  module's state block has no total and adding one is an ABI change; the file
+  states its own length. 0 means unknown and the UI draws no bar.
+- **An Ogg page can be ~65 KB.** Any backward scan for the last page must walk
+  windows with overlap (entry 79's real-file bug). Synthetic small-page tests do
+  not catch that; test against ffmpeg output.
 - **A TOUCH-ART WIDGET IS NEVER FOCUSABLE.** Entries 69/70. Focus is the wearer's
   attention being aimed somewhere; a control that does not need the keyboard must
   not take it. If it needs both, put a normal button beside it.
