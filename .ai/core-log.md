@@ -1,3 +1,33 @@
+## 94 COMMIT Unreleased 2026-12-05T11:56:22-07:00
+
+#### Coming From:
+
+Unreleased 5df156f
+
+#### Purpose:
+
+Record the operator's result for entry 93's true-black desktop and grey window body, which was built and flashed with its visual test still owed.
+
+#### Outcome:
+
+ENTRY 93 PASSES AND THE OPERATOR'S VERDICT IS *"looks great. pass"*, which closes the Amber palette after three cycles in which the first two were wrong. THE TWO WRONG ONES ARE THE VALUABLE PART OF THIS RECORD. Entry 91 chose true black for the desktop and a near-black window body; entry 92 read the operator's "put the grey back" as being about the desktop and moved the wrong field; entry 93 kept the black desktop and moved `win_bg` instead -- and that was the answer. THE SEQUENCE PROVES SOMETHING THE LOG HAS SAID TWICE WITHOUT EVER DEMONSTRATING: a colour scheme cannot be verified from a host, and two successive versions of it looked complete to the agent while being wrong in ways only the glass showed. Neither failure was a reasoning error about pixels; both were a failure to know which QUESTION was being asked, which is a thing only the person looking at the screen can resolve. THE PALETTE AS SHIPPED is a true-black desktop (`#000000`, index 16), a grey window body (`#303030`, 236) that carries the three band buttons, the progress bar and the volume slider, a dark `input_bg` (`#121212`, 233) for the library list and text boxes, amber chrome (`#FFAF00` with black text on every bright fill, `#D75F00` for the focus fill and the active taskbar button, `#875F00` for the desktop pattern), neutral greys and whites for text, and the one red close-button hover. NO SOURCE CHANGED in this cycle: the watch runs entry 93's images, desktop 2,817,392 bytes at `0x2afd70` in `ota_0`, slot B 3,149,408 at `0x300e60` in `ota_1`, and the module at `0xC00000`/`0xE00000` linked for `host=0x3c24d760`. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules that forbid lists and code blocks in Outcome and Next Steps, the Status values, the numbering after entry 93 and the 100-entry limit, the log standing at 94.
+
+#### Next Steps:
+
+THE PALETTE QUESTION IS CLOSED AND THREE SMALL ONE-INDEX ONES REMAIN OPEN from entry 91, none of which the verdict addresses because none was asked: title-bar contrast (black on #FFAF00), whether the #D75F00 focus fill reads distinct from the #FFAF00 selection, and whether the #875F00 pattern is visible enough on true black. Each is a single value in `s_themes[]` and can be settled the same way this cycle was -- by looking. THE MIRROR'S INPUT PATH REMAINS THE MOST USEFUL UNRESOLVED FAULT in this line at seven cycles, and this cycle is the third consecutive one to ship an appearance change that the agent could not see; two of those three were wrong. That is no longer a background annoyance but the single largest source of wasted cycles in this line, and it should be fixed before any further work whose correctness is visual. SEEKING REMAINS THE NEXT BUILD CYCLE the operator named, with the MP3 estimate to settle first. THREE REFERENCE ITEMS ARE QUEUED AND SMALL: the YAML validator entry 82 proposed, a record of the DTR/RTS trap from entry 83, and a routing row for the bootloader-after-`no_reset` state TOL-006 already documents. THE EMULATOR'S FIVE-POSITION VOLUME IS STILL ITS OWN. THE EIGHT `zzogg_*` FILES ARE STILL OWED REMOVAL from `/sd/media/audio/`, which needs the watch reachable over telnet or SFTP or a hand on the card. A DECODE-MARGIN TIMER INSIDE THE MODULE REMAINS WANTED, four decoders sharing one loop whose headroom only the I2S-paced clock's silence can describe. TWO SMALLER DEFECTS REMAIN QUEUED: the zero-byte file that reports `finished` rather than an error, found in entry 61 and hit again in entry 65, and `.m3u` playlists. THE REST OF THE ORDERED WORK IS UNCHANGED: Pokemon Mini and the Tamagotchi are admitted by the DAC's rate test and need only a decision; `s_apps[]` and `slotb_app_descs[]` are joined by position and only their length is checked; `TD_MAX_APPS` is 32 of 32; `TAMA_ACT_EXIT` is gated, named, handled and unreachable; the Tamagotchi still has one shared `tama.sav`; savestates give no feedback on the glass for Game Boy and Pokemon Mini; the picker repaints each left column label at full height on start-up and rescans the card on every launch; `/root/Apps/pm.py` is orphaned; the 0x1A000 stage trail and 0x1B000 launch record are owed removal; the unchecked `spi_device_acquire_bus()` return is the operator's decision; and `/etc/board.conf.bak` is still on the littlefs and can be deleted.
+
+#### Files Modified:
+
+None.
+
+#### Status:
+
+- Build: N/A
+- Deployment: N/A
+- User Test: PASS
+
+---
+
 ## 93 COMMIT Unreleased 2026-12-05T11:48:57-07:00
 
 #### Coming From:
