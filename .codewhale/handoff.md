@@ -1,7 +1,139 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-04T22:06
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-04T22:21
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
+
+## 2026-12-04: entry 69 — touch button no longer steals focus (verdict OWED)
+
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `e870dfe` (entry 69); fork
+`c228eb4`. Both slots flashed, module relinked and flashed, four regions verified.
+
+**Operator has NOT re-tested.** Report was: tapping play left the keyboard on the
+button, forcing a tab back to the list. Reproduced, fixed, and proved with real
+mouse events on the glass.
+
+**THE FIX IS `focusable = false`**, and that one boolean gives all three
+behaviours because the widget layer already derives them from it:
+`widget_press()` won't take focus, `td_widgets_focus_next()` skips it, and it can
+never receive `widget_key()`. **The keyboard case was deleted, not left
+unreachable** — `widget_key()` only runs on the focused widget.
+
+**IT IS DRAWN AS A LABEL NOW** — window text colours, no frame, no focus or hover
+highlight. Reverse-while-pressed kept (only touch feedback). **Cost, accepted:**
+the keyboard cannot press it; the bottom row's Play covers that, so nothing is
+keyboard-unreachable.
+
+**THE GENERAL RULE: a touch-art widget must never be focusable.** Two controls
+competing for the keyboard is exactly the coupling this type exists to avoid. If
+a control needs both, put a normal button beside it.
+
+**Proved on the glass (VT mouse events = same widget path as touch, minus the
+routing):** clicking fires the button; after every click **Enter still reaches
+the list** — twice, by Enter descending into a folder after a click, and by
+Enter restarting the selected track from 00:02 after a click had paused it at
+00:07.
+
+**Running build:** desktop 2,814,032 B `ota_0`, slot B 3,145,984 B `ota_1`.
+Module 52,501 B text + 11,270 B constants, `inst=0x42aa0000 data=0x3cca0000
+host=0x3c24d680` (unchanged from entry 67). Restore point:
+`~/twatch-backup/working-2026-12-04-nofocus.bin`
+(sha256 `740cf7bbf893a0a765ebcd86eaf64b6420aee5fbabe71c803c97e7aef3bd378e`).
+
+**Formats: FLAC, MP3, WAV, Ogg Vorbis.**
+
+## Window layout as it stands (23-row client, maximised)
+
+```
+row 0        path line
+rows 1-9     library list (9 rows; "../" is row 1 inside a folder)
+rows 10-20   the band — play/pause touch button, 8x4 cells, centred
+row 21       now playing
+row 22       status (time / playing|paused|stopping / rate / count)
+row 23       transport  [ < ][ Play ][ > ][ Stop ]   (26 of 38 cells, starts col 6)
+row 24       message line
+```
+
+**The band has room for prev/next/stop as the same art**, after which the bottom
+row is redundant — at the cost of the at-a-glance read of what the four controls
+are. Cheaper to decide now: a tap on any of them leaves the list alone.
+
+**THE INVARIANT STILL HOLDS: list index != directory index.** `has_parent()`,
+`list_count()`, `row_to_dir()`, `dir_to_row()`. Never index `music_dir_*` with a
+list row.
+
+## NEXT
+
+1. **Operator re-test** — tap the button, then arrow a track and Enter.
+2. **Entry 62's Ogg verdict** — one file, one ear. **Six cycles old.**
+3. **The band's remaining transport** (decision: quiet vs discoverable).
+4. **Volume control in the band** — shared Mute/25/50/75/Max stepper with
+   AUD-001's taper already scales samples in `sound_stream_write()`.
+   DAC level matching needs the operator present (line-output meter).
+5. Decode-margin timer in the module.
+6. `.m3u` playlists; the zero-byte-file-reports-`finished` defect (entry 61).
+7. Progress bar blocked on a total duration the FLAC handle cannot supply.
+
+## Ground rules that keep costing cycles
+
+- **A TOUCH-ART WIDGET IS NEVER FOCUSABLE.** See entry 69.
+- `check_addr_fresh.py` compares **image size only**. The loader also compares the
+  API-table address: after any rebuild diff `g_modhost_ptr` (new ELF) against the
+  blob's `linked_host` (header bytes 40..52).
+- **Any UI-string edit changes the image size**, which forces: flash app →
+  `read_modaddr.py` → `make flac` → flash module. Batch edits before building.
+- **`api_stable` fails on any public-header DECLARATION change.** Adding is
+  allowed: bump `TD_VERSION`/`_MINOR`, add a `RELEASE_NOTES.md` section, then
+  `python third_party/tdsh/tools/check_api.py --record api/tinydesk.api <header
+  list from CMakeLists.txt:363>`. Comment-only edits need nothing.
+- **`ninja` may loop "manifest still dirty"** in `build/`: CMake declines to rewrite
+  `build.ninja` when its content is unchanged, so its mtime never passes
+  `CMakeLists.txt`'s. Fix: `touch build/build.ninja` (same for the port dirs).
+- **Make does not track flag changes.** After editing module CFLAGS you must
+  `rm -f modules/build/*.o` or the old objects are reused silently.
+- Defaults point at `$(PORT)/build`, which does not exist. Pass
+  `--app-bin ../build-desktop/tinydesk.bin` and
+  `APP_ELF=.../build-desktop/tinydesk.elf APP_BIN=.../build-desktop/tinydesk.bin`.
+- Vendored decoders and the blob's two windows: prebuilt libs lack
+  `-mtext-section-literals`, so their `.literals` cannot sit within `l32r` reach
+  of code at `0x42aa0000`. Math goes through `modhost_t.math` (entry 62).
+- Stack frames: `mp3dec_decode_frame()` 16,592 B, stb_vorbis 2,496 B; play task
+  stack is 24,576. Measure any new decoder with `-fstack-usage`.
+- The module cannot call libc. Declare byte routines `extern "C"`.
+- **The portable layer (`src/`) has no console** — no `ESP_LOG*` in
+  `src/widgets.c`. Report failures via `win->incomplete` or a return value.
+- **Font glyph inventory** (`main/font8x16.c`, Uni2-VGA16, 799 chars): has
+  █▀▄▌▐ ░▒▓ ■▮ ▲▶►◀ •; **NO quadrant blocks**. A 4-row button is 8×4 cells =
+  64×64 px. `▮` is 6 px tall in a 16 px cell — useless for bars. A symmetric
+  4-row taper reads as "D"; use a vertical left edge and `▄▀` slope.
+- Host suite: `ctest --test-dir build` from the fork root. Expect 50 of 51; the
+  standing failure is `board_keys` (`lcd.boot_pattern`).
+
+## Instrument faults, all still live
+
+- USB mirror renders the **app UI** fine but not multi-line Terminal output. Use
+  System Monitor for heap figures, SSH for tables — never for a memory
+  measurement (a connected SSH session alone costs ~30 KB internal, entry 58).
+- **The mirror drops keys under rapid input.** Send key presses in separate
+  invocations with ~1 s spacing, not as a burst.
+- **The mirror shows characters, not colours.** A focus change or a selection
+  highlight is invisible — prove behaviourally (Enter's *effect*), not by eye.
+- **Mirror reads take 1-4 s.** Any test that compares a clock position must use a
+  short read delay, or latency looks like an action. This produced one wrong
+  conclusion in entry 69.
+- **The mouse can be driven from the mirror**: `\x1b[<0;COL;ROWM` press,
+  `\x1b[<3;COL;ROWM` release, 1-based cells. It exercises the widget path but
+  NOT `td_wm_touch_wants()` — only a finger tests the routing.
+- **Arrow keys auto-play the next/previous track while audio is running**; stop
+  playback before navigating if only the selection should move.
+- **`play()` stops and RESTARTS** a track — Enter on the playing row resets the
+  clock to 00:00 rather than resuming.
+- **The window does not rescan the card on focus.** Close and reopen to see a
+  folder created while it was open.
+- A warm reset (`esptool read_flash`) often leaves the mirror blank — hard-reset
+  again (`--after hard_reset read_mac`) and give it ~18 s.
+- SFTP needs `--host 10.10.0.18` (the tool defaults to .15) and **wedges on any
+  timeout**, leaving a 0-byte file and holding the single client slot —
+  `ssh restart` from a Terminal is the fix. Verify uploads by md5 afterwards.
 
 ## 2026-12-04: entry 68 — finger on the touch button PASSED
 
