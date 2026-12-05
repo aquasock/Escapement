@@ -1,12 +1,12 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T12:42
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T12:50
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
 
 ## State right now
 
-**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `e234e75`;
-fork `29d4732`.
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `08a4a44`;
+fork `dfc0413`.
 
 **THE ACTIVE LOG WAS ROLLED OVER.** `.ai/core-log.md` restarted at entry 1; the
 previous 94 entries are `archived_logs/core-log-2026-12-05-1157.tar.gz`
@@ -15,10 +15,10 @@ forbids consulting an archive without the operator's approval — **ask before
 reading it.** Everything needed to resume is restated in entry 1 and in this file.
 
 > **EVERY `entry NN` REFERENCE BELOW IS TO THE ARCHIVED LOG** (entries 1–94),
-> not to the new one. The new log has entries 1–7 so far.
+> not to the new one. The new log has entries 1–8 so far.
 
 ```
-desktop   2,818,720 B (0x2b02a0) in ota_0   slot B  3,150,768 B (0x3013b0) in ota_1
+desktop   2,818,704 B (0x2b0290) in ota_0   slot B  3,150,768 B (0x3013b0) in ota_1
 module    52,501 B text + 11,270 B constants, at 0xC00000 / 0xE00000
           linked for inst=0x42aa0000 data=0x3cca0000 host=0x3c24d7d8
           (all four regions read back and digest-verified)
@@ -45,7 +45,7 @@ row 0        path line
 rows 1-9     library list (9 rows; "../" is row 1 inside a folder)
 row 10       blank (one row, by request)
 rows 11-14   the band:  [prev] [play/pause] [next]   8x4 cells each
-row 15       0:42          3:58          -3:16       clocks, one per band cell
+row 15       0:42           3:58          -3:16      clocks; total is 1 col right of its cell
 row 16       progress bar, cols 1-36  (hidden if unknown)
 row 17       blank
 row 18       Vol  ██████████████░░░░░░░░░░░░░░░░  50%     the slider
