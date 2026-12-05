@@ -1,12 +1,12 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T10:35
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T10:40
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
 
 ## State right now
 
-**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `759ade3` (entries 74–85);
-fork `c537a7d`.
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `54294a8` (entries 74–86);
+fork `1cb51f7`.
 
 ```
 desktop   2,817,024 B (0x2afc00) in ota_0   slot B  3,148,752 B (0x300cd0) in ota_1
@@ -31,8 +31,8 @@ row 0        path line
 rows 1-9     library list (9 rows; "../" is row 1 inside a folder)
 row 10       blank (one row, by request)
 rows 11-14   the band:  [prev] [play/pause] [next]   8x4 cells each
-row 15       progress bar, cols 1-36, clock text cut into it  (hidden if unknown)
-row 16       Vol  ██████████████░░░░░░░░░░░░░░░░  50%     the slider
+row 15       Vol  ██████████████░░░░░░░░░░░░░░░░  50%     the slider
+row 16       progress bar, cols 1-36, clock text cut into it  (hidden if unknown)
 rows 17-19   blank
 row 20       now playing
 row 21       message line
