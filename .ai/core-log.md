@@ -1,3 +1,33 @@
+## 61 COMMIT Unreleased 2026-12-04T18:38:34-07:00
+
+#### Coming From:
+
+Unreleased 7895ca4
+
+#### Purpose:
+
+Close entry 60's outstanding item by having the operator hear a mono file at the corrected playback speed.
+
+#### Outcome:
+
+THE MONO FIX IS NOW CONFIRMED BY EAR AND THE OPERATOR'S VERDICT IS *"sounds perfect to me"*, which closes the last item entry 59 left resting on arithmetic. The test was built to make the fault audible if it remained: a monophonic 128 kbps MP3 of `01 - In The Flesh` from Pink Floyd's The Wall, 45 seconds long, encoded from the same source as the stereo original on the card, so the reference was one tap away in the browser. The old fault would have played it an octave low at half speed and taken about 90 seconds to finish; the operator's ear found neither, which is the evidence that the module's stereo normalisation is doing what entry 59 designed it to do. THE CLOCK WAS READ AT THE SAME TIME AND AGREED: the window showed `00:07` when playback started and `00:33` twenty seconds later, so 26 seconds of audio elapsed in roughly 26 seconds of wall time, and the file finished on schedule rather than stretching. TWO INSTRUMENTS NOW AGREE, which is worth more than either alone -- the arithmetic in entry 59 ruled out a timing fault and the ear here rules out a pitch or timbre fault that a frame count cannot see. THE TEST FILES ARE OFF THE CARD: `zzmono45.mp3` and a zero-byte `zzmonotest.mp3` left behind by a failed upload were both removed over SFTP, and the library root was listed afterwards to confirm it holds only its own eight entries plus the two console folders. THE SFTP SLOT WEDGED TWICE IN THE COURSE OF THIS TEST AND THE ENTRY 51 REMEDY WORKED BOTH TIMES: uploads of 3.3 MB, 1.2 MB and 0.9 MB timed out, each leaving the single client slot held and no protocol banner for the next attempt, and `ssh restart` from the Terminal cleared it every time -- after which the same 0.9 MB transfer completed at 36.9 KiB/s and md5-verified. That is not a new fault, but it is now a repeatedly observed one and the cost of not recognising it is a cycle spent suspecting the network. A SMALL DEFECT WAS FOUND BY ACCIDENT AND IS RECORDED RATHER THAN FIXED: a ZERO-BYTE AUDIO FILE REPORTS `finished` RATHER THAN AN ERROR. The cause is visible in `play_task`: `fread` returns zero, `have` is zero, the loop breaks before the module is ever called with input, and the state machine then moves 1 to 2, which the window renders as "finished" with an empty message -- so a truncated copy or a failed transfer looks like a track that played correctly rather than like a file that is not audio at all. It is pre-existing and independent of this cycle's work, and it matters because a bad card copy is exactly the failure this project has chased before. NO SOURCE CHANGED in this cycle: the watch is running entry 59's images unmodified, desktop 2,801,280 bytes in `ota_0`, slot B 3,133,056 in `ota_1`, module at `0xC00000`/`0xE00000` linked for `inst=0x42aa0000 data=0x3cca0000 host=0x3c24d608`, and this entry records a verdict against that build rather than a change to it. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules, the Status values, the numbering after entry 60 and the 100-entry limit, the log standing at 61.
+
+#### Next Steps:
+
+OGG VORBIS IS THE NEXT FORMAT AND IT STILL NEEDS MEASURING BEFORE IT IS BELIEVED: stb_vorbis v1.25 measured 24,948 bytes of text, 1,456 of constants and a 2,496-byte worst stack frame on this toolchain, with its float path compiling to hardware single-precision instructions and a host link test proving libm and a real qsort resolve inside a blob -- but its codebook tables are parsed at run time and cannot be `const` in flash, so they must live in PSRAM at 160 KiB for q1, 190 for q5 and 215 for q10. THIS BOARD HAS NO DATA CACHE AND A DEPENDENT PSRAM READ COSTS ABOUT 179 NS, so whether the decode sustains realtime with its tables at that distance is the open question, and a cycle that vendors the decoder and measures frames against wall time with a decode-only timer is the honest first step; a negative result is a result and would be recorded as one. NO `.ogg` EXISTS ON EITHER CARD, so test material must be generated or supplied, and it must be audio-only because stb_vorbis rejects an Ogg carrying a muxed video stream. THE ZERO-BYTE FILE REPORTING `finished` IS A SMALL FIX WORTH TAKING WITH SOMETHING ELSE: a file that yields no samples at all should end in the error state with a message naming it, and the same guard would cover a truncated FLAC or WAV, since the current shape is that any file producing zero frames reads as a clean finish. THE VOLUME LINE REMAINS UNTOUCHED AND IS THE OPERATOR'S STATED SUBJECT AFTER THE FORMATS: the DAC applies its own `50% / -18.00 dB` while the speaker path does not, so the outputs are not level-matched and the shared Mute/25/50/75/Max control governs neither in OTG host mode, with reference USB-006 and AUD-001 already arguing for holding the DAC at unity and letting sample scaling be the only attenuation, verified at the DAC's line output rather than by ear. TWO SMALLER ITEMS REMAIN: `.m3u` playlists, and a decode-margin timer inside the module, which is more valuable now that three decoders share one loop whose headroom has never been measured. THE REST OF THE ORDERED WORK IS UNCHANGED: Pokemon Mini and the Tamagotchi are admitted by the DAC's rate test and need only a decision; `s_apps[]` and `slotb_app_descs[]` are joined by position and only their length is checked; `TD_MAX_APPS` is 32 of 32; `TAMA_ACT_EXIT` is gated, named, handled and unreachable; the Tamagotchi still has one shared `tama.sav`; savestates give no feedback on the glass for Game Boy and Pokemon Mini; the picker repaints each left column label at full height on start-up and rescans the card on every launch; `/root/Apps/pm.py` is orphaned; the 0x1A000 stage trail and 0x1B000 launch record are owed removal; the unchecked `spi_device_acquire_bus()` return is the operator's decision; and `/etc/board.conf.bak` is still on the littlefs and can be deleted.
+
+#### Files Modified:
+
+None.
+
+#### Status:
+
+- Build: N/A
+- Deployment: N/A
+- User Test: PASS
+
+---
+
 ## 60 COMMIT Unreleased 2026-12-04T18:02:38-07:00
 
 #### Coming From:
