@@ -1,15 +1,15 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T10:25
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T10:35
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
 
 ## State right now
 
-**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `7a41f94` (entries 74–84);
-fork `c99889f`.
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `759ade3` (entries 74–85);
+fork `c537a7d`.
 
 ```
-desktop   2,816,960 B (0x2afbc0) in ota_0   slot B  3,148,928 B (0x300c80) in ota_1
+desktop   2,817,024 B (0x2afc00) in ota_0   slot B  3,148,752 B (0x300cd0) in ota_1
 module    52,501 B text + 11,270 B constants, at 0xC00000 / 0xE00000
           linked for inst=0x42aa0000 data=0x3cca0000 host=0x3c24d758
           (all four regions read back and digest-verified)
@@ -21,20 +21,22 @@ version   TD_VERSION 0.6.0 (slider is a new public declaration)
 ```
 
 **`host=` is NOT monotonic in image size.** Seen: d720 → d718 (shrank 176 B,
-entry 75) → d720 (grew 912 B, entry 77) → d778 (entry 79) → d758 (entry 83).
-Re-read it, never infer it from a size delta.
+entry 75) → d720 (grew 912 B, entry 77) → d778 (entry 79) → d758 (entry 83,
+held through 85). Re-read it, never infer it from a size delta.
 
 ## The Music window as it stands
 
 ```
 row 0        path line
 rows 1-9     library list (9 rows; "../" is row 1 inside a folder)
-rows 13-16   the band:  [prev] [play/pause] [next]   8x4 cells each
-row 17       progress bar, cols 1-36, clock text cut into it  (hidden if unknown)
-row 18       Vol  ██████████████░░░░░░░░░░░░░░░░  50%     the slider
+row 10       blank (one row, by request)
+rows 11-14   the band:  [prev] [play/pause] [next]   8x4 cells each
+row 15       progress bar, cols 1-36, clock text cut into it  (hidden if unknown)
+row 16       Vol  ██████████████░░░░░░░░░░░░░░░░  50%     the slider
+rows 17-19   blank
 row 20       now playing
-row 21       status  (playing|paused|stopping / rate)   -- the clock is on the bar now
-row 22       message line
+row 21       message line
+row 22       status  (playing|paused|stopping / rate)   -- bottom edge
 ```
 
 The three band buttons are **touch-art**: a tap works, and a tap does not move
@@ -105,6 +107,16 @@ Entry 82 suggests putting that in `tools` as a script.
 
 ## The invariants that must not be broken
 
+- **THE MIRROR'S INPUT PATH WAS DEAD on 2026-12-05** (entry 85): output flowed, but
+  a mouse press on `[Start]`, the same with a pointer move first, and a bare Enter
+  all changed nothing. If driving the UI from a host matters, debug that first —
+  it is the difference between checking your own work and only describing it.
+- **A `--after no_reset` esptool op leaves the chip in the ROM bootloader**
+  (TOL-006). The port then returns **zero bytes forever** and the board looks
+  dead. Recover with `--after hard_reset chip_id`, then attach.
+- **The watch may swap ttyACM numbers with the TinyTang** (TOL-005, entry 85).
+  Another workspace's tool claimed `/dev/ttyACM0` mid-session. Always flash and
+  read via `/dev/serial/by-id/usb-Espressif_...`.
 - **`td_progress()` can carry a label with no public API change.** It draws
   `w->text` via the same `td_widget_printf()` a label uses, per cell, with the
   colours inverted against what is under each cell. Whole-bar inversion is wrong
