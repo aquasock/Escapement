@@ -1,15 +1,15 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T10:50
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T11:05
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
 
 ## State right now
 
-**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `92a9f0d` (entries 74–87);
-fork `11ab61c`.
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `eea9a25` (entries 74–88);
+fork `89b3200`.
 
 ```
-desktop   2,817,024 B (0x2afc00) in ota_0   slot B  3,148,752 B (0x300cd0) in ota_1
+desktop   2,817,152 B (0x2afc80) in ota_0   slot B  3,149,152 B (0x300d60) in ota_1
 module    52,501 B text + 11,270 B constants, at 0xC00000 / 0xE00000
           linked for inst=0x42aa0000 data=0x3cca0000 host=0x3c24d758
           (all four regions read back and digest-verified)
@@ -20,9 +20,13 @@ formats   FLAC, MP3, WAV, Ogg Vorbis — all four confirmed by ear
 version   TD_VERSION 0.6.0 (slider is a new public declaration)
 ```
 
+**`band_bottom` IS 19, NOT 17.** `client.h(23) - LIST_ROWS_BELOW(3) - 1`. Entry 87
+wrongly claimed the stack was at its floor; it was not, and there is still one
+spare row at 19.
+
 **`host=` is NOT monotonic in image size.** Seen: d720 → d718 (shrank 176 B,
 entry 75) → d720 (grew 912 B, entry 77) → d778 (entry 79) → d758 (entry 83,
-held through 85). Re-read it, never infer it from a size delta.
+held through 88). Re-read it, never infer it from a size delta.
 
 ## The Music window as it stands
 
@@ -31,10 +35,11 @@ row 0        path line
 rows 1-9     library list (9 rows; "../" is row 1 inside a folder)
 row 10       blank (one row, by request)
 rows 11-14   the band:  [prev] [play/pause] [next]   8x4 cells each
-row 15       blank
-row 16       Vol  ██████████████░░░░░░░░░░░░░░░░  50%     the slider
-row 17       progress bar, cols 1-36, clock text cut into it  (hidden if unknown)
-rows 18-19   blank
+row 15       -3:16 / 3:58        remaining / total, centred  (hidden if unknown)
+row 16       progress bar, cols 1-36  (hidden if unknown)
+row 17       blank
+row 18       Vol  ██████████████░░░░░░░░░░░░░░░░  50%     the slider
+row 19       blank (spare)
 row 20       now playing
 row 21       message line
 row 22       status  (playing|paused|stopping / rate)   -- bottom edge
@@ -118,6 +123,10 @@ Entry 82 suggests putting that in `tools` as a script.
 - **The watch may swap ttyACM numbers with the TinyTang** (TOL-005, entry 85).
   Another workspace's tool claimed `/dev/ttyACM0` mid-session. Always flash and
   read via `/dev/serial/by-id/usb-Espressif_...`.
+- **`on_close()` MUST CLEAR EVERY WIDGET HANDLE.** `s_prog` was left dangling
+  from entry 79 to entry 88 because the `if (s_prog)` guards test a pointer, not a
+  live widget. The tick timer stops with the window, so it never tripped — add any
+  new caller and it writes into freed memory.
 - **`td_progress()` can carry a label with no public API change.** It draws
   `w->text` via the same `td_widget_printf()` a label uses, per cell, with the
   colours inverted against what is under each cell. Whole-bar inversion is wrong
