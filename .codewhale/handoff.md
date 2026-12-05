@@ -1,7 +1,143 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-04T22:32
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-04T23:12
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
+
+## 2026-12-04: entry 72 — prev/next beside play (verdict OWED)
+
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `fb7faf6` (entry 72); fork
+`e576a4b`. Both slots flashed, module relinked and flashed, four regions verified.
+
+**Operator has NOT tested.** Walk: open Music, tap prev / play / next, and say
+whether the spacing reads as comfortable and the skip glyphs are recognisable.
+
+**THE BAND IS NOW A ROW OF THREE** — prev, play/pause, next, each 8×4 cells, laid
+out from the group's left edge so the ROW centres:
+
+```
+3 margin + 8 prev + 4 gap + 8 play + 4 gap + 8 next + 3 margin = 38 columns exactly
+```
+
+Measured off the rendered screen: glyph runs at cols 4-9, 17-21, 28-33 → boxes at
+3, 15, 27.
+
+**THE SKIP GLYPH IS PLAY'S TRIANGLE PLUS A FULL-BLOCK BAR** on the side it points
+to; the tip's half block reaches the bar in the middle rows, and that contact is
+what makes it read as "skip" rather than "triangle next to a line". **Prev is the
+mirror of next**, not an independent drawing. The bar must be a full block —
+U+25AE is 6 px in a 16 px cell (renders as dashes) and a half block leaves a gap.
+
+**They call `step()`** — the same function the bottom row's `<` and `>` call,
+including "only start audio if something is already playing". Do not fork it.
+
+**Running build:** desktop 2,814,304 B `ota_0`, slot B 3,146,256 B `ota_1`.
+Module 52,501 B text + 11,270 B constants, `inst=0x42aa0000 data=0x3cca0000
+**host=0x3c24d720**` (moved this cycle). Restore point:
+`~/twatch-backup/working-2026-12-04-transport.bin`
+(sha256 `b2f606ad02d87784389f731bc3433dfec4d38d95e522ea4bc3f80c88caf853bc`).
+
+**Formats: FLAC, MP3, WAV, Ogg Vorbis — all four confirmed by ear.** Entry 71
+recorded the Ogg verdict, so the format line is closed.
+
+## Window layout as it stands (23-row client, maximised)
+
+```
+row 0        path line
+rows 1-9     library list (9 rows; "../" is row 1 inside a folder)
+rows 15-18   the band, 3 touch buttons:  prev | play-pause | next
+row 21       now playing
+row 22       status (time / playing|paused|stopping / rate / count)
+row 23       transport  [ < ][ Play ][ > ][ Stop ]   (26 of 38 cells, starts col 6)
+row 24       message line
+```
+
+**THE BOTTOM ROW NOW DUPLICATES THE BAND** and was left in place deliberately —
+that duplication is ON TRIAL. The decision: retire the bottom row (quiet
+transport) or keep it because "Play" and "Stop" are words that need no decoding
+(discoverable). **Three is the operator's stated limit for the band**, so stop
+does not go there without a decision.
+
+**THE INVARIANT STILL HOLDS: list index != directory index.** `has_parent()`,
+`list_count()`, `row_to_dir()`, `dir_to_row()`. Never index `music_dir_*` with a
+list row.
+
+## NEXT
+
+1. **Operator verdict on the three-button row** (spacing, glyph legibility).
+2. **The bottom-row decision** — quiet vs discoverable. Take it soon; duplication
+   that lingers reads as an accident later.
+3. **Delete the 8 `zzogg_*` files** from the library root (verdict now recorded).
+4. **Volume control in the band** — the shared Mute/25/50/75/Max stepper with
+   AUD-001's taper already scales samples in `sound_stream_write()`. DAC level
+   matching needs the operator present (line-output meter).
+5. Decode-margin timer in the module.
+6. `.m3u` playlists; the zero-byte-file-reports-`finished` defect (entry 61).
+7. Progress bar blocked on a total duration the FLAC handle cannot supply.
+
+## Ground rules that keep costing cycles
+
+- **A TOUCH-ART WIDGET IS NEVER FOCUSABLE.** See entries 69/70.
+- `check_addr_fresh.py` compares **image size only**. The loader also compares the
+  API-table address: after any rebuild diff `g_modhost_ptr` (new ELF) against the
+  blob's `linked_host` (header bytes 40..52). It has moved every cycle in this
+  line (`...d618` → `...d678` → `...d680` → `...d720`); always relink.
+- **Any UI-string edit changes the image size**, which forces: flash app →
+  `read_modaddr.py` → `make flac` → flash module. Batch edits before building.
+- **`api_stable` fails on any public-header DECLARATION change.** Adding needs a
+  `TD_VERSION`/`_MINOR` bump, a `RELEASE_NOTES.md` section, then
+  `python third_party/tdsh/tools/check_api.py --record api/tinydesk.api <list>`.
+  Comment-only edits need nothing.
+- **`ninja` may loop "manifest still dirty"**: CMake will not rewrite
+  `build.ninja` when content is unchanged, so its mtime never passes
+  `CMakeLists.txt`'s. Fix: `touch build/build.ninja` (same per port dir).
+- **Make does not track flag changes.** After editing module CFLAGS you must
+  `rm -f modules/build/*.o` or old objects are reused silently.
+- Defaults point at `$(PORT)/build`, which does not exist. Pass
+  `--app-bin ../build-desktop/tinydesk.bin` and
+  `APP_ELF=.../build-desktop/tinydesk.elf APP_BIN=.../build-desktop/tinydesk.bin`.
+- Vendored decoders and the blob's two windows: prebuilt libs lack
+  `-mtext-section-literals`, so their `.literals` cannot sit within `l32r` reach
+  of code at `0x42aa0000`. Math goes through `modhost_t.math` (entry 62).
+- Stack frames: `mp3dec_decode_frame()` 16,592 B, stb_vorbis 2,496 B; play task
+  stack is 24,576. Measure any new decoder with `-fstack-usage`.
+- The module cannot call libc. Declare byte routines `extern "C"`.
+- **The portable layer (`src/`) has no console** — no `ESP_LOG*` in
+  `src/widgets.c`. Report failures via `win->incomplete` or a return value.
+- **Font glyph inventory** (`main/font8x16.c`, Uni2-VGA16, 799 chars): has
+  █▀▄▌▐ ░▒▓ ■▮ ▲▶►◀ •; **NO quadrant blocks**. A 4-row button is 8×4 cells =
+  64×64 px. `▮` is 6 px tall in a 16 px cell — useless for bars. A symmetric
+  4-row taper reads as "D"; use a vertical left edge and a `▄▀` slope.
+- **RENDER ART BEFORE COMMITTING IT.** `/tmp/preview.py` reads `font8x16.c` and
+  draws any candidate at real pixel size. Every failed glyph idea in this line
+  was obvious in that preview and invisible in the source.
+- Host suite: `ctest --test-dir build` from the fork root. Expect 50 of 51; the
+  standing failure is `board_keys` (`lcd.boot_pattern`).
+
+## Instrument faults, all still live
+
+- USB mirror renders the **app UI** fine but not multi-line Terminal output. Use
+  System Monitor for heap figures, SSH for tables — never for a memory
+  measurement (a connected SSH session alone costs ~30 KB internal, entry 58).
+- **Mirror reads take 1-4 s AND THE LIBRARY ROOT IS FULL OF 3-8 s TONES THAT
+  AUTO-ADVANCE.** This has produced false negatives in two cycles (69, 72): the
+  track under test finished before the read landed. **Isolate with Home, then one
+  action at a time.**
+- **The mirror drops keys under rapid input.** Separate invocations, ~1 s apart.
+- **The mirror shows characters, not colours.** Prove focus/selection through
+  Enter's *effect*.
+- **The mirror sometimes goes blank** mid-session; the watch is fine. Hard-reset
+  (`--after hard_reset read_mac`) and wait ~18 s.
+- **Never run a broad recursive grep** over the whole fork — it gets killed.
+- **The mouse CAN be driven from the mirror**: `\x1b[<0;COL;ROWM` press,
+  `\x1b[<3;COL;ROWM` release, 1-based cells. Exercises the widget path but NOT
+  `td_wm_touch_wants()` — only a finger tests the routing.
+- **Arrow keys auto-play while audio runs**; stop playback before navigating.
+- **`play()` stops and RESTARTS** a track — Enter on the playing row resets to
+  00:00 rather than resuming.
+- **The window does not rescan the card on focus.** Close and reopen.
+- SFTP needs `--host 10.10.0.18` (tool defaults to .15) and **wedges on any
+  timeout**, leaving a 0-byte file and holding the single client slot —
+  `ssh restart` from a Terminal is the fix. Verify uploads by md5.
 
 ## 2026-12-04: entry 70 — non-focusable touch button PASSED
 
