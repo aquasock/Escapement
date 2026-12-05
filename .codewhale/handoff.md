@@ -1,7 +1,100 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-04T18:03
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-04T18:40
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
+
+## 2026-12-04: entry 61 — mono confirmed by ear
+
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `2290269` (entry 61); fork
+`c85087a`. No code changed, nothing flashed this cycle.
+
+**Operator: *"sounds perfect to me"*** on a 45 s monophonic MP3 of Pink Floyd's
+"In The Flesh", encoded from the same source as the stereo copy already on the
+card. The half-speed fault would have played it an octave low and taken ~90 s;
+the clock ran 26 s of audio in ~26 s of wall time. Arithmetic and ear now agree.
+
+**Test files removed** — `zzmono45.mp3` and a zero-byte `zzmonotest.mp3` (left by
+a failed upload) are off the card; root listed afterwards to confirm.
+
+**NEW SMALL DEFECT, found by accident:** a **zero-byte audio file reports
+`finished`, not an error.** `fread` returns 0, the loop breaks before the module
+is ever called, and the state machine moves 1 → 2. So a truncated copy or a
+failed transfer looks like a track that played correctly. Pre-existing. Worth
+fixing alongside something else: any file yielding no samples should end in the
+error state with a name.
+
+**SFTP wedged twice more; `ssh restart` cleared it both times.** Uploads of 3.3,
+1.2 and 0.9 MB timed out (each leaves the single client slot held, no banner for
+the next attempt); after restart the same 0.9 MB went through at 36.9 KiB/s,
+md5-verified. Recognise this before suspecting the network.
+
+**Running build unchanged from entry 59:** desktop 2,801,280 B `ota_0`, slot B
+3,133,056 B `ota_1`, module 38,917 B text + 9,540 B data, `inst=0x42aa0000
+data=0x3cca0000 host=0x3c24d608`. Restore point
+`~/twatch-backup/working-2026-12-04-wav.bin`
+(sha256 `89d265b0f95fbb31d5bbf061d0d57430e603cfad9784f8688362a92ccd985339`).
+
+**Formats: FLAC, MP3, WAV — all three confirmed on the glass.**
+
+## NEXT: Ogg Vorbis — measure before designing
+
+Everything below was measured on this toolchain; none of it is built.
+
+```
+stb_vorbis v1.25, public domain, single file
+  .text 24,948 B   .rodata 1,456 B   worst stack frame 2,496 B
+  float -> hardware add.s/mul.s (S3 has a single-precision FPU)
+  needs: libm (sin cos pow floor log exp ldexp — statically links into the blob,
+         proven with a host link test) and a REAL qsort (a no-op silently
+         corrupts the codeword/floor tables)
+  PSRAM: 160 KiB @q1, 190 @q5, 215 @q10  <-- codebook tables are runtime-parsed,
+         cannot be const in flash
+```
+
+**The open question is realtime, not size.** Tables must live in PSRAM; no data
+cache; a dependent PSRAM read costs ~179 ns (EMU-003). Vendor it and measure
+frames-vs-wall-time with a decode-only timer FIRST; a negative result is a result.
+
+**No `.ogg` on either card** — generate with ffmpeg (`-vn -c:a libvorbis`),
+audio-only (stb_vorbis rejects a muxed video stream).
+
+Then: volume/level matching (DAC at unity + sample scaling, per USB-006/AUD-001,
+verify at the line output); `.m3u` playlists; a decode-margin timer in the module;
+the zero-byte-file fix above.
+
+## Ground rules that keep costing cycles
+
+- `check_addr_fresh.py` compares **image size only**. The loader also compares the
+  API-table address: after any rebuild diff `g_modhost_ptr` (new ELF) against the
+  blob's `linked_host` (header bytes 40..52). Both must be checked.
+- Any app-size change forces: flash app → `read_modaddr.py` → `make flac` → flash
+  module. Every UI-string edit changes the size. **Batch edits before building.**
+- Defaults point at `$(PORT)/build`, which does not exist. Pass
+  `--app-bin ../build-desktop/tinydesk.bin` and
+  `APP_ELF=.../build-desktop/tinydesk.elf APP_BIN=.../build-desktop/tinydesk.bin`.
+- `mp3dec_decode_frame()` has a **16,592-byte stack frame**; the play task stack
+  is 24,576 for that reason. Measure any new decoder with `-fstack-usage`.
+- The module cannot call libc. Declare byte routines `extern "C"` in the module
+  source; do NOT `#include <string.h>`.
+- Every format is normalised to stereo interleaved int32 at the module boundary.
+  Mono is duplicated. The player's loop has no channel branches and must not grow
+  any — that assumption is what broke mono before entry 59.
+- Toolchain `export.sh` fails on a missing `riscv32-esp-elf-gdb`; set `IDF_PATH`,
+  `IDF_PYTHON_ENV_PATH`, `IDF_TOOLS_PATH` and put
+  `~/.espressif/tools/xtensa-esp-elf/esp-13.2.0_20240530/xtensa-esp-elf/bin` on
+  `PATH`, then `ninja -C build-desktop` / `build-slotb`.
+
+## Instrument faults, all still live
+
+- USB mirror renders the **app UI** but not multi-line Terminal output. Use System
+  Monitor for heap figures, SSH for tables — never for a memory measurement (a
+  connected SSH session alone costs ~30 KB internal, entry 58).
+- Some terminal commands hang the shell with no output; Ctrl+C recovers.
+- A warm reset sometimes leaves the SD unmounted — Music shows `(no card)`.
+- The terminal loses focus easily after a window closes; type a character and
+  check it echoes before sending a command.
+- SFTP needs `--host 10.10.0.18` (the tool defaults to .15) and wedges on any
+  timeout — `ssh restart` from the Terminal is the fix.
 
 ## 2026-12-04: entry 60 — WAV PASSED on the glass
 
