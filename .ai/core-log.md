@@ -1,3 +1,33 @@
+## 68 COMMIT Unreleased 2026-12-04T22:03:44-07:00
+
+#### Coming From:
+
+Unreleased 9acdd65
+
+#### Purpose:
+
+Record the operator's result for entry 67's touch-art play/pause button, which was committed and flashed with its finger test still owed.
+
+#### Outcome:
+
+ENTRY 67 PASSES AND THE OPERATOR'S VERDICT IS *"works perfect. pass."*, which closes the cycle and answers the one question the agent could not. The sentence is short and the thing it settles is not: A FINGERPRINT ON THE GLASS REACHES A WINDOW'S WIDGET FOR THE FIRST TIME ON THIS PORT. Every check the agent ran was made through the keyboard or the terminal mirror, and the mirror's mouse is a different path from the touch panel's, so until this verdict the port had a touch-art widget that had never been touched. THE RULE IT DID NOT BREAK IS AS IMPORTANT AS THE FEATURE IT ADDED. The desktop has refused framebuffer touches since the port was written, on the argument that a cell is 8x16 px and a one-row control is a 16-pixel target, so a finger routed as a pointer would land on list rows, title bars and drag targets. That refusal is now conditional rather than absolute, and the condition is narrow: the pointer path is taken only where `td_wm_touch_wants()` reports a touch-art widget covering the point, and a touch-art widget cannot exist below four rows by eight columns because its constructor refuses. So the whole desktop's behaviour under a fingertip outside the button is unchanged, and the verdict says nothing has gone wrong with it -- which is the property that was at risk, since the cheap version of this change would have turned the framebuffer into a mouse surface and made every row a target. THE 64 PIXEL FLOOR IS NOW VALIDATED RATHER THAN ARGUED. It was chosen from the margin columns the port already asks thumbs to use, at 41 px, on the reasoning that larger is more comfortable rather than merely possible; the operator reported it working without a complaint about the target, which is the evidence that was missing. THE PAUSE BEHIND THE BUTTON WAS ALSO IN THAT SENTENCE, though not separately named: the control only works as a play/pause toggle if the player can hold a stream where it is, and it could not before this cycle. That path was verified by the agent on the clock -- press, frozen time, the word paused, resume to the same position -- so the operator's verdict is confirming a behaviour that had already been measured rather than one that had not. NO SOURCE CHANGED in this cycle: the watch is running entry 67's images unmodified, desktop 2,814,064 bytes in `ota_0`, slot B 3,146,016 in `ota_1`, and the module at `0xC00000`/`0xE00000` linked for `inst=0x42aa0000 data=0x3cca0000 host=0x3c24d680`. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules, the Status values, the numbering after entry 67 and the 100-entry limit, the log standing at 68.
+
+#### Next Steps:
+
+THE BAND HAS ROOM FOR THE REST OF THE TRANSPORT AND THAT IS THE OBVIOUS NEXT BUILD, though it is a decision rather than a consequence: eight rows free either side of the 64 px button would carry previous, next and stop as the same art, and the four text buttons along the bottom would then be redundant. Nothing about the touch work forces it, and removing the bottom row would cost the sub-two-second glance that tells a wearer what the four controls are -- so the choice is between a quiet transport and a discoverable one, and it should be made deliberately. ENTRY 62'S OGG VERDICT REMAINS OWED AND IS NOW FIVE CYCLES OLD, the oldest outstanding item in the log; one of the eight `zzogg_*` files and one ear closes it, and those files have now played repeatedly during other tests, including through the new button, without anyone judging the sound. THE DAC LEVEL-MATCHING WORK STILL NEEDS THE OPERATOR PRESENT, being a measurement at the line output against a meter or a second device rather than something the glass can answer. THE SHARED VOLUME STEPPER IS READY AND UNUSED: the Mute/25/50/75/Max control with AUD-001's cubic taper is already implemented for the emulators and already scales samples in `sound_stream_write()`, so a visible control in the band would be existing machinery made reachable rather than a new volume law -- and the touch-art widget is now the proven way to put a control there. A DECODE-MARGIN TIMER INSIDE THE MODULE REMAINS WANTED, four decoders sharing one loop whose headroom only the I2S-paced clock's silence can describe. TWO SMALLER DEFECTS REMAIN QUEUED: the zero-byte file that reports `finished` rather than an error, found in entry 61 and hit again in entry 65, and `.m3u` playlists. A progress bar remains blocked on a total duration the FLAC handle cannot supply without an ABI change. THE REST OF THE ORDERED WORK IS UNCHANGED: Pokemon Mini and the Tamagotchi are admitted by the DAC's rate test and need only a decision; `s_apps[]` and `slotb_app_descs[]` are joined by position and only their length is checked; `TD_MAX_APPS` is 32 of 32; `TAMA_ACT_EXIT` is gated, named, handled and unreachable; the Tamagotchi still has one shared `tama.sav`; savestates give no feedback on the glass for Game Boy and Pokemon Mini; the picker repaints each left column label at full height on start-up and rescans the card on every launch; `/root/Apps/pm.py` is orphaned; the 0x1A000 stage trail and 0x1B000 launch record are owed removal; the unchecked `spi_device_acquire_bus()` return is the operator's decision; and `/etc/board.conf.bak` is still on the littlefs and can be deleted.
+
+#### Files Modified:
+
+None.
+
+#### Status:
+
+- Build: N/A
+- Deployment: N/A
+- User Test: PASS
+
+---
+
 ## 67 COMMIT Unreleased 2026-12-04T22:01:48-07:00
 
 #### Coming From:
