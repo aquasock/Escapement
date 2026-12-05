@@ -1,3 +1,33 @@
+## 86 COMMIT Unreleased 2026-12-05T10:36:57-07:00
+
+#### Coming From:
+
+Unreleased 819ae6d
+
+#### Purpose:
+
+Swap the Music window's two bars so the volume slider sits above the progress bar rather than below it.
+
+#### Outcome:
+
+THE STACK NOW READS IN THE ORDER IT IS USED: the three-control band, then the volume slider, then the progress bar. The bar had been placed first, in the cycle that introduced it, and naturally sat closest to the transport; the operator asked for it below so that the band drives the track, the volume sets the level it plays at, and the bar reports how far through it is -- three different kinds of question in the order a wearer asks them. THE CHANGE IS TWO CONSTANTS AND NOTHING ELSE. Both rows are computed from `by + PP_ROWS`, so the swap is `vol_y` taking the old `prog_y` value and `prog_y` taking the old `vol_y` one, and the guard that hides the bar on a short window became a simple `prog_y <= band_bottom` because the bar is now the lower of the two and therefore the tighter constraint. The layout on a 23-row client is unchanged in every row number: band 11-14, volume 15, progress 16, and the bottom three rows as entry 85 left them. THE IMAGE SIZES DID NOT MOVE -- desktop `0x2afc00` and slot B `0x300cd0`, identical to entry 85 -- WHICH IS THE CASE THE FRESHNESS CHECK CANNOT SEE, and the reason it was run rather than skipped: no code was added or removed, only two constants exchanged, so a size-keyed guard passes whether or not the module was relinked. `check_addr_fresh.py` reports the module fresh against the current app and it was therefore NOT relinked; the flash digests confirm the image that went in matches the one that was built. All four regions were written and read back with `verify_flash` reporting a matching digest for each. THE BOARD WAS CONFIRMED ALIVE TWICE, because the first read after flashing returned 161 bytes of sync frames and no cell changes, which is what an unchanged screen looks like and also what a dead one could look like. So `esptool --after hard_reset chip_id` was issued -- the remedy TOL-006 records -- and the following capture returned 4,950 bytes and parsed as `[Start]`, `root` and its Wi-Fi indicator. THE USER TEST IS OWED, and as in entry 85 the agent could not substitute for it: the mirror's input path did not reach the desktop then and was not chased again this cycle. The ORDERING is therefore verified from the constants and the build from the digests, but whether the two bars read better this way round is a judgement for the eye that asked for it. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules that forbid lists and code blocks in Outcome and Next Steps, the Status values, the numbering after entry 85 and the 100-entry limit, the log standing at 86.
+
+#### Next Steps:
+
+THE OPERATOR'S EYE DECIDES THIS ONE, and there is nothing to adjust unless the new order is wrong -- if it is, swapping the same two constants back is the whole fix. THE MIRROR'S INPUT PATH IS NOW THE MOST USEFUL UNRESOLVED FAULT in this line: two cycles running, output has reached the host while nothing sent to the board reached the desktop, which is the difference between an agent that can check a layout and one that can only compute it. It is not a defect in the Music window and nothing was changed to chase it, but it deserves a cycle of its own before much more UI work is done. SEEKING REMAINS THE NEXT BUILD CYCLE the operator named, and setting the MP3 estimate first is still the right order of work. THREE REFERENCE ITEMS ARE QUEUED AND SMALL: the validator entry 82 proposed, a record of the DTR/RTS trap from entry 83, and the bootloader-after-`no_reset` state that cost several minutes of apparent silence on a working board -- TOL-006 already documents that one, so what is wanted there is a routing row rather than a new record. THE EMULATOR'S FIVE-POSITION VOLUME IS STILL ITS OWN. THE EIGHT `zzogg_*` FILES ARE STILL OWED REMOVAL from `/sd/media/audio/`. A DECODE-MARGIN TIMER INSIDE THE MODULE REMAINS WANTED. TWO SMALLER DEFECTS REMAIN QUEUED: the zero-byte file that reports `finished` rather than an error, found in entry 61 and hit again in entry 65, and `.m3u` playlists. THE REST OF THE ORDERED WORK IS UNCHANGED: Pokemon Mini and the Tamagotchi are admitted by the DAC's rate test and need only a decision; `s_apps[]` and `slotb_app_descs[]` are joined by position and only their length is checked; `TD_MAX_APPS` is 32 of 32; `TAMA_ACT_EXIT` is gated, named, handled and unreachable; the Tamagotchi still has one shared `tama.sav`; savestates give no feedback on the glass for Game Boy and Pokemon Mini; the picker repaints each left column label at full height on start-up and rescans the card on every launch; `/root/Apps/pm.py` is orphaned; the 0x1A000 stage trail and 0x1B000 launch record are owed removal; the unchecked `spi_device_acquire_bus()` return is the operator's decision; and `/etc/board.conf.bak` is still on the littlefs and can be deleted.
+
+#### Files Modified:
+
+None in this repository; the fork carries the change at `1cb51f7`.
+
+#### Status:
+
+- Build: PASS
+- Deployment: PASS
+- User Test: NOT RUN
+
+---
+
 ## 85 COMMIT Unreleased 2026-12-05T10:32:19-07:00
 
 #### Coming From:
