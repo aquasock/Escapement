@@ -1,3 +1,33 @@
+## 73 COMMIT Unreleased 2026-12-05T00:26:23-07:00
+
+#### Coming From:
+
+Unreleased 2604ea2
+
+#### Purpose:
+
+Record the operator's result for entry 72's three-button transport row, which was committed and flashed with its user test still owed.
+
+#### Outcome:
+
+ENTRY 72 PASSES AND THE OPERATOR'S VERDICT IS *"pass"*, which closes the transport-row cycle. The row is previous, play/pause and next at eight by four cells each, laid out from the group's left edge so that it centres as a whole -- three cells of margin, three controls of eight and two gaps of four, which is the client's full thirty-eight columns with equal margins and equal gaps. THE GLYPH WORK IS WHAT THE VERDICT VALIDATES, because that was the part with real risk in it. Four rows is very little vertical resolution, and the skip symbol had to read as skip rather than as "a play triangle standing next to a line": the tip's half block reaching the bar in the middle rows is the whole of that distinction, and it rested on the same asymmetric construction that play uses because the earlier attempt at a symmetric four-row taper had rendered as a letter D. That the operator accepted it without a word about legibility is the evidence the design was after. THE TWO SKIPS CALL `step()`, the function the bottom row's angle buttons already called, including its rule that a skip only starts audio when something is already playing -- so the band and the bottom row cannot come to disagree about what Next means. THE DUPLICATION THE CYCLE CREATED WAS LEFT STANDING ON PURPOSE AND IS STILL OPEN. The band now carries previous, play/pause and next while the bottom row carries angle-prev, Play, angle-next and Stop; retiring the bottom row would give a quiet transport and keeping it preserves the at-a-glance read of what the controls are, because "Play" and "Stop" are words that need no decoding. That is a decision rather than a consequence, it was stated as such before the cycle ended, and it has not been taken. THREE IS THE OPERATOR'S STATED LIMIT FOR THE BAND, which is why stop was not added as a fourth control and why the question above has to be answered before it can be. NO SOURCE CHANGED in this cycle: the watch is running entry 72's images unmodified, desktop 2,814,304 bytes in `ota_0`, slot B 3,146,256 in `ota_1`, and the module at `0xC00000`/`0xE00000` linked for `inst=0x42aa0000 data=0x3cca0000 host=0x3c24d720`. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules, the Status values, the numbering after entry 72 and the 100-entry limit, the log standing at 73.
+
+#### Next Steps:
+
+THE BOTTOM ROW'S FATE IS THE FIRST THING THE NEXT SESSION SHOULD ASK ABOUT, because it is a live duplication rather than a pending feature: two sets of transport controls that look different will read as an accident if they are left standing for long, and the choice between a quiet transport and a discoverable one is the operator's rather than the code's. THE EIGHT `zzogg_*` FILES ARE STILL IN THE LIBRARY ROOT and can now come off, since entry 71 recorded the format verdict and the skip tests that needed them are finished; removing them returns the root to the state it was in before the format line began. THE VOLUME CONTROL IS THE QUEUED FEATURE for the band and wants the bottom-row decision first, because it is a fourth thing competing for the same space. It would drive the shared Mute/25/50/75/Max stepper with AUD-001's cubic taper, which already scales samples in `sound_stream_write()`, so the code side is making an existing mechanism reachable; THE DAC LEVEL-MATCHING HALF OF IT STILL NEEDS THE OPERATOR PRESENT, being a measurement at the line output against a meter or a second device rather than anything the glass can answer, and reference USB-006 and AUD-001 argue for holding the DAC at unity and letting sample scaling be the only attenuation. A DECODE-MARGIN TIMER INSIDE THE MODULE REMAINS WANTED, four decoders sharing one loop whose headroom only the I2S-paced clock's silence can describe; every realtime figure this project holds says playback kept up and never by how much. THE MUSIC LINE IS OTHERWISE COMPLETE: four formats confirmed by ear, a folder browser with a parent row, a transport that works under a thumb without taking focus from the list, and a pause that holds the stream where it is. TWO SMALLER DEFECTS REMAIN QUEUED: the zero-byte file that reports `finished` rather than an error, found in entry 61 and hit again in entry 65 when a wedged SFTP transfer left two empty files on the card, and `.m3u` playlists, which matter more now that folders of shuffled singles play but not in an authored order. A progress bar remains blocked on a total duration the FLAC handle cannot supply without an ABI change that would reach the blob, the module and the tests. THE REST OF THE ORDERED WORK IS UNCHANGED: Pokemon Mini and the Tamagotchi are admitted by the DAC's rate test and need only a decision; `s_apps[]` and `slotb_app_descs[]` are joined by position and only their length is checked; `TD_MAX_APPS` is 32 of 32; `TAMA_ACT_EXIT` is gated, named, handled and unreachable; the Tamagotchi still has one shared `tama.sav`; savestates give no feedback on the glass for Game Boy and Pokemon Mini; the picker repaints each left column label at full height on start-up and rescans the card on every launch; `/root/Apps/pm.py` is orphaned; the 0x1A000 stage trail and 0x1B000 launch record are owed removal; the unchecked `spi_device_acquire_bus()` return is the operator's decision; and `/etc/board.conf.bak` is still on the littlefs and can be deleted.
+
+#### Files Modified:
+
+None.
+
+#### Status:
+
+- Build: N/A
+- Deployment: N/A
+- User Test: PASS
+
+---
+
 ## 72 COMMIT Unreleased 2026-12-04T23:10:46-07:00
 
 #### Coming From:
