@@ -1,20 +1,21 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T00:28
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T08:00
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
 
 ## State right now
 
-**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `118b62a` (entry 73); fork
-`e576a4b`. Nothing flashed since entry 72.
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `57307de` (entries 74, 75);
+fork `d78abdb`.
 
 ```
-desktop   2,814,304 B in ota_0        slot B   3,146,256 B in ota_1
+desktop   2,814,128 B (0x2af0b0) in ota_0   slot B  3,146,048 B (0x300140) in ota_1
 module    52,501 B text + 11,270 B constants, at 0xC00000 / 0xE00000
-          linked for inst=0x42aa0000 data=0x3cca0000 host=0x3c24d720
+          linked for inst=0x42aa0000 data=0x3cca0000 host=0x3c24d718
+          (all four regions read back and digest-verified this cycle)
 restore   ~/twatch-backup/working-2026-12-04-transport.bin
           sha256 b2f606ad02d87784389f731bc3433dfec4d38d95e522ea4bc3f80c88caf853bc
-          (all four regions verified byte-for-byte against their builds)
+          (entry 72's app -- one cycle behind, not the current image)
 formats   FLAC, MP3, WAV, Ogg Vorbis — all four confirmed by ear
 ```
 
@@ -23,42 +24,42 @@ formats   FLAC, MP3, WAV, Ogg Vorbis — all four confirmed by ear
 ```
 row 0        path line
 rows 1-9     library list (9 rows; "../" is row 1 inside a folder)
-rows 15-18   the band:  [prev] [play/pause] [next]   8x4 cells each
-row 21       now playing
-row 22       status  (time / playing|paused|stopping / rate / count)
-row 23       transport  [ < ][ Play ][ > ][ Stop ]   (26 of 38 cells, starts col 6)
-row 24       message line
+rows 13-16   the band:  [prev] [play/pause] [next]   8x4 cells each
+row 20       now playing
+row 21       status  (time / playing|paused|stopping / rate / count)
+row 22       message line
 ```
 
 The three band buttons are **touch-art**: a tap works, and a tap does not move
-the keyboard off the list.
+the keyboard off the list. They are **the whole of the transport** — no text row
+below them.
 
-## THE OPEN DECISION, ASKED FOR BUT NOT TAKEN
+## THE DECISION IS TAKEN
 
-**The bottom row now duplicates the band.** Entry 72 left it deliberately and
-said so. The choice:
+**Quiet transport** (entry 74). The four text buttons — `<` `Play` `>` `Stop` —
+are deleted. **Stop left with them**, because three is the operator's limit for
+the band and there was no fourth slot; `music stop` on the console still works.
+If stop is ever wanted back on the glass, something in the band gives up its
+slot — do not assume a fourth fits.
 
-- **quiet transport** — retire the bottom row; the band is the whole of the
-  controls; three is the operator's stated limit for the band
-- **discoverable** — keep it, because `Play` and `Stop` are words that need no
-  decoding
-
-Duplication that lingers reads as an accident later. **Ask this first.**
-
-Stop has no band button (three is the limit), so its fate depends on the answer.
-**The volume control is queued for the band and wants this decided first** — it
-is a fourth thing competing for the same space.
+The layout arithmetic: `LIST_ROWS_BELOW` is 3, the list keeps its nine rows, and
+the freed row went to the band (nine rows to ten). It is integer halving, so a
+one-row change below does not move the list.
 
 ## What is next, in order
 
-1. **The bottom-row decision** (above).
+1. **First playback and the band's finger test** — both owed by the operator,
+   and they belong in one session. A relinked module that reads garbage reports
+   a *corrupt file* rather than silence, so only a track played to the end
+   settles entry 75.
 2. **Delete the 8 `zzogg_*` files** from `/sd/media/audio/` — entry 71 recorded
-   the Ogg verdict, so they are done; removing them returns the root to its
-   pre-format state.
-3. **Volume control in the band** — drives the shared Mute/25/50/75/Max stepper
-   with AUD-001's cubic taper, which already scales samples in
-   `sound_stream_write()`. **The DAC level-matching half needs the operator
-   present**: it is a line-output measurement against a meter or second device.
+   the Ogg verdict. The card is **not mounted on this host**; do it over telnet
+   or SFTP with the watch reachable, or by hand.
+3. **Volume control in the band** — now unblocked, since the space is settled.
+   It drives the shared Mute/25/50/75/Max stepper with AUD-001's cubic taper,
+   which already scales samples in `sound_stream_write()`. **The DAC
+   level-matching half needs the operator present**: it is a line-output
+   measurement against a meter or second device.
    USB-006 and AUD-001 argue for holding the DAC at unity and letting sample
    scaling be the only attenuation.
 4. **Decode-margin timer in the module** — four decoders share one loop whose
@@ -82,38 +83,53 @@ is a fourth thing competing for the same space.
 - **List index != directory index.** `has_parent()`, `list_count()`,
   `row_to_dir()`, `dir_to_row()`. `row_to_dir()` returns -1 for the parent row.
   **Never index `music_dir_*` with a list row.**
-- **The skip buttons and the bottom row's `<`/`>` both call `step()`.** Do not
-  fork it — two implementations would be two opinions about what Next means.
+- **The band's skips call `step()`.** Do not fork it — two implementations would
+  be two opinions about what Next means. The bottom row's `<`/`>` that shared it
+  is gone as of entry 74.
 - **Pause is a flag, not a fourth state.** `s_pause` stops the loop asking the
   amplifier for room; stream stays open, decoder keeps position, ring drains.
   `s_state` stays 1 while paused, so end-of-track and auto-advance were untouched.
 
 ## Building and deploying
 
-Hand-set environment (`export.sh` fails on a missing `riscv32-esp-elf-gdb`):
+Hand-set environment. **`export.sh` fails** on a missing `riscv32-esp-elf-gdb`
+and aborts before setting PATH, so build with the values below:
 
 ```sh
 export IDF_PATH=/home/vash/esp/esp-idf-5.3.1
+export IDF_TOOLS_PATH=/home/vash/esp/idf-tools
 export IDF_PYTHON_ENV_PATH=/home/vash/esp/idf-tools/python_env/idf5.3_py3.14_env
-export IDF_TOOLS_PATH=/home/vash/.espressif
-PATH=$PATH:/home/vash/.espressif/tools/xtensa-esp-elf/esp-13.2.0_20240530/xtensa-esp-elf/bin
+export PATH=/home/vash/esp/idf-tools/tools/xtensa-esp-elf/esp-13.2.0_20240530/xtensa-esp-elf/bin:$IDF_PYTHON_ENV_PATH/bin:$PATH
+idf() { python "$IDF_PATH/tools/idf.py" "$@"; }
 ```
 
-**Any UI-string edit changes the image size**, which forces the whole chain:
+This host's watch is on **`/dev/ttyACM0`**, not the `ttyACM1` the module
+Makefile and `read_modaddr.py` default to — pass `PORT=` / `WATCH_PORT=`.
+
+**Any app rebuild forces the whole chain**, module included; entries 74/75 are
+the cycle where the module step was missed and caught only by the freshness
+check, after the app had already been flashed:
 
 ```sh
-ninja -C ports/twatchultra/build-desktop   # and build-slotb
-esptool.py --chip esp32s3 -p /dev/ttyACM1 --baud 921600 write_flash \
-    0x20000 ports/twatchultra/build-desktop/tinydesk.bin \
-    0x400000 ports/twatchultra/build-slotb/tinydesk.bin
-cd ports/twatchultra/modules
-python3 read_modaddr.py --port /dev/ttyACM1 --app-bin ../build-desktop/tinydesk.bin
-make flac APP_ELF=$PWD/../build-desktop/tinydesk.elf APP_BIN=$PWD/../build-desktop/tinydesk.bin
+idf -B build-desktop -DTD_PERSONALITY=desktop build   # and build-slotb
+python -m esptool --chip esp32s3 -p /dev/ttyACM0 -b 460800 \
+    write_flash --flash_mode dio --flash_size 16MB \
+    0x20000 build-desktop/tinydesk.bin 0x400000 build-slotb/tinydesk.bin
+
+cd modules
+WATCH_PORT=/dev/ttyACM0 python read_modaddr.py -o moddata.at \
+    --app-bin ../build-desktop/tinydesk.bin
+make flac APP_ELF=$PWD/../build-desktop/tinydesk.elf \
+          APP_BIN=$PWD/../build-desktop/tinydesk.bin
 cd ..
-esptool.py --chip esp32s3 -p /dev/ttyACM1 --baud 921600 write_flash \
+python -m esptool --chip esp32s3 -p /dev/ttyACM0 -b 460800 \
+    write_flash --flash_mode dio --flash_size 16MB \
     0xC00000 modules/build/flac.bin 0xE00000 modules/build/flac.data.bin
-esptool.py --chip esp32s3 -p /dev/ttyACM1 --baud 921600 erase_region 0x7F0000 0x2000
 ```
+
+Then `verify_flash` all four regions. **Comment-only edits still change the
+image digest** — the app descriptor carries a build timestamp — so identical
+sizes do not mean identical binaries.
 
 **Batch UI edits before building.** Host suite: `ctest --test-dir build` from the
 fork root — expect 50 of 51, only the standing `board_keys` failure.
