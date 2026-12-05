@@ -1,23 +1,23 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T11:25
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T11:35
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
 
 ## State right now
 
-**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `5de3311` (entries 74–90);
-fork `f46f9d9`.
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `da66850` (entries 74–91);
+fork `6b84ea1`.
 
 ```
-desktop   2,817,344 B (0x2afd40) in ota_0   slot B  3,149,360 B (0x300e30) in ota_1
+desktop   2,817,392 B (0x2afd70) in ota_0   slot B  3,149,408 B (0x300e60) in ota_1
 module    52,501 B text + 11,270 B constants, at 0xC00000 / 0xE00000
-          linked for inst=0x42aa0000 data=0x3cca0000 host=0x3c24d750
+          linked for inst=0x42aa0000 data=0x3cca0000 host=0x3c24d760
           (all four regions read back and digest-verified)
 restore   ~/twatch-backup/working-2026-12-04-transport.bin
           sha256 b2f606ad02d87784389f731bc3433dfec4d38d95e522ea4bc3f80c88caf853bc
           (entry 72's app -- THREE cycles behind; not the current image)
 formats   FLAC, MP3, WAV, Ogg Vorbis — all four confirmed by ear
-version   TD_VERSION 0.6.0 (slider is a new public declaration)
+version   TD_VERSION 0.7.0 (Amber theme is a new public define)
 ```
 
 **`band_bottom` IS 19, NOT 17.** `client.h(23) - LIST_ROWS_BELOW(3) - 1`. Entry 87
@@ -104,6 +104,23 @@ volume and taper (77, 78), bar and duration probe (79, 80), inset bar and clock
 **One figure has no verdict:** the estimated MP3 length (file size ÷ bitrate,
 when there is no Xing tag). Asked in 79 and 80; never answered about a VBR file.
 It is the number a seek would be computed from, so settle it first.
+
+## Themes: three now, and how to add a fourth
+
+`src/theme.c` holds **Classic** (0), **Dark** (1, default) and **Amber** (2,
+TD_THEME_AMBER). Settings' theme control is one button that cycles over
+`td_theme_count()`, so a fourth theme needs only a palette and a name — the two
+places that used to assume two themes (Settings' checkboxes, Editor's
+`syntax_colour`) were generalised in entry 91.
+
+**Amber is not active by default.** `TD_THEME_DEFAULT` stays Dark because that
+default is shared across the tree. Select it once in Settings; it saves to the
+user's settings blob and is applied at session start.
+
+Dark's chrome is blue because all of it sits at red = 0 in the 6×6×6 cube:
+title 25, select 24, focus 31, accent 75, pattern 24. Amber swaps those for
+214 (#FFAF00), 166 (#D75F00), 94 (#875F00) and keeps every grey neutral.
+Bright-amber fills carry BLACK text; dark fills carry white.
 
 ## What is next, in order
 
