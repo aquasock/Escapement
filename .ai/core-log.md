@@ -1,3 +1,33 @@
+## 70 COMMIT Unreleased 2026-12-04T22:30:09-07:00
+
+#### Coming From:
+
+Unreleased 4e07a32
+
+#### Purpose:
+
+Record the operator's result for entry 69's non-focusable touch button, which was committed and flashed with its finger test still owed.
+
+#### Outcome:
+
+ENTRY 69 PASSES AND THE OPERATOR'S VERDICT IS *"i tested the button. works perfect. :)"*, which closes the focus complaint that opened it. THE COMPLAINT AND THE FIX WERE BOTH ABOUT ONE OBSERVABLE FACT -- whether a tap leaves the keyboard on the file list -- and the verdict answers that fact rather than the shape of the code: a tap is now followed by browsing, which is what a wearer does next. THE CYCLE IS WORTH RECORDING AS A CORRECTION RATHER THAN A FEATURE. Entry 67 built the touch-art widget as a focusable control, on the reasoning that a keyboard user should not be the loser for a thumb-designed button; using it showed that reasoning was wrong, because a transport button and a file list have no business competing for the keyboard, and the widget layer already had a word for that -- the state a scrollbar is in. The operator's own description, a label with a touch region over it, was the correct model and cost one boolean to reach. THE LESSON IS NARROW ENOUGH TO BE USEFUL LATER: focus is not a resource to give a control for completeness, it is the wearer's attention being aimed somewhere, and a control that does not need the keyboard should not take it. What that buys is that the widget type's whole purpose is now stated in one sentence -- drawn text plus a touch region, in no tab order -- rather than in a list of caveats about which cases it does and does not handle. THE TWO TRAPS THIS CYCLE COST ARE RECORDED IN THE CODE RATHER THAN ONLY HERE. The first is that a touch-art widget must never be focusable, which is why the constructor passes false and why the header says so at the place a new caller will read it. The second is that mirror reads take seconds, so a test that compares a clock position must use a short read delay; three to four seconds of latency once made a restarted track look like a resumed one, and that misreading briefly suggested the fix had not worked. NO SOURCE CHANGED in this cycle: the watch is running entry 69's images unmodified, desktop 2,814,032 bytes in `ota_0`, slot B 3,145,984 in `ota_1`, and the module at `0xC00000`/`0xE00000` linked for `inst=0x42aa0000 data=0x3cca0000 host=0x3c24d680`. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules, the Status values, the numbering after entry 69 and the 100-entry limit, the log standing at 70.
+
+#### Next Steps:
+
+THE BAND STILL HAS ROOM FOR THE REST OF THE TRANSPORT AND THE QUESTION IS NOW CHEAPER, because a tap on any of them leaves the list alone: previous, next and stop as the same art either side of the 64 px button would make the four text buttons along the bottom redundant. The cost of that change is the at-a-glance read of what the four controls are, so it is a decision between a quiet transport and a discoverable one rather than a matter of what the code can do. ENTRY 62'S OGG VERDICT REMAINS OWED AND IS NOW SEVEN CYCLES OLD, the oldest outstanding item in the log; one of the eight `zzogg_*` files and one ear closes it, and those files have played repeatedly through other work without anyone judging the sound. THE DAC LEVEL-MATCHING WORK STILL NEEDS THE OPERATOR PRESENT, being a measurement at the line output against a meter or a second device rather than something the glass can answer, and the shared Mute/25/50/75/Max stepper with AUD-001's cubic taper is already scaling samples in `sound_stream_write()`, so what remains is making it reachable and deciding whether the DAC should be held at unity. THE TOUCH-ART WIDGET IS NOW A PROVEN WAY TO PUT A CONTROL ON THE GLASS, which is what makes a volume control in the band a small piece of work rather than a new mechanism. A DECODE-MARGIN TIMER INSIDE THE MODULE REMAINS WANTED, four decoders sharing one loop whose headroom only the I2S-paced clock's silence can describe. TWO SMALLER DEFECTS REMAIN QUEUED: the zero-byte file that reports `finished` rather than an error, found in entry 61 and hit again in entry 65 when a wedged SFTP transfer left two empty files on the card, and `.m3u` playlists, which matter more now that folders of shuffled singles play but not in an authored order. A progress bar remains blocked on a total duration the FLAC handle cannot supply without an ABI change that would reach the blob, the module and the tests. THE REST OF THE ORDERED WORK IS UNCHANGED: Pokemon Mini and the Tamagotchi are admitted by the DAC's rate test and need only a decision; `s_apps[]` and `slotb_app_descs[]` are joined by position and only their length is checked; `TD_MAX_APPS` is 32 of 32; `TAMA_ACT_EXIT` is gated, named, handled and unreachable; the Tamagotchi still has one shared `tama.sav`; savestates give no feedback on the glass for Game Boy and Pokemon Mini; the picker repaints each left column label at full height on start-up and rescans the card on every launch; `/root/Apps/pm.py` is orphaned; the 0x1A000 stage trail and 0x1B000 launch record are owed removal; the unchecked `spi_device_acquire_bus()` return is the operator's decision; and `/etc/board.conf.bak` is still on the littlefs and can be deleted.
+
+#### Files Modified:
+
+None.
+
+#### Status:
+
+- Build: N/A
+- Deployment: N/A
+- User Test: PASS
+
+---
+
 ## 69 COMMIT Unreleased 2026-12-04T22:19:49-07:00
 
 #### Coming From:
