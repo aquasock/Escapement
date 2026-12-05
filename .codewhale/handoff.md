@@ -1,11 +1,11 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T11:52
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T12:00
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
 
 ## State right now
 
-**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `f5dc5a9` (entries 74–93);
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `91f074c` (entries 74–94);
 fork `d617088`.
 
 ```
@@ -123,7 +123,8 @@ title 25, select 24, focus 31, accent 75, pattern 24. Amber swaps those for
 Bright-amber fills carry BLACK text; dark fills carry white.
 
 **Desktop `#000000` (true black), window body `#303030` (grey).** That split is
-the arrangement the operator wanted, found in entry 93 after two wrong guesses.
+the arrangement the operator wanted, found in entry 93 after two wrong guesses
+and **confirmed on the glass in entry 94 — the Amber palette is settled.**
 `win_bg` is what the band buttons, progress bar and volume slider all draw on;
 `input_bg` (233, `#121212`) is lists and text boxes and stays dark.
 
