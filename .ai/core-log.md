@@ -1,3 +1,33 @@
+## 71 COMMIT Unreleased 2026-12-04T22:47:06-07:00
+
+#### Coming From:
+
+Unreleased 1ccd0e4
+
+#### Purpose:
+
+Record the operator's result for entry 62's Ogg Vorbis support, which has been the oldest owed user test in the log for seven cycles.
+
+#### Outcome:
+
+ENTRY 62 PASSES AND THE OPERATOR'S VERDICT IS *"the ogg files work"*, which closes a verdict that had been outstanding since the format was built. It was never a doubt about the work -- entry 62 measured all eight `zzogg_*` files playing on the glass, including the q10 case whose 215 KiB codebooks are the hardest PSRAM load this decoder can be given, and the 8 kHz mono and 48 kHz stereo edges -- but a measurement by the builder is not a wearer saying it works, and the log's rule is that only the second counts. THE WAIT IS THE PART WORTH RECORDING, because it was avoidable. The verdict went unasked for seven cycles while the UI work went ahead, and each of those cycles mentioned it as owed rather than closing it; the files sat in the library root for that reason and were played repeatedly through unrelated tests, which is exactly the situation where a person assumes a thing has been checked because it keeps not failing. The lesson is small and practical: a verdict that costs one file and one ear should be asked for at the first opportunity, not carried forward, because carrying it forward is cheap for the log and expensive for the project's picture of what is actually confirmed. FOUR FORMATS ARE NOW CONFIRMED ON THE GLASS BY THE PERSON WHO USES THEM: FLAC since entry 55, MP3 since entry 57, WAV since entry 60, and Ogg Vorbis here, all through one module selected by container sniffing at a single boundary in `music_player.c`. That is the music line's format work finished -- 999 files across 76 folders on this card, every one of them playable or labelled as to why not. THE TEST FILES CAN NOW COME OFF THE CARD, and the decision to leave that until now was right for the same reason the verdict was owed: removing them earlier would have made the owed test unperformable. NO SOURCE CHANGED in this cycle: the watch is running entry 69's images, desktop 2,814,032 bytes in `ota_0`, slot B 3,145,984 in `ota_1`, and the module at `0xC00000`/`0xE00000` linked for `inst=0x42aa0000 data=0x3cca0000 host=0x3c24d680`. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules, the Status values, the numbering after entry 70 and the 100-entry limit, the log standing at 71.
+
+#### Next Steps:
+
+THE SKIP ICON IS THE WORK IN HAND: a previous and a next control at the same 8 by 4 cell size as the play/pause button, for the reclaimed band, drawn as touch-art so a finger can reach them without taking focus from the list. The art has been designed against the font's real glyph coverage and is waiting on the operator's pick between the candidates. THE EIGHT `zzogg_*` FILES SHOULD COME OFF THE CARD once the skip work does not need them, which returns the library root to the state it was in before the format line began. THE BAND STILL HAS ROOM FOR STOP as well, and the question of whether the four text buttons along the bottom then retire remains a decision between a quiet transport and a discoverable one rather than a limit of the code. THE DAC LEVEL-MATCHING WORK STILL NEEDS THE OPERATOR PRESENT, being a measurement at the line output against a meter or a second device, and the shared Mute/25/50/75/Max stepper with AUD-001's cubic taper is already scaling samples in `sound_stream_write()`, so what remains is making it reachable. A DECODE-MARGIN TIMER INSIDE THE MODULE REMAINS WANTED, four decoders sharing one loop whose headroom only the I2S-paced clock's silence can describe. TWO SMALLER DEFECTS REMAIN QUEUED: the zero-byte file that reports `finished` rather than an error, found in entry 61 and hit again in entry 65, and `.m3u` playlists. A progress bar remains blocked on a total duration the FLAC handle cannot supply without an ABI change. THE REST OF THE ORDERED WORK IS UNCHANGED: Pokemon Mini and the Tamagotchi are admitted by the DAC's rate test and need only a decision; `s_apps[]` and `slotb_app_descs[]` are joined by position and only their length is checked; `TD_MAX_APPS` is 32 of 32; `TAMA_ACT_EXIT` is gated, named, handled and unreachable; the Tamagotchi still has one shared `tama.sav`; savestates give no feedback on the glass for Game Boy and Pokemon Mini; the picker repaints each left column label at full height on start-up and rescans the card on every launch; `/root/Apps/pm.py` is orphaned; the 0x1A000 stage trail and 0x1B000 launch record are owed removal; the unchecked `spi_device_acquire_bus()` return is the operator's decision; and `/etc/board.conf.bak` is still on the littlefs and can be deleted.
+
+#### Files Modified:
+
+None.
+
+#### Status:
+
+- Build: N/A
+- Deployment: N/A
+- User Test: PASS
+
+---
+
 ## 70 COMMIT Unreleased 2026-12-04T22:30:09-07:00
 
 #### Coming From:
