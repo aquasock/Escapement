@@ -1,3 +1,33 @@
+## 78 COMMIT Unreleased 2026-12-05T08:36:58-07:00
+
+#### Coming From:
+
+Unreleased bf22ac2
+
+#### Purpose:
+
+Record the operator's result for entry 77's volume slider, which was built, flashed and verified with its finger test still owed.
+
+#### Outcome:
+
+ENTRY 77 PASSES AND THE OPERATOR'S VERDICT IS *"works perfect. pass."*, which closes the volume bar, the slider widget and the gain that backs them. THE VERDICT IS SHORT AND THE WORK IT CONFIRMS IS NOT, because three separate things had to be right for it and only one of them is visible on the glass: the widget had to be reachable from Tab and answerable from the right margin's arrow buttons, the player had to have a volume at all -- it applied no gain before this cycle, so a working slider over a silent control would have looked identical to a broken one until a track was played -- and the law behind it had to move the sound in steps a person can hear as even. The operator exercised the first two with a thumb and the third by ear, and the verdict covers all three. THE DEFAULT WAS THE RIGHT CALL AND THIS VERDICT IS THE TEST OF IT: the control starts at 100 percent, which is what the player did before it existed, so a wearer who never touches it hears exactly what they heard in entry 76 and a wearer who does touch it hears the change they made. That is why the emulator's reset-to-Mute rule was not copied -- a game that boots silent and a track someone asked to hear are opposite cases, and treating them the same would have made this cycle a regression for anyone who did not notice the new row. THE AUD-001 CONTRADICTION REMAINS OPEN AND IS NOT RESOLVED BY THIS VERDICT: the reference says linear-in-dB puts the bottom at -36 dB, so ten percent is -32.4 dB and a gain of 0.024, and then says ten percent gives 0.063, which is -24 dB. The code follows the first sentence and the operator's ear accepted the result, which means the shipped behaviour is now known-good rather than the record being known-correct -- a verdict on the dial does not settle which of the record's two sentences is wrong, and correcting an authoritative record is still the operator's decision rather than an inference from a pass. THE SLIDER IS NOT CLICKABLE and that was not tested, because it was not built: a press focuses it, and setting a value from the pointer's position was left out as unrequested and unexercisable on this port, where a finger cannot reach the framebuffer at all. NO SOURCE CHANGED in this cycle: the watch runs entry 77's images, desktop 2,815,040 bytes at `0x2af440` in `ota_0`, slot B 3,146,976 at `0x3004e0` in `ota_1`, and the module at `0xC00000`/`0xE00000` linked for `host=0x3c24d720`. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules that forbid lists and code blocks in Outcome and Next Steps, the Status values, the numbering after entry 77 and the 100-entry limit, the log standing at 78.
+
+#### Next Steps:
+
+THE MUSIC LINE IS CLOSED OUT FOR NOW: four formats confirmed by ear, a folder browser with a parent row, a band that a thumb works without stealing focus, a pause that holds the stream, and now a volume the wearer sets and hears. WHAT REMAINS IS DECIDED RATHER THAN BUILT. THE EMULATOR'S FIVE-POSITION CONTROL IS STILL ITS OWN, so the watch carries two volume stories that share no state; unifying them means giving Game Boy, NES, Pokemon Mini and the Tamagotchi a percentage and re-verifying all four by ear, which is a cycle of its own and should be decided rather than drifted into. AUD-001 CARRIES ITS CONTRADICTION and the routing table still answers where firmware logs go with the Linux-era NET-003 mechanism this port does not have; both are `core-reference.md` edits and both are put to the operator rather than made quietly. THE EIGHT `zzogg_*` FILES ARE STILL OWED REMOVAL from `/sd/media/audio/`, which needs the watch reachable over telnet or SFTP or a hand on the card. A DECODE-MARGIN TIMER INSIDE THE MODULE REMAINS WANTED, four decoders sharing one loop whose headroom only the I2S-paced clock's silence can describe, and it is now measurable against a known output level rather than an assumed one. TWO SMALLER DEFECTS REMAIN QUEUED: the zero-byte file that reports `finished` rather than an error, found in entry 61 and hit again in entry 65, and `.m3u` playlists. A progress bar remains blocked on a total duration the FLAC handle cannot supply without an ABI change. THE REST OF THE ORDERED WORK IS UNCHANGED: Pokemon Mini and the Tamagotchi are admitted by the DAC's rate test and need only a decision; `s_apps[]` and `slotb_app_descs[]` are joined by position and only their length is checked; `TD_MAX_APPS` is 32 of 32; `TAMA_ACT_EXIT` is gated, named, handled and unreachable; the Tamagotchi still has one shared `tama.sav`; savestates give no feedback on the glass for Game Boy and Pokemon Mini; the picker repaints each left column label at full height on start-up and rescans the card on every launch; `/root/Apps/pm.py` is orphaned; the 0x1A000 stage trail and 0x1B000 launch record are owed removal; the unchecked `spi_device_acquire_bus()` return is the operator's decision; and `/etc/board.conf.bak` is still on the littlefs and can be deleted.
+
+#### Files Modified:
+
+None.
+
+#### Status:
+
+- Build: N/A
+- Deployment: N/A
+- User Test: PASS
+
+---
+
 ## 77 COMMIT Unreleased 2026-12-05T08:31:12-07:00
 
 #### Coming From:
