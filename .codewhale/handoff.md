@@ -1,11 +1,11 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T12:50
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T16:05
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
 
 ## State right now
 
-**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `08a4a44`;
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `2b69c59`;
 fork `dfc0413`.
 
 **THE ACTIVE LOG WAS ROLLED OVER.** `.ai/core-log.md` restarted at entry 1; the
@@ -15,7 +15,7 @@ forbids consulting an archive without the operator's approval — **ask before
 reading it.** Everything needed to resume is restated in entry 1 and in this file.
 
 > **EVERY `entry NN` REFERENCE BELOW IS TO THE ARCHIVED LOG** (entries 1–94),
-> not to the new one. The new log has entries 1–8 so far.
+> not to the new one. The new log has entries 1–9 so far.
 
 ```
 desktop   2,818,704 B (0x2b0290) in ota_0   slot B  3,150,768 B (0x3013b0) in ota_1
