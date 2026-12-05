@@ -1,7 +1,123 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-04T20:22
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-04T21:00
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
+
+## 2026-12-04: entry 65 — "../" row replaces the Up button (verdict OWED)
+
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `6e88d93` (entry 65); fork
+`04054fe`. Both slots flashed, module relinked and flashed, all four regions
+verified from a full dump.
+
+**Operator has NOT tested.** Walk: Music → a folder → confirm `../` reads as the
+way out and Enter on it climbs; also confirm its absence at the root looks right.
+
+**The Up button is gone from the transport row.** Below the library root, row 0
+of the list is `../`. Enter climbs out. A fresh listing lands on the first real
+entry, not on `../`, so opening a folder doesn't put Enter one keystroke from
+climbing straight back out.
+
+**The old button was worse in both directions** — below the list rather than
+against the tree it climbs, and it had to *disappear* at the root to avoid being
+a drawn-and-dead control. An absent row needs no visibility toggle and no
+special case.
+
+**THE INVARIANT THAT MATTERS: list index != directory index.** Four functions
+are the only place they meet — `has_parent()`, `list_count()`, `row_to_dir()`,
+`dir_to_row()`. `row_to_dir()` returns -1 for the parent row, and every
+`music_dir_*` accessor already treats out-of-range as absent, so the parent row
+is inert by construction everywhere not written for it. **Any new code touching
+the list must go through these — do not index `music_dir_*` with a list row.**
+
+Prev/Next skip the parent row exactly as they skip folders. A folder of folders
+moves the highlight and starts nothing.
+
+**Running build:** desktop 2,812,720 B `ota_0`, slot B 3,144,560 B `ota_1`.
+Module 52,501 B text + 11,270 B constants, `inst=0x42aa0000 data=0x3cca0000
+host=0x3c24d618`. Restore point:
+`~/twatch-backup/working-2026-12-04-parentrow.bin`
+(sha256 `0c66bbe3c6365b3df41b4fb309a1b49c822339ae9ceabd1f23eb22a0f5f7454e`).
+
+**Formats: FLAC, MP3, WAV, Ogg Vorbis.**
+
+## Window layout as it stands (23-row client, maximised)
+
+```
+row 0        path line
+rows 1-9     library list (9 rows; "../" is row 1 inside a folder)
+rows 10-20   EMPTY — the reclaimed band, 9 rows, still undecided
+row 21       now playing
+row 22       status (time / rate / count)
+row 23       transport  [ < ][ Play ][ > ][ Stop ]   (26 of 38 cells, starts col 6)
+row 24       message line
+```
+
+## NEXT
+
+1. **Entry 65's verdict** (a few taps) and **entry 62's** (one Ogg file, one ear).
+2. **Fill the reclaimed band — volume control.** Drives the existing shared
+   Mute/25/50/75/Max stepper (AUD-001's cubic taper, already scales samples in
+   `sound_stream_write()`). **DAC level matching is the open decision**: DAC
+   applies its own `50% / -18.00 dB`, speaker path does not. USB-006 says the
+   DAC's own control STALLs on mute; AUD-001 says sample scaling is exact — so
+   hold the DAC at unity and scale samples. Verify at the line output.
+3. Decode-margin timer in the module (four decoders, one loop, headroom unknown).
+4. `.m3u` playlists; the zero-byte-file-reports-`finished` defect (entry 61 — hit
+   again this cycle when a wedged SFTP transfer left two 0-byte MP3s).
+5. Progress bar is BLOCKED on a total duration the FLAC handle cannot supply
+   without an ABI change.
+
+## Ground rules that keep costing cycles
+
+- `check_addr_fresh.py` compares **image size only**. The loader also compares the
+  API-table address: after any rebuild diff `g_modhost_ptr` (new ELF) against the
+  blob's `linked_host` (header bytes 40..52). Both must be checked.
+- **Any UI-string edit changes the image size**, which forces: flash app →
+  `read_modaddr.py` → `make flac` → flash module. Batch edits before building.
+- **Make does not track flag changes.** After editing module CFLAGS you must
+  `rm -f modules/build/*.o` or the old objects are reused silently.
+- Defaults point at `$(PORT)/build`, which does not exist. Pass
+  `--app-bin ../build-desktop/tinydesk.bin` and
+  `APP_ELF=.../build-desktop/tinydesk.elf APP_BIN=.../build-desktop/tinydesk.bin`.
+- Vendored decoders and the blob's two windows: prebuilt libs (libm, libgcc)
+  lack `-mtext-section-literals`, so their `.literals` cannot sit within `l32r`
+  reach of code at `0x42aa0000`. Math goes through `modhost_t.math`, libgcc
+  doubles through `modhost_t.libgcc`, the decoder itself is float-only (entry 62).
+- Stack frames: `mp3dec_decode_frame()` 16,592 B, stb_vorbis 2,496 B; play task
+  stack is 24,576 for the former. Measure any new decoder with `-fstack-usage`.
+- The module cannot call libc. Declare byte routines `extern "C"`; do NOT
+  `#include <string.h>`. **Definitions outside `extern "C"` get C++ mangling.**
+- Every format is normalised to stereo interleaved int32 at the module boundary,
+  mono duplicated. The player's loop has no channel branches; do not add any.
+- Toolchain `export.sh` fails on a missing `riscv32-esp-elf-gdb`; set `IDF_PATH`,
+  `IDF_PYTHON_ENV_PATH`, `IDF_TOOLS_PATH` and put
+  `~/.espressif/tools/xtensa-esp-elf/esp-13.2.0_20240530/xtensa-esp-elf/bin` on
+  `PATH`, then `ninja -C build-desktop` / `build-slotb`.
+- Host suite: `ctest --test-dir build` from the fork root. Expect 50 of 51; the
+  standing failure is `board_keys` (`lcd.boot_pattern`), pre-existing.
+
+## Instrument faults, all still live
+
+- USB mirror renders the **app UI** fine but not multi-line Terminal output. Use
+  System Monitor for heap figures, SSH for tables — never for a memory
+  measurement (a connected SSH session alone costs ~30 KB internal, entry 58).
+- **The mirror drops keys under rapid input.** Send arrow presses in separate
+  invocations with ~1 s spacing, not as one burst — a burst silently loses some
+  and the selection ends up somewhere you did not intend.
+- **The window does not rescan the card on focus.** A folder created while the
+  window is open does not appear until the window is closed and reopened (`launch()`
+  only focuses an already-open window). Do not conclude a listing is broken.
+- **Arrow keys auto-play the next/previous track while audio is running**; stop
+  playback before navigating if only the selection should move. This has produced
+  two false readings in one cycle.
+- A warm reset (`esptool read_flash`) sometimes leaves the SD unmounted or the
+  mirror blank — reset again across a full boot.
+- The terminal loses focus easily after a window closes; type a character and
+  check it echoes before sending a command.
+- SFTP needs `--host 10.10.0.18` (the tool defaults to .15) and **wedges on any
+  timeout**, leaving a 0-byte file and holding the single client slot —
+  `ssh restart` from a Terminal is the fix. Verify uploads by md5 afterwards.
+- Module 6:1 SFTP put of a 64 KB file went through at 35-42 KiB/s after restart.
 
 ## 2026-12-04: entry 64 — halved list PASSED; Ogg verdict still owed
 
