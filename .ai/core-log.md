@@ -1,3 +1,33 @@
+## 75 COMMIT Unreleased 2026-12-05T07:53:10-07:00
+
+#### Coming From:
+
+Unreleased 58fdfb7
+
+#### Purpose:
+
+Relink the FLAC module against the app that entry 74 rebuilt, because that rebuild moved the host API-table symbol the loader compares and the blob in flash was still linked for the old address.
+
+#### Outcome:
+
+ENTRY 74'S CYCLE WAS INCOMPLETE AND THIS ENTRY CLOSES IT, which is the reason it exists rather than being folded into the one before it. Retiring the text transport row shrank the desktop image by 176 bytes, and the module's `check_addr_fresh.py` refused to link on exactly that evidence -- `moddata.at` had been measured against a 2,814,304-byte app and the app was now 2,814,128 -- so the warning was caught by the check that was written for it. THE TWO MMAP BASES DID NOT MOVE: `read_modaddr.py` read `inst=0x42aa0000` and `data=0x3cca0000` back off the board unchanged, so a reader who checked only those two would have concluded the blob was still valid. THE VALUE THAT MOVED IS THE THIRD ONE THE LOADER COMPARES: `modload.c:238` takes `live_host` as the ADDRESS of `g_modhost_ptr` rather than anything it points at, and that symbol went from `0x3c24d720` to `0x3c24d718` while the blob's header still carried the old figure. That difference is eight bytes and would have been fatal rather than cosmetic -- the loader refuses the call, so every file would have reported the stale-link message instead of decoding, which is the exact failure the header field was added to make visible. The module was relinked from the rebuilt app, `moddata.at` now records `app=2814128`, the blob carries `host=0x3c24d718`, and both regions were written at `0xC00000` and `0xE00000` and read back with `verify_flash` reporting a matching digest for each. THE FRESHNESS CHECK IS BLUNTER THAN THE PROBLEM IT GUARDS, and this cycle is the evidence: it keys on image SIZE because a size change is what has moved these addresses historically, and it happened to fire here only because the UI change altered the size too. A future rebuild that moves `g_modhost_ptr` without moving the image size -- a same-size edit that reorders globals, for instance -- would pass the check and be caught only by the loader at run time, so the check is a convenience and the header comparison remains the real guarantee. NOTHING WAS PLAYED ON THE GLASS: the module loads on first playback, no file was started, and the board was confirmed to boot and draw its status bar with no loader complaint in the console. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules, the Status values, the numbering after entry 74 and the 100-entry limit, the log standing at 75.
+
+#### Next Steps:
+
+THE FIRST PLAYBACK IS THE TEST THAT MATTERS and it is the operator's, because a module that links but reads garbage reports a corrupt file rather than silence and only a track playing to the end settles it; the finger test entry 74 owes on the band is owed in the same session. THE VOLUME CONTROL IS STILL THE NEXT QUEUED FEATURE and still unblocked, driving the shared Mute/25/50/75/Max stepper with AUD-001's cubic taper that already scales samples in `sound_stream_write()`, while THE DAC LEVEL-MATCHING HALF STILL NEEDS THE OPERATOR PRESENT because it is a measurement at the line output against a meter or a second device. THE MODULE-REBUILD STEP BELONGS IN THE CHECKLIST RATHER THAN IN A HANDOFF NOTE, since this cycle shows the cost of remembering it: after any app rebuild the freshness check, the relink, and both module regions are part of deploying the app, not an optional follow-up. THE EIGHT `zzogg_*` FILES ARE STILL IN THE LIBRARY ROOT and have to come off over telnet or SFTP with the watch reachable, or by hand, because the card is not mounted on this host. A DECODE-MARGIN TIMER INSIDE THE MODULE REMAINS WANTED, four decoders sharing one loop whose headroom only the I2S-paced clock's silence can describe. TWO SMALLER DEFECTS REMAIN QUEUED: the zero-byte file that reports `finished` rather than an error, found in entry 61 and hit again in entry 65, and `.m3u` playlists. A progress bar remains blocked on a total duration the FLAC handle cannot supply without an ABI change. THE REST OF THE ORDERED WORK IS UNCHANGED: Pokemon Mini and the Tamagotchi are admitted by the DAC's rate test and need only a decision; `s_apps[]` and `slotb_app_descs[]` are joined by position and only their length is checked; `TD_MAX_APPS` is 32 of 32; `TAMA_ACT_EXIT` is gated, named, handled and unreachable; the Tamagotchi still has one shared `tama.sav`; savestates give no feedback on the glass for Game Boy and Pokemon Mini; the picker repaints each left column label at full height on start-up and rescans the card on every launch; `/root/Apps/pm.py` is orphaned; the 0x1A000 stage trail and 0x1B000 launch record are owed removal; the unchecked `spi_device_acquire_bus()` return is the operator's decision; and `/etc/board.conf.bak` is still on the littlefs and can be deleted.
+
+#### Files Modified:
+
+None in this repository; the fork carries the change at `d78abdb`.
+
+#### Status:
+
+- Build: PASS
+- Deployment: PASS
+- User Test: NOT RUN
+
+---
+
 ## 74 COMMIT Unreleased 2026-12-05T07:49:18-07:00
 
 #### Coming From:
