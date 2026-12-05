@@ -1,17 +1,17 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T09:15
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T09:25
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
 
 ## State right now
 
-**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `ac25e6b` (entries 74–82);
-fork `18b1469`.
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `571807f` (entries 74–83);
+fork `c99889f`.
 
 ```
-desktop   2,816,896 B (0x2afb80) in ota_0   slot B  3,148,832 B (0x300c20) in ota_1
+desktop   2,816,960 B (0x2afbc0) in ota_0   slot B  3,148,928 B (0x300c80) in ota_1
 module    52,501 B text + 11,270 B constants, at 0xC00000 / 0xE00000
-          linked for inst=0x42aa0000 data=0x3cca0000 host=0x3c24d778
+          linked for inst=0x42aa0000 data=0x3cca0000 host=0x3c24d758
           (all four regions read back and digest-verified)
 restore   ~/twatch-backup/working-2026-12-04-transport.bin
           sha256 b2f606ad02d87784389f731bc3433dfec4d38d95e522ea4bc3f80c88caf853bc
@@ -21,8 +21,8 @@ version   TD_VERSION 0.6.0 (slider is a new public declaration)
 ```
 
 **`host=` is NOT monotonic in image size.** Seen: d720 → d718 (shrank 176 B,
-entry 75) → d720 (grew 912 B, entry 77) → d778 (entry 79). Re-read it, never
-infer it from a size delta.
+entry 75) → d720 (grew 912 B, entry 77) → d778 (entry 79) → d758 (entry 83).
+Re-read it, never infer it from a size delta.
 
 ## The Music window as it stands
 
@@ -30,10 +30,10 @@ infer it from a size delta.
 row 0        path line
 rows 1-9     library list (9 rows; "../" is row 1 inside a folder)
 rows 13-16   the band:  [prev] [play/pause] [next]   8x4 cells each
-row 17       progress bar  (hidden when the track's length is unknown)
+row 17       progress bar, cols 1-36, clock text cut into it  (hidden if unknown)
 row 18       Vol  ██████████████░░░░░░░░░░░░░░░░  50%     the slider
 row 20       now playing
-row 21       status  (time / playing|paused|stopping / rate / count)
+row 21       status  (playing|paused|stopping / rate)   -- the clock is on the bar now
 row 22       message line
 ```
 
@@ -104,6 +104,10 @@ Entry 82 suggests putting that in `tools` as a script.
 
 ## The invariants that must not be broken
 
+- **`td_progress()` can carry a label with no public API change.** It draws
+  `w->text` via the same `td_widget_printf()` a label uses, per cell, with the
+  colours inverted against what is under each cell. Whole-bar inversion is wrong
+  — the label straddles the fill boundary and half of it disappears.
 - **Track length comes from `music_duration.c`, never from the decoder.** The
   module's state block has no total and adding one is an ABI change; the file
   states its own length. 0 means unknown and the UI draws no bar.
@@ -248,6 +252,12 @@ fork root — expect 50 of 51, only the standing `board_keys` failure.
   a full repaint closed the operator's windows and stopped the track under test
   — the reading destroyed the evidence. Attach and accumulate diffs instead; a
   partial view is the honest fallback. Reset only when asked.
+- **A PLAIN OPEN OF `/dev/ttyACM0` SILENCES THE DEVICE.** `serial.Serial(port)`
+  asserts DTR and RTS, and while RTS is asserted the mirror writes nothing at all
+  — 15 s of reads returns 0 bytes and the board looks dead (entry 83). Open with
+  `dtr=False, rts=False`; it then returns data at 115200/460800/921600 alike.
+  Before concluding a board is dead, check `devnum` twice: a stable number means
+  no boot loop.
 - **FIRMWARE LOGS REACH NO PORT AT ALL** (SOC-007, entry 81). The port sets
   `CONFIG_ESP_CONSOLE_NONE=y`, so `ESP_LOGx()` output is discarded — it is NOT
   printed and then painted over. The USB-Serial-JTAG carries only the desktop's
