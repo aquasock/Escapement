@@ -1,3 +1,33 @@
+## 92 COMMIT Unreleased 2026-12-05T11:36:20-07:00
+
+#### Coming From:
+
+Unreleased 6d0c8a1
+
+#### Purpose:
+
+Put the Amber theme's desktop back to the grey the Dark theme uses, which entry 91 had changed to true black on a power argument.
+
+#### Outcome:
+
+THE DESKTOP IS `#1C1C1C` AGAIN, index 234, the same value Dark uses, and the true-black experiment of entry 91 is reversed on the operator's judgement after seeing both. THE ARGUMENT FOR BLACK WAS REAL AND STILL LOSES: this panel is an AMOLED, a black pixel is a pixel that is switched off, and #000000 therefore costs no power and sits deeper than a dark grey. That was written into the theme's comment as though it settled the question, and looking at it settled it the other way -- which is the ordinary outcome for a claim about appearance, and the reason entry 91 recorded the palette as unverified rather than approved. THE SHADOW BASE HAD TO FOLLOW AND THAT IS THE PART WORTH KEEPING: `shadow_bg` had been lifted from 232 (#080808) to 234 (#1C1C1C) in entry 91 so that a window's shadow would read against a black desktop. Against a grey desktop, 234 is the colour of the background itself, so leaving it would have made every window's shadow disappear -- a change to the desktop that quietly broke something one field away. It is back to 232, which is what Dark has, so the two dark themes now differ only in hue rather than in depth. THE REST OF THE PALETTE IS UNTOUCHED: the amber chrome (#FFAF00 fills with black text, #D75F00 focus and active taskbar, #875F00 pattern), the neutral greys, the whites and the red close-button hover are all as entry 91 left them. THE THEME'S COMMENT AND THE RELEASE NOTES WERE CORRECTED WITH IT rather than left asserting true black -- a comment that argues for a decision the code no longer makes is worse than no comment, and this project has paid for that shape before. THE HOST SUITE IS UNCHANGED at 51 of 52 with only the long-standing `board_keys` failure, and `api_stable` passes without a re-record because no public declaration moved. BOTH IMAGES BUILT at exactly the sizes entry 91 left them -- desktop `0x2afd70` (2,817,392) and slot B `0x300e60` (3,149,408) -- because two constants were exchanged and no code was added, so `check_addr_fresh.py` reports the module fresh and it was NOT relinked. ALL FOUR REGIONS WERE WRITTEN AND READ BACK with `verify_flash` reporting a matching digest for each, and the board was hard-reset and captured at 4,998 bytes parsing as `[Start]`, `root` and its Wi-Fi indicator. THE USER TEST IS OWED AGAIN, and this cycle is a reminder of why the previous one said so: the operator is now judging a second version of the same palette, and the agent still cannot see a single colour of either. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules that forbid lists and code blocks in Outcome and Next Steps, the Status values, the numbering after entry 91 and the 100-entry limit, the log standing at 92.
+
+#### Next Steps:
+
+THE OPERATOR LOOKS AT THE GREY DESKTOP and says whether the rest of the palette stands now that it is not being judged against black -- the three open questions from entry 91 are unchanged and still unanswered: title-bar contrast, whether the burnt-orange focus fill reads distinct from the amber selection, and whether the #875F00 pattern is visible enough (which a grey desktop makes easier rather than harder). Each remains a single index in `s_themes[]`. THE PATTERN MAY BE THE NEXT THING TO MOVE: on a grey desktop a dim amber glyph is competing with a mid-grey background rather than with black, so if it now reads as noise the fix is a darker amber (94 is #875F00; 58 is #5F5F00) rather than a different background. THE MIRROR'S INPUT PATH REMAINS THE MOST USEFUL UNRESOLVED FAULT in this line at six cycles, and two consecutive cycles of palette work with no sight of the result is the strongest argument yet for spending a cycle on it. SEEKING REMAINS THE NEXT BUILD CYCLE the operator named, with the MP3 estimate to settle first. THREE REFERENCE ITEMS ARE QUEUED AND SMALL: the YAML validator entry 82 proposed, a record of the DTR/RTS trap from entry 83, and a routing row for the bootloader-after-`no_reset` state TOL-006 already documents. THE EMULATOR'S FIVE-POSITION VOLUME IS STILL ITS OWN. THE EIGHT `zzogg_*` FILES ARE STILL OWED REMOVAL from `/sd/media/audio/`. A DECODE-MARGIN TIMER INSIDE THE MODULE REMAINS WANTED. TWO SMALLER DEFECTS REMAIN QUEUED: the zero-byte file that reports `finished` rather than an error, found in entry 61 and hit again in entry 65, and `.m3u` playlists. THE REST OF THE ORDERED WORK IS UNCHANGED: Pokemon Mini and the Tamagotchi are admitted by the DAC's rate test and need only a decision; `s_apps[]` and `slotb_app_descs[]` are joined by position and only their length is checked; `TD_MAX_APPS` is 32 of 32; `TAMA_ACT_EXIT` is gated, named, handled and unreachable; the Tamagotchi still has one shared `tama.sav`; savestates give no feedback on the glass for Game Boy and Pokemon Mini; the picker repaints each left column label at full height on start-up and rescans the card on every launch; `/root/Apps/pm.py` is orphaned; the 0x1A000 stage trail and 0x1B000 launch record are owed removal; the unchecked `spi_device_acquire_bus()` return is the operator's decision; and `/etc/board.conf.bak` is still on the littlefs and can be deleted.
+
+#### Files Modified:
+
+None in this repository; the fork carries the change at `2151757`.
+
+#### Status:
+
+- Build: PASS
+- Deployment: PASS
+- User Test: NOT RUN
+
+---
+
 ## 91 COMMIT Unreleased 2026-12-05T11:29:38-07:00
 
 #### Coming From:
