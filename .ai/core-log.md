@@ -1,3 +1,33 @@
+## 87 COMMIT Unreleased 2026-12-05T10:45:13-07:00
+
+#### Coming From:
+
+Unreleased 0bf3bc5
+
+#### Purpose:
+
+Move the Music window's volume slider and progress bar down one row each, leaving a blank row between the band and the first bar.
+
+#### Outcome:
+
+BOTH BARS MOVED DOWN ONE ROW AND THE BAND DID NOT. On a 23-row client the stack is now band 11-14, a blank row 15, the volume slider at 16 and the progress bar at 17 -- where entries 85 and 86 left the slider at 15 and the bar at 16 with nothing between them and the band. THE REASON IS THE SAME ONE THE BAND ITSELF ANSWERED A CYCLE EARLIER, and it is worth naming because it is now the second time: a control touching the thing above it reads as part of it. The band looked like furniture under the list until a blank row was put between them, and the slider looked like a fourth row of the band for exactly the same reason. THE CHANGE IS TWO CONSTANTS, `vol_y` and `prog_y` each gaining one, and everything below them is untouched: the three blank rows, now-playing at 20, the message line at 21 and the status at 22 are the bottom-edge anchors entry 85 set and do not move with the stack. THE GUARDS STILL HOLD AT THE EDGE, which was checked rather than assumed: `prog_y` is the lower of the two bars so it is the tighter constraint, and at 17 against a `band_bottom` of 17 it sits exactly on the last free row, so this is the furthest either bar can go without the progress bar falling through the now-playing line. ONE MORE ROW DOWN WOULD NOT BE A CONSTANT CHANGE -- it would need a row taken from somewhere, and the only candidates are the three blank rows below the stack or the list's own halving. IMAGE SIZES ARE UNCHANGED AGAIN -- desktop `0x2afc00` and slot B `0x300cd0`, the same as entries 85 and 86 -- because two constants moved and nothing was added, and `check_addr_fresh.py` reports the module fresh against the current app so it was NOT relinked. All four regions were written and read back with `verify_flash` reporting a matching digest for each, the board was hard-reset and the following capture returned 4,950 bytes and parsed as `[Start]`, `root` and its Wi-Fi indicator, so it booted and painted. THE USER TEST IS OWED and the agent again could not substitute for it: the mirror's input path has not reached the desktop for three cycles now and was not chased this time either. The ROW NUMBERS are verified from the constants, the guards were reasoned through at the boundary, and the build is verified from the digests -- but whether the gap looks right between the band and the slider is a judgement for the eye that asked for it. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules that forbid lists and code blocks in Outcome and Next Steps, the Status values, the numbering after entry 86 and the 100-entry limit, the log standing at 87.
+
+#### Next Steps:
+
+THE OPERATOR'S EYE DECIDES THIS ONE, AND THE NEXT MOVE IF IT IS STILL WRONG IS NO LONGER A CONSTANT: the progress bar now sits on the last free row of the stack, so pushing either bar further down means taking a row from the three blank rows below it or from the list's halving, which changes how much library is visible rather than only where the bars sit. That is worth saying plainly before the next request arrives, because "down one more" sounds like the same size of change and is not. THE MIRROR'S INPUT PATH REMAINS THE MOST USEFUL UNRESOLVED FAULT in this line -- three cycles of computing layouts instead of checking them -- and it deserves a cycle of its own before more UI work. SEEKING REMAINS THE NEXT BUILD CYCLE the operator named, with the MP3 estimate to settle first. THREE REFERENCE ITEMS ARE QUEUED AND SMALL: the YAML validator entry 82 proposed, a record of the DTR/RTS trap from entry 83, and a routing row for the bootloader-after-`no_reset` state TOL-006 already documents. THE EMULATOR'S FIVE-POSITION VOLUME IS STILL ITS OWN. THE EIGHT `zzogg_*` FILES ARE STILL OWED REMOVAL from `/sd/media/audio/`. A DECODE-MARGIN TIMER INSIDE THE MODULE REMAINS WANTED. TWO SMALLER DEFECTS REMAIN QUEUED: the zero-byte file that reports `finished` rather than an error, found in entry 61 and hit again in entry 65, and `.m3u` playlists. THE REST OF THE ORDERED WORK IS UNCHANGED: Pokemon Mini and the Tamagotchi are admitted by the DAC's rate test and need only a decision; `s_apps[]` and `slotb_app_descs[]` are joined by position and only their length is checked; `TD_MAX_APPS` is 32 of 32; `TAMA_ACT_EXIT` is gated, named, handled and unreachable; the Tamagotchi still has one shared `tama.sav`; savestates give no feedback on the glass for Game Boy and Pokemon Mini; the picker repaints each left column label at full height on start-up and rescans the card on every launch; `/root/Apps/pm.py` is orphaned; the 0x1A000 stage trail and 0x1B000 launch record are owed removal; the unchecked `spi_device_acquire_bus()` return is the operator's decision; and `/etc/board.conf.bak` is still on the littlefs and can be deleted.
+
+#### Files Modified:
+
+None in this repository; the fork carries the change at `11ab61c`.
+
+#### Status:
+
+- Build: PASS
+- Deployment: PASS
+- User Test: NOT RUN
+
+---
+
 ## 86 COMMIT Unreleased 2026-12-05T10:36:57-07:00
 
 #### Coming From:
