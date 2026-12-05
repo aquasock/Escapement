@@ -1,3 +1,33 @@
+## 63 COMMIT Unreleased 2026-12-04T19:45:11-07:00
+
+#### Coming From:
+
+Unreleased 0d687b6
+
+#### Purpose:
+
+Halve the number of library rows the Music window shows, returning the freed rows to the bottom of the window.
+
+#### Outcome:
+
+THE MUSIC WINDOW'S LIBRARY LIST IS NOW HALF ITS FORMER HEIGHT AND THE OPERATOR'S VERDICT IS OWED, though the change was exercised on the glass this cycle. The list ran from the path line down to the transport, which on this port's maximised window was seventeen rows -- more library than a wrist needs to see at once, and bought with the space the player's own information would want. It is now nine rows, and the freed rows are contiguous with the bottom edge, above the now-playing line and the transport. THE HEIGHT IS COMPUTED FROM THE CLIENT RECT RATHER THAN FROM A FIXED ROW COUNT, and that is not fastidiousness: this window opens MAXIMISED because `TD_OPEN_MAXIMIZED` is set for this board, so its client is whatever the desktop's grid gives -- twenty-three rows on a 40x26 screen today, not the 20x38 the window descriptor asks for. A literal `-12` would have been half of one particular size and wrong on the next, and a fixed count would have been wrong the moment anyone resized. The rows above and below are named constants so the arithmetic in the code says what it means: one row of path line above, four rows of now-playing, status, transport and message below, and the list takes half of what remains. A FLOOR OF THREE ROWS is deliberate: below that the path line and the transport would be fighting over the window, and a window that small is not one this app is designed for. THE SPACE IS LEFT EMPTY ON PURPOSE RATHER THAN FILLED WITH SOMETHING INVENTED HERE. The request was to get the real estate back, not to populate it, and what belongs in nine rows under a library list is a UI decision rather than an implementation one -- the queued subject for that space is the volume control, which is the operator's stated next subject after the formats, and a level control wants exactly this kind of room. Recording the empty band here means the next cycle starts from a known state rather than from an unexplained gap. VERIFIED ON THE GLASS: the list shows nine rows where it showed seventeen, the scrollbar tracks correctly across the sixteen entries in the library root with its up and down markers appearing only where there is somewhere to move, and a selection at the bottom of the list still plays -- the Ogg file at the end of the root played at 44,100 Hz with its clock running, which also confirms the row-index to entry mapping survived the change. NO DECODER PATH WAS TOUCHED, so the four formats are unaffected by construction and one of them was played to confirm it rather than reasoned about. DEPLOYMENT: both personalities built clean (desktop 2,812,144 bytes, slot B 3,143,952), both slots flashed, and because the app image size moved the module was relinked, flashed and confirmed -- `moddata.at` records `inst=0x42aa0000 data=0x3cca0000 app=2812144` read off the board and the blob's recorded API-table address `0x3c24d618` matches the new ELF. A full backup was taken and its four regions compared byte-for-byte against their builds: `working-2026-12-04-halfList.bin`, 16,777,216 bytes, sha256 `5eb6ee4aaea7528f6f704f59990f6827fbc2bf1b9549c9a03a17326ff7c11d0a`. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules, the Status values, the numbering after entry 62 and the 100-entry limit, the log standing at 63.
+
+#### Next Steps:
+
+THE OPERATOR'S VERDICT IS OWED, and it is a look rather than a test: open Music and say whether the nine-row list reads as intended and whether the empty band under it is the shape wanted. NINE EMPTY ROWS IS A LOT OF A 23-ROW WINDOW AND THAT IS THE POINT OF THE CHANGE, but it is also the next decision, and the candidates are the volume control -- the queued subject, and the one that wants a slider's worth of width -- a progress bar, which needs a total duration the FLAC handle cannot supply without an ABI change, or a larger now-playing block if the wearer wants more of the library's own metadata on the glass. THE VOLUME LINE REMAINS THE OPERATOR'S STATED SUBJECT AND IS UNTOUCHED: the DAC applies its own `50% / -18.00 dB` while the speaker path does not, so the outputs are not level-matched and the shared Mute/25/50/75/Max control governs neither in OTG host mode, with reference USB-006 and AUD-001 already arguing for holding the DAC at unity and letting sample scaling be the only attenuation, verified at the DAC's line output rather than by ear. A DECODE-MARGIN TIMER INSIDE THE MODULE IS STILL WANTED AND STILL UNMEASURED: four decoders share one loop and the audio clock is I2S-paced, so it shows that playback keeps up and not by how much. THREE SMALLER ITEMS REMAIN QUEUED: `.m3u` playlists; the zero-byte file that reports `finished` rather than an error, found in entry 61 and still unfixed; and the eight Ogg test files totalling four megabytes still in the library root, which should be removed once the operator no longer needs them. THE REST OF THE ORDERED WORK IS UNCHANGED: Pokemon Mini and the Tamagotchi are admitted by the DAC's rate test and need only a decision; `s_apps[]` and `slotb_app_descs[]` are joined by position and only their length is checked; `TD_MAX_APPS` is 32 of 32; `TAMA_ACT_EXIT` is gated, named, handled and unreachable; the Tamagotchi still has one shared `tama.sav`; savestates give no feedback on the glass for Game Boy and Pokemon Mini; the picker repaints each left column label at full height on start-up and rescans the card on every launch; `/root/Apps/pm.py` is orphaned; the 0x1A000 stage trail and 0x1B000 launch record are owed removal; the unchecked `spi_device_acquire_bus()` return is the operator's decision; and `/etc/board.conf.bak` is still on the littlefs and can be deleted.
+
+#### Files Modified:
+
+None in this repository; the fork carries the change at `842b646` (`ports/twatchultra/main/music_ui.c`).
+
+#### Status:
+
+- Build: PASS
+- Deployment: PASS
+- User Test: NOT RUN
+
+---
+
 ## 62 COMMIT Unreleased 2026-12-04T19:33:04-07:00
 
 #### Coming From:
