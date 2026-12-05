@@ -54,4 +54,32 @@ None in this repository; the fork carries the change at `b6b48e8`.
 - Deployment: PASS
 - User Test: NOT RUN
 
+## 3 COMMIT Unreleased 2026-12-05T12:11:00-07:00
+
+#### Coming From:
+
+Unreleased a2fa290
+
+#### Purpose:
+
+Record the operator's result for entry 2's margin button colour presets, which were built and flashed with their visual test still owed.
+
+#### Outcome:
+
+ENTRY 2 PASSES AND THE OPERATOR'S VERDICT IS *"works perfect. pass"*, which closes the margin colour presets and, with them, the last appearance change that had been shipped unverified. BOTH PRESETS ARE CONFIRMED ON THE GLASS: `Slate`, the shipped default, and `Amber`, the first preset added. THE VERDICT COVERS THE WHOLE CONTROL rather than only the colours, which matters because there were three separate things that could have been wrong and only one is a colour: whether the new "Edges" row appears in Settings at all, which depends on the board supplying `td_margin_ops_t` through `td_sysinfo_t`; whether cycling it repaints the margins IMMEDIATELY, which needed `display_margin_colours_set()` to call `paint_margins()` itself because `display_margins_set()` returns early on an unchanged mode; and whether the chosen preset survives a reboot, which depends on `board_apps_register()` running late enough that `td_session_init()` has set the home. A pass covers all three without distinguishing them, and that is fine here because none of them was in doubt separately -- but it is worth recording that the control has three moving parts rather than describing it as a colour that changed. THE FIELDS THEMSELVES WERE NEVER AT RISK: the three RGB565 words were computed rather than guessed, the amber edge reusing the exact #FFAF00 of the Amber desktop theme's accent so the margins match the chrome. NO SOURCE CHANGED in this cycle: the watch runs entry 2's images, desktop 2,818,464 bytes at `0x2b01a0` in `ota_0`, slot B 3,150,512 at `0x3012b0` in `ota_1`, and the module at `0xC00000`/`0xE00000` linked for `host=0x3c24d7d8`. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules that forbid lists and code blocks in Outcome and Next Steps, the Status values, the numbering after entry 2 and the 100-entry limit, the log standing at 3.
+
+#### Next Steps:
+
+The operator has asked for the Amber desktop theme's window background to take the same colour as the `Edges` margin fill, which is `0x3901` in RGB565 -- #382008, a dark brown. THAT COLOUR IS NOT REACHABLE FROM THE DESKTOP'S PALETTE and the question is how to answer the request without pretending otherwise: the desktop stores colours as 256-colour indices from `uint8_t` fields, and the nearest entries to #382008 are all neutral greys (234 at #1C1C1C, 235 at #262626, 236 at #303030, which is what the theme uses today), so no palette index is a brown at that lightness. The available answers are an approximation, which would be a dark red (#5F0000, index 52) or an amber-brown (#875F00, index 94) and neither is what was asked; or a mechanism, either a port-side palette override that would also change what that index means for terminal output, or a raw-RGB field on `td_theme_t` that would reach into the portable drawing path. The choice between those belongs to the operator and is put to them rather than taken. THE MIRROR'S INPUT PATH REMAINS UNFIXED at eight cycles, though entry 2's margins are visible without opening a window and so were checkable by eye in a way most recent changes were not. SEEKING REMAINS THE NEXT BUILD CYCLE the operator named, with the estimated MP3 length to settle before a seek target is computed from it. THREE REFERENCE ITEMS ARE QUEUED AND SMALL: a YAML validator for `core-reference.md` section 5, a record of the DTR/RTS trap, and a routing row for the bootloader-after-`no_reset` state that TOL-006 documents. THE EMULATOR'S FIVE-POSITION VOLUME IS STILL ITS OWN. THE EIGHT `zzogg_*` FILES ARE STILL OWED REMOVAL from `/sd/media/audio/`. A DECODE-MARGIN TIMER INSIDE THE MODULE REMAINS WANTED. TWO SMALLER DEFECTS REMAIN QUEUED: the zero-byte file that reports `finished` rather than an error, and `.m3u` playlists. THE REST OF THE ORDERED WORK IS UNCHANGED: Pokemon Mini and the Tamagotchi are admitted by the DAC's rate test and need only a decision; `s_apps[]` and `slotb_app_descs[]` are joined by position and only their length is checked; `TD_MAX_APPS` is 32 of 32; `TAMA_ACT_EXIT` is gated, named, handled and unreachable; the Tamagotchi still has one shared `tama.sav`; savestates give no feedback on the glass for Game Boy and Pokemon Mini; the picker repaints each left column label at full height on start-up and rescans the card on every launch; `/root/Apps/pm.py` is orphaned; the 0x1A000 stage trail and 0x1B000 launch record are owed removal; the unchecked `spi_device_acquire_bus()` return is the operator's decision; and `/etc/board.conf.bak` is still on the littlefs and can be deleted.
+
+#### Files Modified:
+
+None.
+
+#### Status:
+
+- Build: N/A
+- Deployment: N/A
+- User Test: PASS
+
 ---
