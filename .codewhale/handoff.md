@@ -1,11 +1,11 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T09:10
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T09:15
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
 
 ## State right now
 
-**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `a37ec59` (entries 74–81);
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `ac25e6b` (entries 74–82);
 fork `18b1469`.
 
 ```
@@ -70,13 +70,21 @@ Both were approved by the operator and applied to `core-reference.md`:
    which exists here). It now points at SOC-007. NET-003 is untouched as history.
    The SOC topic blurb and the fast-lookup index were brought in line.
 
-## STILL OPEN: the reference's YAML does not parse
+## The reference now VALIDATES — keep it that way
 
-`core-reference.md` section 5 is a ```yaml block, and two records in it are
-malformed — **EMU-021** (an unquoted scalar holding `"..."` and a colon) and
-**USB-004**. This predates entry 81: the block fails to parse at HEAD too.
-167 of 169 records parse individually. Not fixed — they are settled records and
-that is a separate, approved change.
+`core-reference.md` section 5 parses cleanly as of entry 82: **169 records, no
+duplicate ids, all ten fields present.** Before that it had never loaded, because
+**EMU-021** had three faults (unescaped `"` in `consequence`, unescaped `"` in the
+backtrace source, blank lines inside `sources:`) and **USB-004** had two `DAC\'s`.
+
+Three rules when editing a record — all four faults were one of these:
+
+- inside a double-quoted scalar, escape every inner `"` as `\"`
+- **do not** use `\'` — a backslash-apostrophe is not a legal YAML escape
+- no blank lines interrupting a `sources:` block sequence
+
+Check with: parse section 5, assert 169 records, unique ids, ten fields each.
+Entry 82 suggests putting that in `tools` as a script.
 
 ## What is next, in order
 
