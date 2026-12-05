@@ -110,4 +110,32 @@ None in this repository; the fork carries the change at `d481d4a`.
 - Deployment: PASS
 - User Test: NOT RUN
 
+## 5 COMMIT Unreleased 2026-12-05T12:30:58-07:00
+
+#### Coming From:
+
+Unreleased f96564a
+
+#### Purpose:
+
+Give the Slate margin preset the bright amber border and light amber label that Amber uses, so the two presets differ only in their face colour.
+
+#### Outcome:
+
+SLATE NOW HAS AN AMBER BORDER AND A CREAM LABEL instead of a violet border and the terminal's green. The two presets are therefore the same in everything but their face: a dark grey and a dark brown, each with the bright #FFAF00 border (0xFD60) and the cream label (0xFF15) over it. THE REQUEST REVERSED THE ORIGINAL DEFAULT, and that is worth recording because the violet was not an accident: when the margins were first painted the border was meant to be a neutral grey, the constant packed to a violet by mistake, and the operator saw it on the glass and asked to keep it. It survived that review and this one, and it is now gone -- not corrected to the neutral grey it was meant to be, but replaced by amber, which is a different decision from the one that kept it. THE TERMINAL GREEN WENT WITH IT. `label` of 0 in a preset means "keep the terminal's own label colour", and Slate was the only preset that used it; both presets now name 0xFF15 explicitly. The API path stays, because 0 is still a meaningful request and a future preset may want the terminal's own colour, but nothing in this port selects it any more and the margins no longer share a colour with terminal output. THE TABLE IS NOW TWO FACES AND ONE TRIM, which is a coherent pair rather than two themes: the face is what identifies the preset and the trim is constant, so switching between them changes one surface and leaves the border and the label where the eye expects them. THE CHANGE IS TWO WORDS in `s_margin_presets[]`, and the comment above the table was rewritten rather than left describing a violet border that no longer exists -- the same rule this project has applied to every stale comment in this line. THE HOST SUITE IS UNCHANGED at 51 of 52 with only the long-standing `board_keys` failure, and `api_stable` passes without a re-record because no public declaration moved. Both images built at exactly the sizes entry 4 left them -- desktop `0x2b02a0` (2,818,720) and slot B `0x3013b0` (3,150,768) -- because two constants moved and no code was added, so `check_addr_fresh.py` reports the module fresh and it was NOT relinked. All four regions were written and read back with `verify_flash` reporting a matching digest for each, and the board was hard-reset and captured at 5,093 bytes parsing as `[Start]`, `root` and its Wi-Fi indicator. THE USER TEST IS OWED: whether the grey face reads well under an amber border, and whether the cream label holds against both faces, are judgements for the eye that asked for the change. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules that forbid lists and code blocks in Outcome and Next Steps, the Status values, the numbering after entry 4 and the 100-entry limit, the log standing at 5.
+
+#### Next Steps:
+
+THE OPERATOR LOOKS AT BOTH PRESETS and says whether the pair now works; if the grey face is too light or too flat under an amber border, the face value in `s_margin_presets[]` is the one number to move, and the window body follows it because `margin_apply()` defines the theme's reserved palette slot from the active face. A THIRD PRESET WITH A DIFFERENT TRIM IS NOW THE ONLY WAY TO TEST A DIFFERENT BORDER, since both current ones share the amber -- worth knowing before the next request, because "make the border green" would otherwise look like a tweak to Slate and would in fact be a new preset. THE MIRROR'S INPUT PATH REMAINS UNFIXED at ten cycles. SEEKING REMAINS THE NEXT BUILD CYCLE the operator named, with the estimated MP3 length to settle before a seek target is computed from it. THREE REFERENCE ITEMS ARE QUEUED AND SMALL: a YAML validator for `core-reference.md` section 5, a record of the DTR/RTS trap, and a routing row for the bootloader-after-`no_reset` state that TOL-006 documents. THE EMULATOR'S FIVE-POSITION VOLUME IS STILL ITS OWN. THE EIGHT `zzogg_*` FILES ARE STILL OWED REMOVAL from `/sd/media/audio/`. A DECODE-MARGIN TIMER INSIDE THE MODULE REMAINS WANTED. TWO SMALLER DEFECTS REMAIN QUEUED: the zero-byte file that reports `finished` rather than an error, and `.m3u` playlists. THE REST OF THE ORDERED WORK IS UNCHANGED: Pokemon Mini and the Tamagotchi are admitted by the DAC's rate test and need only a decision; `s_apps[]` and `slotb_app_descs[]` are joined by position and only their length is checked; `TD_MAX_APPS` is 32 of 32; `TAMA_ACT_EXIT` is gated, named, handled and unreachable; the Tamagotchi still has one shared `tama.sav`; savestates give no feedback on the glass for Game Boy and Pokemon Mini; the picker repaints each left column label at full height on start-up and rescans the card on every launch; `/root/Apps/pm.py` is orphaned; the 0x1A000 stage trail and 0x1B000 launch record are owed removal; the unchecked `spi_device_acquire_bus()` return is the operator's decision; and `/etc/board.conf.bak` is still on the littlefs and can be deleted.
+
+#### Files Modified:
+
+None in this repository; the fork carries the change at `a3fd378`.
+
+#### Status:
+
+- Build: PASS
+- Deployment: PASS
+- User Test: NOT RUN
+
 ---
