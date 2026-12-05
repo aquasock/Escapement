@@ -1,17 +1,17 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T11:05
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T11:20
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
 
 ## State right now
 
-**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `eea9a25` (entries 74–88);
-fork `89b3200`.
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `3a97553` (entries 74–89);
+fork `f46f9d9`.
 
 ```
-desktop   2,817,152 B (0x2afc80) in ota_0   slot B  3,149,152 B (0x300d60) in ota_1
+desktop   2,817,344 B (0x2afd40) in ota_0   slot B  3,149,360 B (0x300e30) in ota_1
 module    52,501 B text + 11,270 B constants, at 0xC00000 / 0xE00000
-          linked for inst=0x42aa0000 data=0x3cca0000 host=0x3c24d758
+          linked for inst=0x42aa0000 data=0x3cca0000 host=0x3c24d750
           (all four regions read back and digest-verified)
 restore   ~/twatch-backup/working-2026-12-04-transport.bin
           sha256 b2f606ad02d87784389f731bc3433dfec4d38d95e522ea4bc3f80c88caf853bc
@@ -26,7 +26,7 @@ spare row at 19.
 
 **`host=` is NOT monotonic in image size.** Seen: d720 → d718 (shrank 176 B,
 entry 75) → d720 (grew 912 B, entry 77) → d778 (entry 79) → d758 (entry 83,
-held through 88). Re-read it, never infer it from a size delta.
+held 85-88) → d750 (entry 89). Re-read it, never infer it from a size delta.
 
 ## The Music window as it stands
 
@@ -35,7 +35,7 @@ row 0        path line
 rows 1-9     library list (9 rows; "../" is row 1 inside a folder)
 row 10       blank (one row, by request)
 rows 11-14   the band:  [prev] [play/pause] [next]   8x4 cells each
-row 15       -3:16 / 3:58        remaining / total, centred  (hidden if unknown)
+row 15       0:42          3:58          -3:16       clocks, one per band cell
 row 16       progress bar, cols 1-36  (hidden if unknown)
 row 17       blank
 row 18       Vol  ██████████████░░░░░░░░░░░░░░░░  50%     the slider
@@ -123,6 +123,15 @@ Entry 82 suggests putting that in `tools` as a script.
 - **The watch may swap ttyACM numbers with the TinyTang** (TOL-005, entry 85).
   Another workspace's tool claimed `/dev/ttyACM0` mid-session. Always flash and
   read via `/dev/serial/by-id/usb-Espressif_...`.
+- **A BAND CELL IS 8 COLUMNS AND THAT IS THE CLOCK'S HARD LIMIT.** The three
+  clocks at row 15 are each `PP_COLS` wide, placed with the band's own
+  `first_x + i*(PP_COLS+PP_GAP)`. Widest string is `-1440:00` (8).
+  `_Static_assert(PP_COLS >= CLOCK_WIDEST_CHARS)` enforces it — do not shrink the
+  band without rethinking the clocks. Widening is not available: 3×11+2×4 = 41
+  columns against a 38-column client.
+- **A RESET SOMETIMES NEEDS REPEATING** (entries 88, 89). `chip_id` reports a hard
+  reset and the next capture can still return ~97 bytes with no screen; a second
+  reset gives ~5,000. Retry before theorising.
 - **`on_close()` MUST CLEAR EVERY WIDGET HANDLE.** `s_prog` was left dangling
   from entry 79 to entry 88 because the `if (s_prog)` guards test a pointer, not a
   live widget. The tick timer stops with the window, so it never tripped — add any
