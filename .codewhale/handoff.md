@@ -1,12 +1,12 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T12:25
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T12:33
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
 
 ## State right now
 
-**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `f0ab3b7`;
-fork `d481d4a`.
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `d340363`;
+fork `a3fd378`.
 
 **THE ACTIVE LOG WAS ROLLED OVER.** `.ai/core-log.md` restarted at entry 1; the
 previous 94 entries are `archived_logs/core-log-2026-12-05-1157.tar.gz`
@@ -15,7 +15,7 @@ forbids consulting an archive without the operator's approval — **ask before
 reading it.** Everything needed to resume is restated in entry 1 and in this file.
 
 > **EVERY `entry NN` REFERENCE BELOW IS TO THE ARCHIVED LOG** (entries 1–94),
-> not to the new one. The new log has entries 1–4 so far.
+> not to the new one. The new log has entries 1–5 so far.
 
 ```
 desktop   2,818,720 B (0x2b02a0) in ota_0   slot B  3,150,768 B (0x3013b0) in ota_1
@@ -160,7 +160,7 @@ They live in `s_margin_presets[]` in `ports/twatchultra/main/link_twatch.c` and
 reach Settings through `td_margin_ops_t` (`count`, `name`, `get`, `set`).
 
 ```
-Slate  0x10A2 / 0x58CB / 0          default: grey face, violet edge, terminal green label
+Slate  0x10A2 / 0xFD60 / 0xFF15     grey face,       amber edge, cream label
 Amber  0x3901 / 0xFD60 / 0xFF15     dark brown face, amber edge, cream label
 ```
 
