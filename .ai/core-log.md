@@ -1,3 +1,33 @@
+## 76 COMMIT Unreleased 2026-12-05T07:58:51-07:00
+
+#### Coming From:
+
+Unreleased 60a5f23
+
+#### Purpose:
+
+Record the operator's result for entry 74's quiet-transport layout and entry 75's module relink, both of which were deployed with their user test still owed.
+
+#### Outcome:
+
+BOTH CYCLES PASS, and the verdict arrived as one word that had to be separated into two results. ENTRY 74 IS CONFIRMED, on the operator's *"looks good. pass."*, which accepts the band as the whole of the transport now that the four text buttons along the bottom are gone. ENTRY 75 IS CONFIRMED SEPARATELY AND BY A DIFFERENT KIND OF EVIDENCE, because the operator said *"i am playing a song right now"*, and that settles the relink in a way no screenshot could: the loader compares the address of `g_modhost_ptr` and refuses the call on a mismatch, so a stale blob would have reported a corrupt file on the first attempt and never produced sound. A SONG PLAYING IS THEREFORE THE DIRECT TEST OF THE EIGHT-BYTE MOVE, and it passed on the first attempt. THE QUESTION HAD TO BE ASKED RATHER THAN ASSUMED, and the reason is worth keeping: a layout pass and a functional pass look identical from the outside, one word covers both, and this project has already paid for treating an acknowledgement as a verdict -- entry 62 waited seven cycles on *"ok. nice"* being correctly read as not-a-pass. Asking cost one exchange and turned a single ambiguous *"pass"* into two results with different evidence behind them. THE AGENT COULD NOT SEE THE PLAYBACK AND SAID SO. A six-second read of `/dev/ttyACM0` returned 1,281 bytes of desktop redraw traffic and not one line matching `music`, `mod` or `flac`; the desktop owns that console and repaints over anything the loader prints, and no log-dumping command is registered in `link_twatch.c`, so the absence of loader messages in that capture proves nothing either way and was not treated as evidence. THE ATTEMPT TO GET AN ABSOLUTE VIEW COST THE OPERATOR HIS SESSION AND WAS THE WRONG MOVE. The mirror transmits only changed cells, so two short captures returned 32 and 655 printable characters of fragments rather than a picture; the only source of a full repaint is a boot, and the agent hard-reset the board twice to obtain one -- once through `esptool` and once by toggling RTS/DTR -- which closed the operator's windows and stopped the track that was playing. Nothing was damaged and the operator said so, and the post-boot desktop was read back clean as `[Start]` at row one with `root  Wi-Fi ███` opposite, but the reading was bought by destroying the thing meant to be read. THE CORRECT METHOD IS TO ATTACH AND ACCUMULATE, not to reset: a verified baseline grid plus every subsequent cell diff reconstructs the screen without touching the board, and a partial view is the honest fallback when a window will not repaint. THE OPERATOR CONFIRMED A SECOND TIME AFTER THE RESET, saying the music played and the interface was good, so both results stand on a verdict given with the cycle's own evidence in hand. THE ROUTING TABLE IS NOW WRONG IN ONE ROW AND IS LEFT ALONE PENDING A DECISION: section 3 of `core-reference.md` still answers *"Where do firmware logs go after handoff?"* with NET-003, and that record describes the Linux-era `ESP_LOG_IF` shim and `/dev/esp-log`, neither of which exists on the TinyDesk port. Correcting a record is allowed by the reference's own rules, but it is a change to project control made on an agent's own initiative and is put to the operator instead. NO SOURCE CHANGED in this cycle: the watch runs entry 74's app at `0x2af0b0` with entry 75's module at `0xC00000`. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules, the Status values, the numbering after entry 75 and the 100-entry limit, the log standing at 76.
+
+#### Next Steps:
+
+THE VOLUME CONTROL IS THE WORK IN HAND AND IS NOW FULLY UNBLOCKED, since the space it was competing for is settled and the band is proven on the glass; it drives the shared Mute/25/50/75/Max stepper with AUD-001's cubic taper that already scales samples in `sound_stream_write()`, so the code side is making an existing mechanism reachable, while THE DAC LEVEL-MATCHING HALF STILL NEEDS THE OPERATOR PRESENT as a line-output measurement against a meter or a second device, and USB-006 and AUD-001 argue for holding the DAC at unity and letting sample scaling be the only attenuation. THE EIGHT `zzogg_*` FILES ARE STILL IN THE LIBRARY ROOT and are the last cleanup owed from the format line; the card is not mounted on this host and no network route to the watch was available, so they come off over telnet or SFTP with the watch reachable, or by hand. THE STALE ROUTING ROW AWAITS THE OPERATOR'S WORD rather than being corrected quietly, and if it is approved the fix is to point that question at whatever actually carries the port's logs now, or to retire the question. A DECODE-MARGIN TIMER INSIDE THE MODULE REMAINS WANTED, four decoders sharing one loop whose headroom only the I2S-paced clock's silence can describe; every realtime figure this project holds says playback kept up and never by how much, and that the module now plays is what makes a margin measurement meaningful rather than theoretical. TWO SMALLER DEFECTS REMAIN QUEUED: the zero-byte file that reports `finished` rather than an error, found in entry 61 and hit again in entry 65, and `.m3u` playlists. A progress bar remains blocked on a total duration the FLAC handle cannot supply without an ABI change. THE REST OF THE ORDERED WORK IS UNCHANGED: Pokemon Mini and the Tamagotchi are admitted by the DAC's rate test and need only a decision; `s_apps[]` and `slotb_app_descs[]` are joined by position and only their length is checked; `TD_MAX_APPS` is 32 of 32; `TAMA_ACT_EXIT` is gated, named, handled and unreachable; the Tamagotchi still has one shared `tama.sav`; savestates give no feedback on the glass for Game Boy and Pokemon Mini; the picker repaints each left column label at full height on start-up and rescans the card on every launch; `/root/Apps/pm.py` is orphaned; the 0x1A000 stage trail and 0x1B000 launch record are owed removal; the unchecked `spi_device_acquire_bus()` return is the operator's decision; and `/etc/board.conf.bak` is still on the littlefs and can be deleted.
+
+#### Files Modified:
+
+None.
+
+#### Status:
+
+- Build: N/A
+- Deployment: N/A
+- User Test: PASS
+
+---
+
 ## 75 COMMIT Unreleased 2026-12-05T07:53:10-07:00
 
 #### Coming From:
