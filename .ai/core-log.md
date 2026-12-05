@@ -1,3 +1,33 @@
+## 90 COMMIT Unreleased 2026-12-05T11:20:00-07:00
+
+#### Coming From:
+
+Unreleased b329667
+
+#### Purpose:
+
+Record the operator's result for entry 89's three clocks under the band, which was built and flashed with its visual test still owed.
+
+#### Outcome:
+
+ENTRY 89 PASSES AND THE OPERATOR'S VERDICT IS *"looks great! pass"*, which closes the three-clock row and, with it, the layout of every row in the Music window below the library list. THE VERDICT SETTLES THE ONE QUESTION THE AGENT COULD NOT ANSWER FOR ITSELF: whether a five-character string in the dim colour, sitting in an eight-column cell beside a drawn glyph, is legible at arm's length. That was the specific doubt raised in entry 89's Next Steps and it was the only thing standing between the design and its acceptance -- the column arithmetic was checked from the constants and the build from the digests, but neither of those is a person looking at a watch. THAT THE FIT WAS EXACT AND HAD NO MARGIN makes the verdict worth slightly more than a passing mark: `-1440:00` would occupy all eight columns with nothing to spare, so the row now proven on the glass is the same row the compiler refuses to let anyone narrow. THE MUSIC WINDOW IS NOW COMPLETE IN THE STRONGER SENSE -- every row of it carries a verdict from the person who uses it rather than an inference from a constant: the four formats by ear across entries 55 to 71, the folder browser and parent row, the three-control band that takes no focus (74, 76), the volume slider and its taper (77, 78), the progress bar and its duration probe (79, 80), the inset bar and on-bar clock (83, 84), the stack order (86), the layout above and below it (85, 87, 88), and now the clocks (89, 90). THE ONE FIGURE IN THAT LIST WITHOUT AN ANSWER IS STILL THE ESTIMATED MP3 LENGTH: it was asked about specifically in entries 79 and 80 and neither verdict addressed it, because neither verdict was about a VBR file. It remains known-and-unverified, which matters because it is the number a seek target would be computed from. NO SOURCE CHANGED in this cycle: the watch runs entry 89's images, desktop 2,817,344 bytes at `0x2afd40` in `ota_0`, slot B 3,149,360 at `0x300e30` in `ota_1`, and the module at `0xC00000`/`0xE00000` linked for `host=0x3c24d750`. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules that forbid lists and code blocks in Outcome and Next Steps, the Status values, the numbering after entry 89 and the 100-entry limit, the log standing at 90.
+
+#### Next Steps:
+
+SEEKING IS THE NEXT BUILD CYCLE the operator named, and it is now the only substantial feature left on the music line. Two things have to happen before it can: `td_progress` becomes focusable the way `td_slider` is, and the decoder needs a way to be told where to start, which is the module ABI question entries 79 and 83 both routed around rather than answered. SETTLE THE ESTIMATED MP3 LENGTH FIRST, since a seek computed from file-size-over-bitrate lands in the wrong place on a VBR file -- the honest options are to have the operator play a known VBR file and say whether the bar drifts, or to make the probe count frames rather than divide the size. THE MIRROR'S INPUT PATH REMAINS THE MOST USEFUL UNRESOLVED FAULT in this line at five cycles -- and the fact that entries 83 through 89 all shipped UI changes without the agent once seeing them is the argument for fixing it next rather than later. THREE REFERENCE ITEMS ARE QUEUED AND SMALL: the YAML validator entry 82 proposed, a record of the DTR/RTS trap from entry 83, and a routing row for the bootloader-after-`no_reset` state TOL-006 already documents. THE EMULATOR'S FIVE-POSITION VOLUME IS STILL ITS OWN. THE EIGHT `zzogg_*` FILES ARE STILL OWED REMOVAL from `/sd/media/audio/`, which needs the watch reachable over telnet or SFTP or a hand on the card. A DECODE-MARGIN TIMER INSIDE THE MODULE REMAINS WANTED, four decoders sharing one loop whose headroom only the I2S-paced clock's silence can describe. TWO SMALLER DEFECTS REMAIN QUEUED: the zero-byte file that reports `finished` rather than an error, found in entry 61 and hit again in entry 65, and `.m3u` playlists. THE REST OF THE ORDERED WORK IS UNCHANGED: Pokemon Mini and the Tamagotchi are admitted by the DAC's rate test and need only a decision; `s_apps[]` and `slotb_app_descs[]` are joined by position and only their length is checked; `TD_MAX_APPS` is 32 of 32; `TAMA_ACT_EXIT` is gated, named, handled and unreachable; the Tamagotchi still has one shared `tama.sav`; savestates give no feedback on the glass for Game Boy and Pokemon Mini; the picker repaints each left column label at full height on start-up and rescans the card on every launch; `/root/Apps/pm.py` is orphaned; the 0x1A000 stage trail and 0x1B000 launch record are owed removal; the unchecked `spi_device_acquire_bus()` return is the operator's decision; and `/etc/board.conf.bak` is still on the littlefs and can be deleted.
+
+#### Files Modified:
+
+None.
+
+#### Status:
+
+- Build: N/A
+- Deployment: N/A
+- User Test: PASS
+
+---
+
 ## 89 COMMIT Unreleased 2026-12-05T11:15:24-07:00
 
 #### Coming From:
