@@ -1,11 +1,11 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T16:30
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T17:05
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
 
 ## State right now
 
-**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `fa429bc`;
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `6e9ad6f`;
 fork `9985bd2`.
 
 **THE ACTIVE LOG WAS ROLLED OVER.** `.ai/core-log.md` restarted at entry 1; the
@@ -15,16 +15,20 @@ forbids consulting an archive without the operator's approval — **ask before
 reading it.** Everything needed to resume is restated in entry 1 and in this file.
 
 > **EVERY `entry NN` REFERENCE BELOW IS TO THE ARCHIVED LOG** (entries 1–94),
-> not to the new one. The new log has entries 1–10 so far.
+> not to the new one. The new log has entries 1–11 so far.
 
 ```
 desktop   2,818,800 B (0x2b02f0) in ota_0   slot B  3,150,848 B (0x301400) in ota_1
+bootloader  THE BACKUP'S, not today's rebuild -- a verify against
+          build-desktop/bootloader/bootloader.bin will FAIL and that is correct
 module    52,501 B text + 11,270 B constants, at 0xC00000 / 0xE00000
           linked for inst=0x42aa0000 data=0x3cca0000 host=0x3c24d7d8
           (all four regions read back and digest-verified)
-restore   ~/twatch-backup/working-2026-12-04-transport.bin
-          sha256 b2f606ad02d87784389f731bc3433dfec4d38d95e522ea4bc3f80c88caf853bc
-          (entry 72's app -- THREE cycles behind; not the current image)
+restore   ~/twatch-backup/working-2026-12-05-restored.bin   <-- NEWEST KNOWN GOOD
+          sha256 5faf7612dde93034ade5d69252716c387c587be895e457eb25a762a118bcfe61
+          (the restored machine, entry 11; verified against the chip)
+          the 2026-12-04-transport.bin backup still exists and is what the
+          module addresses were measured against -- keep both
 formats   FLAC, MP3, WAV, Ogg Vorbis — all four confirmed by ear
 version   TD_VERSION 0.9.0 (exact theme colour slot)
 ```
