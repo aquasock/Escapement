@@ -1,3 +1,33 @@
+## 82 COMMIT Unreleased 2026-12-05T09:07:37-07:00
+
+#### Coming From:
+
+Unreleased fbb6380
+
+#### Purpose:
+
+Repair the four YAML syntax faults in two settled records that made core-reference.md's entire records block unparseable.
+
+#### Outcome:
+
+ALL 169 RECORDS NOW PARSE, where before them the block would not load at all. The faults were found in entry 81, which could not machine-check the file it had been asked to correct because YAML stops at the first error; each record was then parsed in isolation and two were malformed. EMU-021 CARRIED THREE OF THE FOUR: its consequence embedded `"Uninitialized lock used"` inside a double-quoted scalar without escaping, its `captured backtrace` source embedded `line="tama stop"` the same way, and its `sources:` list was interrupted by two blank lines. USB-004 CARRIED THE FOURTH: `DAC\'s` twice, where a backslash-apostrophe is not a legal escape in a double-quoted scalar. The repairs are the four obvious ones -- escape the inner quotes, drop the redundant backslashes, delete the blank lines -- and NOTHING ELSE CHANGED. That was checked rather than asserted: each of the two records was compared against its committed text with every backslash stripped and every run of whitespace collapsed, and the two compare equal character for character, so no statement, consequence, source or verification sentence was altered in any way. THE SCOPE WAS FOUR EDITS, which the diff confirms: two lines in EMU-021's consequence and backtrace source, two in USB-004's consequence and verification, and the two blank lines removed. THE BLOCK NOW VALIDATES CLEANLY: 169 records, no duplicate record_id, and every record carrying all ten required fields, which is a check the file could not answer at any point in its history before this commit. WHY IT MATTERED ENOUGH TO SPEND A CYCLE ON: the reference's own rules invite tooling over it -- every record must be re-checked against the code paths it cites, and records are revised in place when facts change -- and neither is possible on a file that will not load, so the defect made the file's stated maintenance model inoperable rather than merely untidy. It also explains a gap: nothing in this project has ever validated the reference, because the block it would have validated was never valid. The faults survived long enough to be found only because a cycle finally had a reason to load the file. NO SOURCE CHANGED: the watch still runs entry 79's images. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains core-reference.md and this entry and no other file, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules that forbid lists and code blocks in Outcome and Next Steps, the Status values, the numbering after entry 81 and the 100-entry limit, the log standing at 82.
+
+#### Next Steps:
+
+A VALIDATOR IS WORTH ADDING NOW THAT THE FILE CAN BE VALIDATED, since the check that found these four faults was written ad hoc in a cycle's scratch and the same three rules -- balanced unescaped quotes in a double-quoted scalar, no foreign escapes, no blank lines interrupting a block sequence -- would catch the next one before it lands. It belongs in `tools` as a deterministic script per core.md's rule about diagnostics, and it is small. SEEKING REMAINS THE NEXT BUILD CYCLE the operator named: `td_progress` becomes focusable like `td_slider`, the seek has to reach the decoder, and the estimated MP3 length should be settled or replaced with a frame count before a seek target is computed from it. THE EMULATOR'S FIVE-POSITION VOLUME IS STILL ITS OWN. THE EIGHT `zzogg_*` FILES ARE STILL OWED REMOVAL from `/sd/media/audio/`, which needs the watch reachable over telnet or SFTP or a hand on the card. A DECODE-MARGIN TIMER INSIDE THE MODULE REMAINS WANTED, four decoders sharing one loop whose headroom only the I2S-paced clock's silence can describe. TWO SMALLER DEFECTS REMAIN QUEUED: the zero-byte file that reports `finished` rather than an error, found in entry 61 and hit again in entry 65, and `.m3u` playlists. THE REST OF THE ORDERED WORK IS UNCHANGED: Pokemon Mini and the Tamagotchi are admitted by the DAC's rate test and need only a decision; `s_apps[]` and `slotb_app_descs[]` are joined by position and only their length is checked; `TD_MAX_APPS` is 32 of 32; `TAMA_ACT_EXIT` is gated, named, handled and unreachable; the Tamagotchi still has one shared `tama.sav`; savestates give no feedback on the glass for Game Boy and Pokemon Mini; the picker repaints each left column label at full height on start-up and rescans the card on every launch; `/root/Apps/pm.py` is orphaned; the 0x1A000 stage trail and 0x1B000 launch record are owed removal; the unchecked `spi_device_acquire_bus()` return is the operator's decision; and `/etc/board.conf.bak` is still on the littlefs and can be deleted.
+
+#### Files Modified:
+
+None.
+
+#### Status:
+
+- Build: N/A
+- Deployment: N/A
+- User Test: N/A
+
+---
+
 ## 81 COMMIT Unreleased 2026-12-05T09:04:40-07:00
 
 #### Coming From:
