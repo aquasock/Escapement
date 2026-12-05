@@ -1,12 +1,12 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T11:59
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T12:15
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
 
 ## State right now
 
-**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `aa10ed6` plus a rollover — see below;
-fork `d617088`.
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `6d3d5f6`;
+fork `b6b48e8`.
 
 **THE ACTIVE LOG WAS ROLLED OVER.** `.ai/core-log.md` restarted at entry 1; the
 previous 94 entries are `archived_logs/core-log-2026-12-05-1157.tar.gz`
@@ -15,18 +15,18 @@ forbids consulting an archive without the operator's approval — **ask before
 reading it.** Everything needed to resume is restated in entry 1 and in this file.
 
 > **EVERY `entry NN` REFERENCE BELOW IS TO THE ARCHIVED LOG** (entries 1–94),
-> not to the new one. Nothing in this file cites a new-log entry yet.
+> not to the new one. The new log has entries 1 and 2 so far.
 
 ```
-desktop   2,817,392 B (0x2afd70) in ota_0   slot B  3,149,408 B (0x300e60) in ota_1
+desktop   2,818,464 B (0x2b01a0) in ota_0   slot B  3,150,512 B (0x3012b0) in ota_1
 module    52,501 B text + 11,270 B constants, at 0xC00000 / 0xE00000
-          linked for inst=0x42aa0000 data=0x3cca0000 host=0x3c24d760
+          linked for inst=0x42aa0000 data=0x3cca0000 host=0x3c24d7d8
           (all four regions read back and digest-verified)
 restore   ~/twatch-backup/working-2026-12-04-transport.bin
           sha256 b2f606ad02d87784389f731bc3433dfec4d38d95e522ea4bc3f80c88caf853bc
           (entry 72's app -- THREE cycles behind; not the current image)
 formats   FLAC, MP3, WAV, Ogg Vorbis — all four confirmed by ear
-version   TD_VERSION 0.7.0 (Amber theme is a new public define)
+version   TD_VERSION 0.8.0 (margin colour presets)
 ```
 
 **`band_bottom` IS 19, NOT 17.** `client.h(23) - LIST_ROWS_BELOW(3) - 1`. Entry 87
@@ -141,6 +141,26 @@ and **confirmed on the glass in entry 94 — the Amber palette is settled.**
 **`shadow_bg` is coupled to `desktop_bg`.** 234 (`#1C1C1C`) on a black desktop,
 or the shadow vanishes; it is 232 (`#080808`) only when the desktop is grey.
 
+## Margin button colours, and how to add a preset
+
+The margin columns and bottom strip are **RGB565 pixels written straight to the
+panel**, outside the framebuffer's palette, so no desktop theme describes them.
+They live in `s_margin_presets[]` in `ports/twatchultra/main/link_twatch.c` and
+reach Settings through `td_margin_ops_t` (`count`, `name`, `get`, `set`).
+
+```
+Slate  0x10A2 / 0x58CB / 0          default: grey face, violet edge, terminal green label
+Amber  0x3901 / 0xFD60 / 0xFF15     dark brown face, amber edge, cream label
+```
+
+Settings row **"Edges"** cycles them. Persisted to `~/.tdsh_margins`, re-applied
+from `board_apps_register()` (which runs after `td_session_init()`, so the home
+is known). `label == 0` means "keep the terminal's green".
+
+Add a preset by adding a row to that table — nothing else. The values must agree
+with each other: a face, an edge that reads against it, and a label that reads
+against both.
+
 ## What is next, in order
 
 1. **Seeking** — the next build cycle the operator named, and the only
@@ -179,6 +199,10 @@ or the shadow vanishes; it is 232 (`#080808`) only when the desktop is grey.
 - **A RESET SOMETIMES NEEDS REPEATING** (entries 88, 89). `chip_id` reports a hard
   reset and the next capture can still return ~97 bytes with no screen; a second
   reset gives ~5,000. Retry before theorising.
+- **NEVER INSERT A FIELD INTO A PUBLIC STRUCT — APPEND IT.** Entry 2 of the new
+  log: adding `margin` after `keyboard` in `td_sysinfo_t` shifted `imu` and every
+  member after it. The symptom was not a crash but `td_imu_register()` seeing a
+  NULL ops pointer, which failed `test_imu_app` three layers from the edit.
 - **`on_close()` MUST CLEAR EVERY WIDGET HANDLE.** `s_prog` was left dangling
   from entry 79 to entry 88 because the `if (s_prog)` guards test a pointer, not a
   live widget. The tick timer stops with the window, so it never tripped — add any
