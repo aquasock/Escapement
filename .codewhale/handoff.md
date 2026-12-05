@@ -1,12 +1,12 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T16:05
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T16:30
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
 
 ## State right now
 
-**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `2b69c59`;
-fork `dfc0413`.
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `fa429bc`;
+fork `9985bd2`.
 
 **THE ACTIVE LOG WAS ROLLED OVER.** `.ai/core-log.md` restarted at entry 1; the
 previous 94 entries are `archived_logs/core-log-2026-12-05-1157.tar.gz`
@@ -15,10 +15,10 @@ forbids consulting an archive without the operator's approval — **ask before
 reading it.** Everything needed to resume is restated in entry 1 and in this file.
 
 > **EVERY `entry NN` REFERENCE BELOW IS TO THE ARCHIVED LOG** (entries 1–94),
-> not to the new one. The new log has entries 1–9 so far.
+> not to the new one. The new log has entries 1–10 so far.
 
 ```
-desktop   2,818,704 B (0x2b0290) in ota_0   slot B  3,150,768 B (0x3013b0) in ota_1
+desktop   2,818,800 B (0x2b02f0) in ota_0   slot B  3,150,848 B (0x301400) in ota_1
 module    52,501 B text + 11,270 B constants, at 0xC00000 / 0xE00000
           linked for inst=0x42aa0000 data=0x3cca0000 host=0x3c24d7d8
           (all four regions read back and digest-verified)
@@ -177,6 +177,27 @@ adjusted by eye more than once, so the next steps are written down rather than
 recomputed: `0x18E3` now, then `0x2124`, `0x2965`, `0x31A6`, `0x39E7`. Above
 about `0x31A6` the face stops reading as a recess under the amber border.
 Changing the face also moves the window body, which follows it automatically.
+
+## Reading the watch's screen (the capture method)
+
+**Use `os.open(O_RDWR|O_NONBLOCK)` — never `pyserial`.** `serial.Serial(...)`
+applies DTR/RTS at open and the sequence toggles **RTS, which is the reset line on
+this chip**; every pyserial read in a session rebooted the operator's watch.
+`scripts/watch-exec.py` already uses the right call.
+
+**The mirror is diff-only.** It sends only changed cells, so a static screen
+transmits sync markers and nothing else — an empty capture means *nothing
+changed*, not *broken*. Force a repaint with a **mouse move**, then read:
+
+```python
+os.write(fd, b'\x1b[<35;20;12M')   # hover, no button
+```
+
+Then parse `ESC[r;cH` absolute placements into a 40x26 grid.
+
+**The on-glass strip is NOT in the mirror.** `statusbar.c` paints the date/clock
+battery strip straight to the panel, outside the 40x26 framebuffer, so no capture
+can show it — only the operator can judge it. Same for the margin columns.
 
 ## What is next, in order
 
