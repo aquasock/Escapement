@@ -417,3 +417,33 @@ None.
 - User Test: PASS
 
 ---
+
+## 15 COMMIT Unreleased 2026-12-05T21:53:25-07:00
+
+#### Coming From:
+
+Unreleased 76587b5
+
+#### Purpose:
+
+Centre the status strip's line on the visible band again, undoing an eight-pixel rightward offset that had been in place for several cycles.
+
+#### Outcome:
+
+THE LINE IS CENTRED AT 200 AND THE OFFSET IS GONE. `SB_GLASS_CX` was 208, which is 200 + 8 -- half a scale-2 character to the right of the chamfered band's centre, asked for by an operator some cycles ago who wanted the line moved right and gave no reason beyond that. The current operator reports the line reading as shifted right, and THE MEASUREMENT AGREES WITH THE EYE, which is the useful part of this entry: at the three-field worst case of 232 px, checked against the two chamfer lines, centre 208 inks x 92..323 and leaves twenty pixels of clearance on the left against five on the right, while centre 200 inks x 84..315 and leaves twelve against thirteen. Twenty-to-five is what reads as a shift, and it was a property of the constant rather than of anything being misjudged. THE COMMENT ABOVE THE CONSTANT CARRIED TWO STALE THINGS AND BOTH ARE CORRECTED RATHER THAN LEFT: its clearance figures were measured against the old TWO-FIELD line of 224 px, from before the battery was added, so every margin number in it was two cycles out of date; and its claim that the binding row is 10 has been wrong since the fields stopped sharing a top edge, because the scale-1 fields now start at row 22 and the topmost ink belongs to the clock at row 8. The numbers are recomputed for the 232 px line and the row is corrected. THE CENTRING WAS VERIFIED ON THE HARDWARE RATHER THAN INFERRED: `statusbar` reports `painted x 84..315 (w=232)`, which is exactly the span the arithmetic predicted for centre 200, so the constant reaching the painter is confirmed and not merely the constant in the source. The strip itself still cannot be captured -- it is drawn outside the framebuffer -- so the APPEARANCE remains the operator's to judge, but the position is measured. THE HOST SUITE IS UNCHANGED at 51 of 52 with only the long-standing `board_keys` failure, `api_stable` passes without a re-record, and both images built at exactly the sizes entry 13 left them -- desktop `0x2b0320` (2,818,848) and slot B `0x301430` (3,150,896) -- because one constant moved and no code was added, so `check_addr_fresh.py` reports the module fresh and it was NOT relinked. All four regions were written and read back with `verify_flash` reporting a matching digest for each. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the terminator rule that entries 2 to 11 had failed, the prose rules that forbid lists and code blocks in Outcome and Next Steps, the Status values, the numbering after entry 14 and the 100-entry limit, the log standing at 15.
+
+#### Next Steps:
+
+THE OPERATOR LOOKS AT THE STRIP and confirms it now reads as centred; if it does not, the two obvious alternatives are the glass's own centre at 205, which would put eight pixels of margin on the right against seventeen on the left at this width, and therefore would look worse by the same measure. THE STRIP STILL CARRIES A STATIC `100%` and wiring it to `board_battery_read()` is the remaining half of that work -- five register reads on a bus the port already owns, with the System Monitor already calling it twice a second so the cost is known. THE BATTERY TEST REMAINS UNDONE: run to shutdown, charge to full, and see whether 100% and 0% land at the right voltages, which is the only way to bound the gauge's absolute error. A PROFESSIONAL NOTE ON THE WIDTH FIGURES IN THIS FILE: the strip's constants have now been recomputed for a third time as fields were added and removed, and each recomputation invalidated the comments that recorded the previous ones. A small host script that compiles the font table and checks every string `sb_build()` can produce against the two chamfer lines would turn that from a manual exercise into a check -- the earlier cycle that did exactly this, ad hoc, is what produced the numbers this entry corrects. SEEKING REMAINS THE NEXT BUILD CYCLE the operator named, with the estimated MP3 length to settle first. THREE REFERENCE ITEMS ARE QUEUED AND SMALL: a YAML validator for `core-reference.md` section 5, a record of the DTR/RTS trap, and a routing row for the bootloader-after-`no_reset` state that TOL-006 documents. THE EMULATOR'S FIVE-POSITION VOLUME IS STILL ITS OWN. THE EIGHT `zzogg_*` FILES ARE STILL OWED REMOVAL from `/sd/media/audio/`. A DECODE-MARGIN TIMER INSIDE THE MODULE REMAINS WANTED. TWO SMALLER DEFECTS REMAIN QUEUED: the zero-byte file that reports `finished` rather than an error, and `.m3u` playlists. THE REST OF THE ORDERED WORK IS UNCHANGED: Pokemon Mini and the Tamagotchi are admitted by the DAC's rate test and need only a decision; `s_apps[]` and `slotb_app_descs[]` are joined by position and only their length is checked; `TD_MAX_APPS` is 32 of 32; `TAMA_ACT_EXIT` is gated, named, handled and unreachable; the Tamagotchi still has one shared `tama.sav`; savestates give no feedback on the glass for Game Boy and Pokemon Mini; the picker repaints each left column label at full height on start-up and rescans the card on every launch; `/root/Apps/pm.py` is orphaned; the 0x1A000 stage trail and 0x1B000 launch record are owed removal; the unchecked `spi_device_acquire_bus()` return is the operator's decision; and `/etc/board.conf.bak` is still on the littlefs and can be deleted.
+
+#### Files Modified:
+
+None in this repository; the fork carries the change at `70b1ed6`.
+
+#### Status:
+
+- Build: PASS
+- Deployment: PASS
+- User Test: NOT RUN
+
+---
