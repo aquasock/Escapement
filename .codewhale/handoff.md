@@ -33,9 +33,10 @@ slot cost a full cycle of confusing failures.
 ## State right now
 
 **BOTH REPOS PUSHED AND CLEAN.** Escapement `main` is clean and pushed; the
-entry-23 commit is `3a7d977` (run `git log` for HEAD, which may be later).
-Fork `t-watch-ultra` `a4a468b`, clean and equal to `fork/t-watch-ultra`
-(the remote is named `fork`; `origin` is the read-only upstream).
+entry-24 commit is the HEAD at the time of writing (run `git log`).
+Fork `t-watch-ultra` `108d1a6` — the DAC routing — clean and equal to
+`fork/t-watch-ultra` (the remote is named `fork`; `origin` is the read-only
+upstream).
 
 **CONNECTIVITY AND SETTINGS CONFIRMED ON THE BOARD 2026-12-06** (not read from
 this file, read over telnet): `usb.host = 0 (file)`, `ssh.autostart = 0 (file)`,
@@ -82,20 +83,28 @@ formats   FLAC, MP3, WAV, Ogg Vorbis — all four confirmed by ear
 version   TD_VERSION 0.9.0 (exact theme colour slot)
 ```
 
-**BOARD SETTINGS AS LEFT ON 2026-12-06 — CHECK THESE FIRST, THE INVESTIGATION
-CHANGED ONE.** Reachable on **telnet port 23** (login `root`, operator's
-password) which is what made the session possible with no PC cable; SSH is
-**SFTP-only** and answers an exec request with just its banner.
+**BOARD SETTINGS AS LEFT ON 2026-12-06 AFTER THE DAC CYCLE — CHECK THESE
+FIRST.** Reachable on **telnet port 23** (login `root`, operator's password)
+which is what made the session possible with no PC cable; SSH is **SFTP-only**
+and answers an exec request with just its banner.
 
 ```
-usb.host        = 0   <-- CHANGED from the operator's 1 during the USB test.
-                         0 is the better daily setting (PC console works, host
-                         stack's memory unspent); `board set usb.host 1` +
-                         `reboot` restores OTG mode.
+usb.host        = 0   <-- daily setting; `board set usb.host 1` + reboot is
+                         what the USB-C DAC needs, and it costs the PC console
+                         and the mirror until set back.
+audio.out       = speaker   <-- NEW key (entry 24). `dac` plays the music
+                              player through the USB-C DAC instead of the
+                              MAX98357A. Read once per track.
 ssh.autostart   = 0   <-- WHY SSH DOES NOT RETURN AFTER A REBOOT. A setting,
                          not a fault. `ssh start` over telnet brings it back.
-usb.dac         = 0
+usb.dac         = 0   <-- only gates the AUTO-OPEN worker at boot; the player
+                         opens the DAC itself, so `music` reaches it with this
+                         at 0 as long as usb.host is 1.
 ```
+
+**THE USB CONSOLE MAY NOT COME BACK ON THE PC AFTER A REBOOT** even with
+`usb.host = 0` saved — observed 2026-12-06, board fine and reachable on telnet.
+A physical replug is the remedy; do not conclude the board is dead.
 
 **THE CONTROLLER-AUDIO QUESTION IS CLOSED — do not reopen it without a new
 transport.** USB-008 in the reference has the evidence. The short form: the
