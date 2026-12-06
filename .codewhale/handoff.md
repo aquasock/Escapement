@@ -79,7 +79,10 @@ restore   ~/twatch-backup/working-2026-12-05-statusbar.bin   <-- NEWEST KNOWN GO
             working-2026-12-05-restored.bin     (entry 11)
             working-2026-12-04-transport.bin    (what the module addrs were
                                                  measured against)
-formats   FLAC, MP3, WAV, Ogg Vorbis — all four confirmed by ear
+formats   speaker: FLAC, MP3, WAV, Ogg Vorbis — all four confirmed by ear
+          USB-C DAC: FLAC at 48 and 44.1 kHz and Ogg, confirmed by ear on a
+          real track with the volume slider (entry 25). MP3 NOT yet heard on
+          the DAC: the only attempt failed on a path containing spaces.
 version   TD_VERSION 0.9.0 (exact theme colour slot)
 ```
 

@@ -717,3 +717,33 @@ None in this repository; the fork carries the change at `108d1a6`.
 - User Test: PASS
 
 ---
+
+## 25 COMMIT Unreleased 2026-12-06T11:26:00-07:00
+
+#### Coming From:
+
+Unreleased fda3422
+
+#### Purpose:
+
+Record the operator's verdict on entry 24's DAC routing, which was built and flashed with the volume control still unjudged.
+
+#### Outcome:
+
+ENTRY 24 PASSES AND THE OPERATOR'S VERDICT IS THAT IT *"works good"* and *"vol control works perfect"*, after he listened to music through the USB-C DAC rather than to the test tones this agent offered. THE PASS COVERS THE WHOLE CONTROL, not only the routing, and the volume half is the part that had never been tested at all: entry 24 sent only fixed-level tones through the DAC and left a question in its Next Steps about whether the player's own gain stage was the right control on headphones. It is. THE DESIGN THAT MADE IT WORK WAS DELIBERATELY BORING. `music_player.c` applies its gain before the write, in the one loop every sample passes through, so the same slider and the same `music volume` commands drive both sinks and no second volume story was created; the DAC's own hardware volume stays out of the path entirely, which is the right outcome because USB-006 established that its Feature Unit MUTE refuses SET_CUR with a STALL and that its Volume control barely changes loudness on headphones. THIS IS ALSO THE FIRST PLAYBACK TEST ON THE DAC THAT USED A REAL TRACK rather than a synthesised tone, so it exercises the decoder, the ring pacing and the gain together for the length of a song, which the three-second and four-second tones did not. NO SOURCE CHANGED IN THIS CYCLE: the watch runs entry 24's images, desktop 2,819,936 bytes at 0x20000 in `ota_0`, with the audio module relinked for `host=0x3c24d8f0` at `0xC00000` and its constants at `0xE00000`. THE BOARD WAS LEFT IN ITS DAILY SETTING after the test -- `audio.out = speaker`, `usb.host = 0`, `usb.dac = 0`, `ssh.autostart = 0` -- so reaching the DAC again is `board set audio.out dac`, `board set usb.host 1` and a reboot. MP3 REMAINS UNTESTED THROUGH THE DAC and this pass does not change that: the one MP3 attempted could not be opened because its path contains spaces, which is a shell quoting limitation that predates this work, so the four-format claim on headphones still rests on FLAC at two rates and Ogg. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry and the handoff, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules that forbid lists and code blocks in Outcome and Next Steps, the Status values, the numbering after entry 24 and the 100-entry limit, the active log standing at 25.
+
+#### Next Steps:
+
+THE NEXT BUILD CYCLE THE OPERATOR NAMED IS STILL SEEKING, and it now has two sinks to reach instead of one: `td_progress` becomes focusable the way `td_slider` is, and the seek path has to reach the decoder -- the module ABI question entries 79 and 83 routed around rather than answered -- while the property that must hold is that a seek lands in the same place whichever sink is playing. SETTLE THE ESTIMATED MP3 LENGTH FIRST, because a VBR file's total is file size over bitrate and a seek computed from it lands in the wrong place. MP3 THROUGH THE DAC IS THE CHEAPEST REMAINING GAP TO CLOSE: copy one MP3 to the card under a name without spaces and play it, which tests nothing new in the code but completes the four-format claim on the second output. THE SHELL'S QUOTING IS THE REAL DEFECT UNDERNEATH IT -- a quoted path containing spaces reaches the shell as two arguments and the player reports `cannot open file` -- and it is worth a cycle of its own because every track in `/sd/media/audio/Artists` has spaces in its name, which means the Music window and the command line may be the only workable ways to reach that library. THE STATUS STRIP'S FIGURE IS STILL A STATIC `100%` and wiring it to `board_battery_read()` remains the small piece that is left, with `-1` needing a dash while the gauge settles. THE REST OF THE QUEUE IS UNCHANGED: the eight `zzogg_*` files are still to be removed from `/sd/media/audio/`, a decode-margin timer in the module is still wanted, the zero-byte file that reports `finished` and `.m3u` playlists are both still owed, the DTR/RTS trap and the bootloader-after-`no_reset` routing row remain to be recorded, Pokemon Mini and the Tamagotchi need only a decision, `TD_MAX_APPS` is 32 of 32, the Tamagotchi still has one shared `tama.sav`, savestates give no feedback for Game Boy and Pokemon Mini, and `/etc/board.conf.bak` is still on the littlefs.
+
+#### Files Modified:
+
+None.
+
+#### Status:
+
+- Build: N/A
+- Deployment: N/A
+- User Test: PASS
+
+---
