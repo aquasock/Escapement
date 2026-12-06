@@ -263,6 +263,8 @@ Topic IDs are the `record_id` prefix. An entry reserves a name; it does not clai
 | Why does USB audio sound scratchy with every packet on time? | USB | USB-004 |
 | Why does starting the USB stream from the file player panic? | USB | USB-005 |
 | Why is the DAC silent when the watch says it is streaming? | USB | USB-006 |
+| Why does a bus-powered USB device plugged into the watch never appear? | USB | USB-007 |
+| What does the Xbox controller's headphone jack need, and why not Bluetooth? | USB | USB-008 |
 | What should a volume control's taper law be? | AUD | AUD-001 |
 | Which FLAC decoder fits on this board, and why? | AUD | AUD-002 |
 | Why does I2S fail to allocate its DMA buffer, and why does the picture freeze when it does? | AUD | AUD-003 |
@@ -2579,6 +2581,38 @@ BRD-006: "The XL9555 expander's CONFIG and OUTPUT registers survive an ESP32-S3 
     - "tinydesk-twatch ports/twatchultra/main/uac2.c: dac_wake(), apply_volume(), fu_report()"
   verification: "Revised 2026-11-16 (core-log entry 22) from INFERRED to VERIFIED for the recovery and the refusal, still inferred for the device's internal state. Silent first plays were reproduced at 17:16, 17:31, 17:34, 19:15-19:17, 19:55 and 19:56 on 2026-11-15; on 2026-11-16 the operator stated the pattern plainly -- the first play after a plug is silent, and after a headphone replug the same file is audible. The STALL is measured, not inferred: `uac2 fu set` logged `W uac2: ctrl 21/01 status 4` and `E uac2: ctrl A1/01: no completion`. With dac_wake() in the start path, the first play after a plug was audible with `frames` climbing, `errors=0`, `underruns=0`, `short=0`, and no headphone replug. What the dongle's output stage actually latches cannot be observed from this side, so the mechanism remains behavioural."
 
+- record_id: USB-007
+  kind: USB
+  topic_id: USB
+  status: VERIFIED
+  verified_date: 2026-12-06
+  title: "A bus-powered Xbox controller does not enumerate on the watch's USB-C port, and every device this port has ever enumerated arrived through a splitter that injected power"
+  statement: "With `usb.host 0` saved and the board rebooted so the port was free, `usbdiag` ran twice with the operator's Xbox Wireless Controller attached over a USB-C cable and confirmed awake. Both runs installed the host cleanly and enumerated NOTHING: `usb_host_install(LEVEL3 flags=0x8) -> ESP_OK`, `usb_host_client_register -> ESP_OK`, then `# done: 0 device(s) enumerated in 60 s` and, on the second run, `in 45 s`. `vbus 15`, sampling the AXP2101 every 250 ms across 60 samples with the controller attached, read st0=0x18, st1=0x5D, st2=0x00 unchanged in every sample and the cell between 4110 and 4128 mV. The contrast is every prior success on this port: the TTGK KM-HIFI-384KHZ DAC (USB-003) and an 8BitDo controller both enumerated only when attached through the splitter, and `usbdiag.c`'s own operator instructions demand it -- 'plug in the splitter, with power AND the DAC', 'the splitter supplies power on one branch and carries the DAC on the other'. `link_twatch.c` had already raised the question in a code comment: 'If this watch's USB-C port is wired as a device only ... then a DAC plugged into it is dead on arrival, and no amount of USB host stack changes that.'"
+  consequence: "A device that takes its bus power from the port cannot be tested on this port as it stands, and no software change reaches the fault: the host stack installs and polls correctly, so everything on the software side is already known-good. What is NOT established is the mechanism. Whether the port sources 5 V, whether it presents the USB-C Rp pull-up a sink needs before it will attach, or whether the controller needs its own cell awake before it pulls up D+ are all open, and the AXP2101 status-word decode is deliberately not asserted anywhere in this project (link_twatch.c logs registers 0x00..0x02 raw for exactly this reason), so st0 reads cannot be turned into a statement about VBUS. Two cheaper explanations are also unexcluded: a charge-only cable, and a port that needs cleaning. The discriminator is a re-sample with nothing attached -- if st0 is identical with the port empty, the controller contributes nothing to it."
+  sources:
+    - "on the watch: `usbdiag 60` and `usbdiag 45` writing /sd/diag/usbdiag.log, and `vbus 15` writing /sd/diag/vbus.log, 2026-12-05/06"
+    - "tinydesk-twatch ports/twatchultra/main/usbdiag.c: the operator steps and the `# done: N device(s)` line"
+    - "tinydesk-twatch ports/twatchultra/main/link_twatch.c: the vbus command and its 'device only' question"
+    - "tinydesk-twatch ports/twatchultra/main/usbhost.c: 'THE PORT IS EITHER THE PC'S DEVICE OR A HOST, NOT BOTH'"
+  verification: "Measured on hardware 2026-12-06 across two runs on one boot each, because `usb_host_uninstall()` does not restore the port to a state a second install accepts -- a second `usbdiag` on the same boot fails all four interrupt levels with ESP_ERR_INVALID_STATE (0x103), so every measurement needs its own reboot. The controller was alive and paired (BLE-007) and the operator confirmed it awake for the second run. NOT verified: that the port supplies no 5 V, and that 5 V is what is missing. The first run of the session, taken before the key was cleared, is not evidence either way -- it failed at install with INVALID_STATE against the boot-time host and never polled."
+
+- record_id: USB-008
+  kind: USB
+  topic_id: USB
+  status: SOURCED
+  verified_date: 2026-12-06
+  title: "The Xbox controller's audio is GIP over cable or dongle and never Bluetooth: its USB interfaces are vendor-specific 255/71/208, and over Bluetooth its SDP advertises only HID and PnP"
+  statement: "An Xbox One controller's USB descriptors, read off hardware by a third party, are `idVendor 0x045E idProduct 0x02D1`, device class 255 / subclass 71 / protocol 208 -- VENDOR-SPECIFIC, not USB Audio Class. Interface 1 carries isochronous OUT 0x02 and IN 0x82, both max packet 228 at a 1 ms interval (228 bytes per ms is exactly 48 kHz stereo 16-bit plus framing headroom); interface 2 carries bulk OUT 0x03 / IN 0x83 at 64 bytes. The console's own transport is not Bluetooth either: Xbox Wireless is a Wi-Fi Direct variant, 802.11a/n OFDM at roughly 6 Mbit/s on 2.4 and 5 GHz, and the Xbox Wireless Adapter is a Wi-Fi chip -- MediaTek MT7612U(S) / Ralink RT2870, vendor 045E product 02E6. Over Bluetooth the controller advertises TWO services and no more, as a `bluetoothctl` log shows: UUID 00001124 (HID) and 00001200 (PnP Information). There is no A2DP, HFP or HSP in that list. xone's feature list is therefore 'Audio capture/playback (through ALSA)' gated on 'Wireless devices (with Xbox Wireless Dongle)' while Bluetooth is a separate unchecked box pointing at xpadneo, and xpadneo's README says plainly: 'Across all models, xpadneo won't support audio features of the controllers because the firmware doesn't support audio in Bluetooth mode.'"
+  consequence: "Three transports, three different answers, and only one of them is a driver this project could write. Over a cable the audio is real but it is GIP, not UAC, so `snd-usb-audio` and any UAC client bind nothing -- which is why the earlier assumption that a controller would appear as UAC1 was wrong and is retracted here. Over the dongle the same GIP runs wirelessly and xone gives an ALSA card, but only by loading Microsoft's own firmware onto that Wi-Fi chip; no open implementation drives the air side. Over Bluetooth there is nothing to bind, because the controller does not advertise an audio service at all, so this is a missing TRANSPORT and not a missing driver, and no amount of host-side code changes it. Audio quality on the paths that do work is 16-bit 48 kHz, which is audible-adequate and forces a resampler for this port's 44.1 kHz FLAC -- a cost that makes it a worse watch output than the speaker it already has."
+  sources:
+    - "github.com/JRHeaton/XboxOneControllerDev: the full USB descriptor dump for 045E:02D1, read from hardware"
+    - "atar-axis/xpadneo README, and issue #166 comment by collaborator kakra: 'that doesn't seem to be exposed via BT'"
+    - "medusalix/xone README: the compatibility matrix and the audio feature line"
+    - "guide.cronus.support/xbox-wireless: 'the Xbox controller's integrated 3.5mm jack to serve as an audio output, a functionality NOT available with a Bluetooth connection', plus the adapter's chipset and 802.11 parameters"
+    - "a bluetoothctl session pasted into xpadneo issue #166, showing the controller's two advertised UUIDs"
+    - "audiosciencereview.com thread 7803: 16/48 as the observed limit on controller-class jacks"
+  verification: "SOURCED, not measured on this bench: every figure above comes from a third party's capture of real hardware or a vendor statement, and none of it was reproduced here. The 0x045E/0x02D1 descriptor dump is a controller revision older than the Series X 1914, so the alternate counts and packet sizes should not be assumed to hold for every model. NOT verified: whether the controller's Bluetooth firmware would answer GIP audio commands tunnelled over its HID channel. The three independent reports above say the firmware reserves audio for Xbox Wireless, but no capture of that attempt exists here, so it remains inference rather than measurement. Cross-reference BLE-007 for the controller as a BLE HID peripheral."
+
 - record_id: AUD-001
   kind: AUD
   topic_id: AUD
@@ -2911,7 +2945,7 @@ BRD-006: "The XL9555 expander's CONFIG and OUTPUT registers survive an ESP32-S3 
 - A `core-syntax.md` audit is required whenever this file changes, per `.ai/core.md`.
 
 ```yaml
-last_reviewed: 2026-11-18
+last_reviewed: 2026-12-06
 ```
 
 ---
