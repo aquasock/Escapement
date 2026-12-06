@@ -507,3 +507,33 @@ None in this repository; the fork carries the change at `1798f4b`.
 - User Test: NOT RUN
 
 ---
+
+## 18 COMMIT Unreleased 2026-12-05T22:55:52-07:00
+
+#### Coming From:
+
+Unreleased 3dc0086
+
+#### Purpose:
+
+Record the operator's result for entry 17's byte-order fix to the status strip's charging colour, and take a verified full backup of the watch in that state.
+
+#### Outcome:
+
+ENTRY 17 PASSES AND THE OPERATOR'S VERDICT IS "pass", which confirms on the glass the thing entry 17 could not confirm for itself: the battery figure renders GREEN while the cell is taking charge. THAT WAS THE ONE CLAIM THAT CYCLE HAD TO LEAVE OPEN, and the reason it had to is worth keeping -- the board was at full charge when the fix was flashed, so the field was correctly reading white under the `TD_BATT_FULL` rule and the green could not appear until the cell was charging again. The operator has now seen both states, and both are right: white on battery and at full, green while current is going in. THE DIAGNOSIS IS CONFIRMED BY THE OUTCOME: the two panel writers disagree on byte order, `display_panel_push()` sends raw where the margin painter swaps per pixel, and the strip had hidden that for its whole life because white and black are palindromic. An asymmetric colour was the first thing that could expose it and it did, as dark blue. A FULL BACKUP WAS TAKEN OF THE WATCH IN THIS STATE: `~/twatch-backup/working-2026-12-05-statusbar.bin`, 16,777,216 bytes, sha256 `0dcbb0c02977a8b8a49809088adaf8215c366fd6026815625db395f3a48fa867`, read in 230 seconds and verified against the chip BEFORE the board was allowed to boot -- the script leaves the board in its bootloader until the digest matches, which is the property that makes a backup an asset rather than a hope. It supersedes the `working-2026-12-05-restored.bin` taken at entry 11 as the newest known-good image, and it is the first backup that contains the whole status strip: date, clock, battery field, the shared baseline and the charging colour. THE LINE IS NOW COMPLETE AS SPECIFIED SHORT OF THE FIGURE ITSELF, which remains a static `100%` by the operator's direction until the gauge has been through a full charge cycle. NO SOURCE CHANGED in this cycle: the watch runs entry 17's images, desktop 2,818,992 bytes at `0x2b03b0` in `ota_0`, slot B 3,151,040 at `0x3014c0` in `ota_1`, and the module at `0xC00000`/`0xE00000` linked for `host=0x3c24d7d8`. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the terminator rule, the prose rules that forbid lists and code blocks in Outcome and Next Steps, the Status values, the numbering after entry 17 and the 100-entry limit, the log standing at 18.
+
+#### Next Steps:
+
+THE FIGURE IS THE LAST PIECE OF THE STRIP: `percent` from `board_battery_read()` is already in hand at the point the colour is decided, so wiring it is a `snprintf` of that number in place of the literal -- with `-1` needing a dash or a hidden field, because the gauge reports -1 rather than a wrong number while it settles. THE OPERATOR ASKED FOR THAT TO WAIT UNTIL THE GAUGE HAS BEEN THROUGH A FULL CHARGE CYCLE, and the CELL HAS NOW REACHED FULL, which is the precondition the capacity test needs; running it to shutdown and charging to full again would bound the gauge's absolute error, and that remains the one battery question this line has never answered. EVERY COLOUR DRAWN THROUGH `display_panel_push()` MUST GO THROUGH `display_swap16()`, and a one-line host check comparing any non-palindromic constant against the swapped form would have caught the blue before it reached the glass. THE CAPTURE METHOD AND THE LOG-APPEND RULE ARE BOTH IN THE HANDOFF after each cost time in this session, and a `tools` script for the first would end the rediscovery -- this log now records the same instructions being worked out three separate times. SEEKING REMAINS THE NEXT BUILD CYCLE the operator named, with the estimated MP3 length to settle before a seek target is computed from it. THREE REFERENCE ITEMS ARE QUEUED AND SMALL: a YAML validator for `core-reference.md` section 5, a record of the DTR/RTS trap that silences `/dev/ttyACM0` on a plain open, and a routing row for the bootloader-after-`no_reset` state that TOL-006 documents. THE EMULATOR'S FIVE-POSITION VOLUME IS STILL ITS OWN. THE EIGHT `zzogg_*` FILES ARE STILL OWED REMOVAL from `/sd/media/audio/`, which needs the watch reachable over telnet or SFTP or a hand on the card. A DECODE-MARGIN TIMER INSIDE THE MODULE REMAINS WANTED, four decoders sharing one loop whose headroom only the I2S-paced clock's silence can describe. TWO SMALLER DEFECTS REMAIN QUEUED: the zero-byte file that reports `finished` rather than an error, and `.m3u` playlists. THE REST OF THE ORDERED WORK IS UNCHANGED: Pokemon Mini and the Tamagotchi are admitted by the DAC's rate test and need only a decision; `s_apps[]` and `slotb_app_descs[]` are joined by position and only their length is checked; `TD_MAX_APPS` is 32 of 32; `TAMA_ACT_EXIT` is gated, named, handled and unreachable; the Tamagotchi still has one shared `tama.sav`; savestates give no feedback on the glass for Game Boy and Pokemon Mini; the picker repaints each left column label at full height on start-up and rescans the card on every launch; `/root/Apps/pm.py` is orphaned; the 0x1A000 stage trail and 0x1B000 launch record are owed removal; the unchecked `spi_device_acquire_bus()` return is the operator's decision; and `/etc/board.conf.bak` is still on the littlefs and can be deleted.
+
+#### Files Modified:
+
+None.
+
+#### Status:
+
+- Build: N/A
+- Deployment: N/A
+- User Test: PASS
+
+---
