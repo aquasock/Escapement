@@ -597,3 +597,33 @@ None in this repository; the fork carries the change at `a4a468b`.
 - User Test: NOT RUN
 
 ---
+
+## 21 COMMIT Unreleased 2026-12-05T23:54:00-07:00
+
+#### Coming From:
+
+Unreleased 93edd8f
+
+#### Purpose:
+
+Record the operator's result for entry 20's frame-finding fix, which was built, flashed and confirmed by playing the track that had lost its progress bar.
+
+#### Outcome:
+
+ENTRY 20 PASSES AND THE OPERATOR'S VERDICT IS *"NICE! pass"*, which closes the missing progress bar on a file whose ID3v2 tag declares zero length. THE VERDICT COVERS THE ONE THING THE AGENT COULD NOT SETTLE ITSELF: the agent's own capture showed the bar and the clocks with `02:54` against a 2:54 track, but a capture is the agent reading its own work, and the operator looking at the glass is the measurement this project's rule requires. THE FAULT IS WORTH REMEMBERING FOR ITS SHAPE rather than its size: a file begins with `ID3`, so every branch that checks for a tag takes the tagged path, and none of them asks whether the tag's SIZE FIELD is meaningful. On this file it was zero, the skip was therefore ten bytes, the frame search started inside cover art, and 4096 bytes of JPEG contained no MPEG sync -- so the parser answered 0 and the window hid the bar and its three clocks, because 0 is the value that means "this file did not say". Nothing crashed and nothing logged; only an absent widget showed it. THE FIX REMOVED THE DEPENDENCY rather than defending it: the first real frame is now found by its own header fields, which makes an unsized tag, an oversized one and no tag at all the same case. THAT MATTERED BECAUSE TWO EARLIER DIAGNOSES IN THIS LINE ASSUMED THE TAG WAS MERELY LARGE and adjusted arithmetic around a frame position the parser was never reaching -- each looked reasonable and each was fixed in the wrong place. THE THIRD WRONG STEP WAS A BAD TEST AND THE WORST OF THEM: `music 01*` from the shell passes a relative path, the player answered `cannot open file`, no track played, and the agent read the still-missing bar as the fix having failed. `state error, 0 frames` was printed and available and was not read. THE PRACTICAL RULE FROM THAT is now in the handoff: a path with spaces goes through a variable, `music "$PWD"/01*`, because a literal quoted path is mangled by this terminal and a bare relative one the player cannot resolve -- and before concluding a fix failed, read the state line, because a file that never opened produces exactly the symptom of a file whose duration was never measured. THE HOST SUITE IS UNCHANGED at 51 of 52 with only the long-standing `board_keys` failure, `api_stable` passes without a re-record, and the music-duration tests stand at 31 checks including the zero-size-tag case with 50 KB of art in front of the audio. NO SOURCE CHANGED in this cycle: the watch runs entry 20's images, desktop 2,819,232 bytes at `0x2b04a0` in `ota_0`, slot B 3,151,248 at `0x301590` in `ota_1`, and the module at `0xC00000`/`0xE00000` linked for `host=0x3c24d7d8`. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the terminator rule, the prose rules that forbid lists and code blocks in Outcome and Next Steps, the Status values, the numbering after entry 20 and the 100-entry limit, the log standing at 21.
+
+#### Next Steps:
+
+A SECOND LONG TRACK FROM A DIFFERENT FOLDER IS STILL WORTH PLAYING, because one file proving a general fix proves it for one file; the operator has now confirmed the case that was broken, and the remaining question is whether any track still shows no bar. THE ESTIMATE REMAINS AN ESTIMATE WHERE THERE IS NO XING TAG, and this track reports exactly because it is 320 kbps CBR; a variable-bitrate file with no tag would be approximated, which is the honest limit of the format and the reason a seek target should be settled against a measured length rather than an estimated one. SEEKING REMAINS THE NEXT BUILD CYCLE the operator named. THE FIGURE IN THE STATUS STRIP IS STILL A STATIC `100%` and wiring it to `board_battery_read()` is the remaining half of that work, with `-1` needing a dash or a hidden field while the gauge settles. THE BATTERY CAPACITY TEST REMAINS UNDONE -- run to shutdown, charge to full, and see whether 100% and 0% land at the right voltages -- and the cell has demonstrably reached full, which is the precondition it needs. THREE REFERENCE ITEMS ARE QUEUED AND SMALL: a YAML validator for `core-reference.md` section 5, a record of the DTR/RTS trap that silences `/dev/ttyACM0` on a plain open, and a routing row for the bootloader-after-`no_reset` state that TOL-006 documents. THE EMULATOR'S FIVE-POSITION VOLUME IS STILL ITS OWN. THE EIGHT `zzogg_*` FILES ARE STILL OWED REMOVAL from `/sd/media/audio/`. A DECODE-MARGIN TIMER INSIDE THE MODULE REMAINS WANTED. TWO SMALLER DEFECTS REMAIN QUEUED: the zero-byte file that reports `finished` rather than an error, and `.m3u` playlists. THE REST OF THE ORDERED WORK IS UNCHANGED: Pokemon Mini and the Tamagotchi are admitted by the DAC's rate test and need only a decision; `s_apps[]` and `slotb_app_descs[]` are joined by position and only their length is checked; `TD_MAX_APPS` is 32 of 32; `TAMA_ACT_EXIT` is gated, named, handled and unreachable; the Tamagotchi still has one shared `tama.sav`; savestates give no feedback on the glass for Game Boy and Pokemon Mini; the picker repaints each left column label at full height on start-up and rescans the card on every launch; `/root/Apps/pm.py` is orphaned; the 0x1A000 stage trail and 0x1B000 launch record are owed removal; the unchecked `spi_device_acquire_bus()` return is the operator's decision; and `/etc/board.conf.bak` is still on the littlefs and can be deleted.
+
+#### Files Modified:
+
+None.
+
+#### Status:
+
+- Build: N/A
+- Deployment: N/A
+- User Test: PASS
+
+---
