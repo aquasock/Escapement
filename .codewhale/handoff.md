@@ -1,12 +1,12 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T21:58
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T22:40
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
 
 ## State right now
 
-**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `f954591`;
-fork `70b1ed6`.
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `45092e7`;
+fork `209085a`.
 
 **THE ACTIVE LOG WAS ROLLED OVER.** `.ai/core-log.md` restarted at entry 1; the
 previous 94 entries are `archived_logs/core-log-2026-12-05-1157.tar.gz`
@@ -15,10 +15,10 @@ forbids consulting an archive without the operator's approval — **ask before
 reading it.** Everything needed to resume is restated in entry 1 and in this file.
 
 > **EVERY `entry NN` REFERENCE BELOW IS TO THE ARCHIVED LOG** (entries 1–94),
-> not to the new one. The new log has entries 1–15 so far.
+> not to the new one. The new log has entries 1–16 so far.
 
 ```
-desktop   2,818,848 B (0x2b0320) in ota_0   slot B  3,150,896 B (0x301430) in ota_1
+desktop   2,819,008 B (0x2b03c0) in ota_0   slot B  3,151,040 B (0x3014c0) in ota_1
 bootloader  THE BACKUP'S, not today's rebuild -- a verify against
           build-desktop/bootloader/bootloader.bin will FAIL and that is correct
 module    52,501 B text + 11,270 B constants, at 0xC00000 / 0xE00000
@@ -221,6 +221,27 @@ were damaged exactly that way and had to be repaired in entry 13.
 
 Verify by parsing the file into records and testing each tail, not by counting
 `---` lines.
+
+## The on-glass status strip (statusbar.c)
+
+Painted straight to the panel above the framebuffer, **invisible to the mirror**.
+Use `statusbar` in the Terminal for its numbers.
+
+```
+row 8..37   the line, centred at SB_GLASS_CX = 200 (the chamfered band's centre)
+            clock  scale 2, rows 6..37     white
+            date   scale 1, rows 22..37    white
+            bat    scale 1, rows 22..37    white discharging, GREEN charging
+```
+
+- **`SB_MAX_W` must exceed the widest line** or `sb_paint()` silently returns
+  false and the strip freezes on its boot placeholders. It is 240 against a
+  232 px worst case, guarded by a `_Static_assert` over `SB_WORST_W`.
+- **The repaint key carries each field's text AND colour.** Without the colour a
+  cable event would not repaint until the next minute.
+- **`TD_BATT_FULL` is NOT green** — a full cell on a cable is finished, not
+  charging. `board_battery_read()` returning 0 also reads as white.
+- The figure is a **static `100%`**; wiring it is the remaining half.
 
 ## What is next, in order
 
