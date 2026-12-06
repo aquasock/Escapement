@@ -1,12 +1,12 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T22:40
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T22:50
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
 
 ## State right now
 
-**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `45092e7`;
-fork `209085a`.
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `72f4717`;
+fork `1798f4b`.
 
 **THE ACTIVE LOG WAS ROLLED OVER.** `.ai/core-log.md` restarted at entry 1; the
 previous 94 entries are `archived_logs/core-log-2026-12-05-1157.tar.gz`
@@ -15,10 +15,10 @@ forbids consulting an archive without the operator's approval — **ask before
 reading it.** Everything needed to resume is restated in entry 1 and in this file.
 
 > **EVERY `entry NN` REFERENCE BELOW IS TO THE ARCHIVED LOG** (entries 1–94),
-> not to the new one. The new log has entries 1–16 so far.
+> not to the new one. The new log has entries 1–17 so far.
 
 ```
-desktop   2,819,008 B (0x2b03c0) in ota_0   slot B  3,151,040 B (0x3014c0) in ota_1
+desktop   2,818,992 B (0x2b03b0) in ota_0   slot B  3,151,040 B (0x3014c0) in ota_1
 bootloader  THE BACKUP'S, not today's rebuild -- a verify against
           build-desktop/bootloader/bootloader.bin will FAIL and that is correct
 module    52,501 B text + 11,270 B constants, at 0xC00000 / 0xE00000
@@ -241,6 +241,9 @@ row 8..37   the line, centred at SB_GLASS_CX = 200 (the chamfered band's centre)
   cable event would not repaint until the next minute.
 - **`TD_BATT_FULL` is NOT green** — a full cell on a cable is finished, not
   charging. `board_battery_read()` returning 0 also reads as white.
+- **COLOURS MUST GO THROUGH `display_swap16()`.** `display_panel_push()` sends
+  RAW; the margin painter swaps per pixel. White/black are palindromic so the
+  strip hid this until the charging green rendered `#000038` dark blue.
 - The figure is a **static `100%`**; wiring it is the remaining half.
 
 ## What is next, in order
