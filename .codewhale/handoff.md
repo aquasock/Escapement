@@ -1,12 +1,12 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T23:15
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T23:50
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
 
 ## State right now
 
-**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `f41e991`;
-fork `7b78d80`.
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `9f39ab2`;
+fork `a4a468b`.
 
 **THE ACTIVE LOG WAS ROLLED OVER.** `.ai/core-log.md` restarted at entry 1; the
 previous 94 entries are `archived_logs/core-log-2026-12-05-1157.tar.gz`
@@ -15,10 +15,10 @@ forbids consulting an archive without the operator's approval — **ask before
 reading it.** Everything needed to resume is restated in entry 1 and in this file.
 
 > **EVERY `entry NN` REFERENCE BELOW IS TO THE ARCHIVED LOG** (entries 1–94),
-> not to the new one. The new log has entries 1–19 so far.
+> not to the new one. The new log has entries 1–20 so far.
 
 ```
-desktop   2,818,976 B (0x2b03a0) in ota_0   slot B  3,150,496 B (0x3014a0) in ota_1
+desktop   2,819,232 B (0x2b04a0) in ota_0   slot B  3,151,248 B (0x301590) in ota_1
 bootloader  THE BACKUP'S, not today's rebuild -- a verify against
           build-desktop/bootloader/bootloader.bin will FAIL and that is correct
 module    52,501 B text + 11,270 B constants, at 0xC00000 / 0xE00000
