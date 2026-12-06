@@ -1,12 +1,12 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T23:00
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T23:15
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
 
 ## State right now
 
-**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `c380aa2`;
-fork `1798f4b`.
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `f41e991`;
+fork `7b78d80`.
 
 **THE ACTIVE LOG WAS ROLLED OVER.** `.ai/core-log.md` restarted at entry 1; the
 previous 94 entries are `archived_logs/core-log-2026-12-05-1157.tar.gz`
@@ -15,10 +15,10 @@ forbids consulting an archive without the operator's approval — **ask before
 reading it.** Everything needed to resume is restated in entry 1 and in this file.
 
 > **EVERY `entry NN` REFERENCE BELOW IS TO THE ARCHIVED LOG** (entries 1–94),
-> not to the new one. The new log has entries 1–18 so far.
+> not to the new one. The new log has entries 1–19 so far.
 
 ```
-desktop   2,818,992 B (0x2b03b0) in ota_0   slot B  3,151,040 B (0x3014c0) in ota_1
+desktop   2,818,976 B (0x2b03a0) in ota_0   slot B  3,150,496 B (0x3014a0) in ota_1
 bootloader  THE BACKUP'S, not today's rebuild -- a verify against
           build-desktop/bootloader/bootloader.bin will FAIL and that is correct
 module    52,501 B text + 11,270 B constants, at 0xC00000 / 0xE00000
@@ -248,6 +248,26 @@ row 8..37   the line, centred at SB_GLASS_CX = 200 (the chamfered band's centre)
   RAW; the margin painter swaps per pixel. White/black are palindromic so the
   strip hid this until the charging green rendered `#000038` dark blue.
 - The figure is a **static `100%`**; wiring it is the remaining half.
+
+## Port-vs-terminal assumptions (project_include.cmake)
+
+The desktop is written for a serial terminal. This port has none — its terminal
+is `display.c`'s own td_vterm plus the touch controller — so three of its
+terminal-shaped behaviours are disabled in `ports/twatchultra/main/project_include.cmake`:
+
+| define | symptom if left on |
+|---|---|
+| `TD_SIZE_POLL_MS=0` | full-screen flash once a second (the size query repaints) |
+| `TD_ACK_TIMEOUT_MS=0` | every frame pays a pointless 5n/0n round trip |
+| `TD_RECONNECT_SILENCE_MS=0` | first touch after ~5 s idle repaints the whole screen |
+
+**`src/td.c` is in the shared `tinydesk` component, so these MUST be set in
+`project_include.cmake`, not `main/CMakeLists.txt`** — the latter reaches the
+port's own sources only and silently does nothing. Verify a define landed by
+checking the compiler invocation for that specific file.
+
+**The pattern to recognise:** a symptom that recurs once per *period* rather
+than once per *action* is a terminal assumption, not a UI bug.
 
 ## What is next, in order
 
