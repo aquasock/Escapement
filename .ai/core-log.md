@@ -567,3 +567,33 @@ None in this repository; the fork carries the change at `7b78d80`.
 - User Test: NOT RUN
 
 ---
+
+## 20 COMMIT Unreleased 2026-12-05T23:46:32-07:00
+
+#### Coming From:
+
+Unreleased 1e6789f
+
+#### Purpose:
+
+Restore the progress bar and the three time labels on the Music window for a track whose ID3v2 tag declares a zero length, by finding the first MPEG frame instead of computing where it should be.
+
+#### Outcome:
+
+THE BAR AND ALL THREE CLOCKS ARE BACK on `01. American Idiot`, which is 2:54 long and now reads `00:17 / 02:54 / -02:37` with the bar three cells of thirty-eight. THE CAUSE WAS THE ID3 SIZE FIELD BEING ZERO, and it was found on the watch rather than inferred: `head -c 4` on the file printed `ID3` and then ran straight into the tag's payload (`.../glotorrents.co`), with the four size bytes rendering as nothing. So the parser skipped the ten bytes it always skips, landed in the middle of cover art, searched 4096 bytes of it for a frame sync, found none and returned 0 -- and 0 means "this file did not say", which is the signal the window uses to hide every duration-dependent widget. A torrent rip does this; ordinary encoders write a real size. THE FIX STOPS TRUSTING THE SIZE. The MP3 path now FINDS the first real frame: sync word, Layer III, a real bitrate index and a real sample-rate index, scanning forward through overlapping chunks. A zero-size tag, an over-large one, a tag written by a tool that lied and a file with no tag at all are then one code path instead of four cases, which is why the size arithmetic was replaced rather than patched around. THE DECLARED SIZE IS STILL HONOURED WHEN IT IS PLAUSIBLE -- strictly inside the file -- because that turns a 1 MB cover-art tag from a scan into a seek; a size of zero or one past EOF is treated as no information and the search starts at the top. TWO EARLIER FIXES IN THE SAME FILE ARE KEPT AND NOW SIT ON THE FOUND FRAME: the estimate counts audio bytes rather than the file size, because a 1 MB tag on a 30-second track reported 95 seconds, and a bogus tag no longer returns 0. THREE DIAGNOSES WERE WRONG BEFORE THIS ONE AND THE LOG SHOULD SAY SO. The first two assumed the tag was large rather than unsized and fixed the arithmetic around a frame position that was never being found. The third was worse: a test that ran `music 01*` from the shell passed a RELATIVE path, the player answered `cannot open file`, no track ever played, and the missing bar was read as the fix failing rather than as the test being invalid -- the state line `error, 0 frames` was in front of the agent and it took a second reading to notice the file had never opened. PLAYING A FILE WHOSE PATH CONTAINS SPACES FROM THIS SHELL needs the path built from a variable -- `music "$PWD"/01*` -- because a literal quoted path is mangled by the terminal and a bare relative one is not resolvable by the player. VERIFIED ON THE HARDWARE by playing that exact track and photographing the window: the clock reads `02:54` for a track that is 2:54, so the number is right and not merely non-zero. THE HOST SUITE IS AT 51 OF 52 with only the long-standing `board_keys` failure, `api_stable` passes without a re-record because no public declaration moved, and the music-duration tests stand at 31 checks including a zero-size tag with 50 KB of art in front of the audio. Both images built with only pre-existing warnings -- desktop `0x2b04a0` (2,819,232) and slot B `0x301590` (3,151,248) -- and the module was re-read and relinked because the image grew 256 bytes, with `host` holding at `0x3c24d7d8`. All four regions were written and read back with `verify_flash` reporting a matching digest for each. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the terminator rule, the prose rules that forbid lists and code blocks in Outcome and Next Steps, the Status values, the numbering after entry 19 and the 100-entry limit, the log standing at 20.
+
+#### Next Steps:
+
+THE OPERATOR SHOULD CONFIRM ON THE GLASS rather than accept the agent's capture, and while there check a second long track from a different folder -- the fix is general, but one file proving it is one file. THE ESTIMATED MP3 LENGTH REMAINS AN ESTIMATE where no Xing tag exists, and this track now reports exactly because 320 kbps CBR is what it is; a VBR file without a tag would still be approximated, which is the honest limit of the format and the reason a seek target should settle it first. SEEKING REMAINS THE NEXT BUILD CYCLE the operator named. THE FIGURE IN THE STATUS STRIP IS STILL A STATIC `100%` and wiring it to `board_battery_read()` is the remaining half of that work. THE BATTERY CAPACITY TEST REMAINS UNDONE -- run to shutdown, charge to full -- and the cell has demonstrably reached full, which is the precondition. THREE REFERENCE ITEMS ARE QUEUED AND SMALL: a YAML validator for `core-reference.md` section 5, a record of the DTR/RTS trap, and a routing row for the bootloader-after-`no_reset` state that TOL-006 documents. THE EMULATOR'S FIVE-POSITION VOLUME IS STILL ITS OWN. THE EIGHT `zzogg_*` FILES ARE STILL OWED REMOVAL from `/sd/media/audio/`. A DECODE-MARGIN TIMER INSIDE THE MODULE REMAINS WANTED. TWO SMALLER DEFECTS REMAIN QUEUED: the zero-byte file that reports `finished` rather than an error, and `.m3u` playlists. THE REST OF THE ORDERED WORK IS UNCHANGED: Pokemon Mini and the Tamagotchi are admitted by the DAC's rate test and need only a decision; `s_apps[]` and `slotb_app_descs[]` are joined by position and only their length is checked; `TD_MAX_APPS` is 32 of 32; `TAMA_ACT_EXIT` is gated, named, handled and unreachable; the Tamagotchi still has one shared `tama.sav`; savestates give no feedback on the glass for Game Boy and Pokemon Mini; the picker repaints each left column label at full height on start-up and rescans the card on every launch; `/root/Apps/pm.py` is orphaned; the 0x1A000 stage trail and 0x1B000 launch record are owed removal; the unchecked `spi_device_acquire_bus()` return is the operator's decision; and `/etc/board.conf.bak` is still on the littlefs and can be deleted.
+
+#### Files Modified:
+
+None in this repository; the fork carries the change at `a4a468b`.
+
+#### Status:
+
+- Build: PASS
+- Deployment: PASS
+- User Test: NOT RUN
+
+---
