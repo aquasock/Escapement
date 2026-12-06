@@ -837,3 +837,33 @@ None in this repository; the fork carries `main/reti.cpp`, `main/reti.h`, `main/
 - User Test: NOT RUN
 
 ---
+
+## 29 COMMIT Unreleased 2026-12-06T16:25:00-07:00
+
+#### Coming From:
+
+Unreleased f0782e8
+
+#### Purpose:
+
+Find why starting the Reticulum node took the watch down, and why its announce never appeared, both of which entry 28 left open.
+
+#### Outcome:
+
+BOTH QUESTIONS ARE ANSWERED, ONE OF THEM SAYS ENTRY 28 WAS WRONG, AND THE WATCH IS A RETICULUM NODE ON THE LAN. THE CRASH IS A C++ EXCEPTION WITH NO UNWINDER. The coredump partition held a panic from the very build that destabilised the board: task `rns`, `abort() was called at PC 0x42179dae`, and the backtrace runs `__wrap___cxa_allocate_exception` into `RNS::Transport::register_destination` at `reti.cpp:612`. The cause was entry 28's own fix: `Destination`'s constructor ALREADY calls `Transport::register_destination()` (Destination.cpp:70), so calling it explicitly registered twice, which throws `Attempt to register an already registered destination` -- and because the project compiled with `CONFIG_COMPILER_CXX_EXCEPTIONS` unset, that throw reached ESP-IDF's abort stub and reset the chip. TWO THINGS WERE CHANGED FOR IT. The explicit registration is gone, and C++ exceptions are now enabled project-wide, so the next throw of this kind reports instead of killing the board; the unwinding tables cost about 108 KB of image. THE ANNOUNCE WAS NEVER BROKEN AND ENTRY 28 WAS WRONG ABOUT IT. Entry 28 recorded that the node's own announce never reached the wire. It did, every time. What was wrong was this agent's instrument: `rns` printed the IDENTITY hash under the label `dest`, and the addressable DESTINATION hash is a different value derived from that identity plus the app name and aspects. Computed independently on a host, `SHA256(sha256("tinydesk.watch")[:10] + identity)[:16]` gives `f5ad29bc18c2b67f1d458b753cced53d`, which was in this PC's `rnsd` path table the whole time -- and the 167-byte packets the listener had been capturing from 10.10.0.18 were those announces, addressed to that hash, misread here as forwarding. THE ACCEPTANCE TEST IS A FOREIGN DAEMON, NOT A SELF-REPORT. `rnsd` 1.5.7 on this PC, on a throwaway config with a UDP interface on 4242, records the watch as `last heard 14 seconds ago, 3 announces/hour in the last 4 minutes` with a path table entry at 1 hop over `UDPInterface`. That is a real Reticulum transport having validated the watch's signature and taken its path, which is the milestone entry 28 was reaching for. `rns` now reports both hashes, `dest` being the address and `ident` the key pair, so the mistake cannot repeat. THE NODE IS STILL NOT STARTED AT BOOT, AND THAT IS NOW EXPLAINED RATHER THAN MERELY WORKED AROUND. A flash-readable boot log, written to `/fs/rns.log` because every other channel needs the shell, records the internal pool at each stage: 37,639 free with a 11,264 largest block before anything, 19,371 free after `Reticulum::start()` eats about 18 KB, and 20,915 free with `largest=11264` once online. The shell's own task stack is 20,480 bytes and needs one contiguous block, so it cannot be allocated after Reticulum starts -- which is exactly the reported symptom, a desktop with no Terminal and a telnet that times out. The node task's stack was cut from 24,576 to 16,384 on measurement, 3,408 bytes used, returning 8 KB to that pool. STARTING THE NODE AFTER THE SHELL EXISTS REMAINS THE PROPER FIX and is not done here. THE MODULE WAS RELINKED FOR THE THIRD TIME THIS SESSION and the MMU bases moved again, `0x42aa0000`/`0x3cca0000` to `0x42b40000`/`0x3cd40000`, so the pattern is now beyond doubt: every app rebuild of a few hundred bytes moves them. `music` was re-verified at 192,000 frames, 0 errors, 0 short writes. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules, the Status values, the numbering after entry 28 and the 100-entry limit.
+
+#### Next Steps:
+
+START THE NODE AFTER THE SHELL, WHICH IS THE ONE STRUCTURAL FIX LEFT. `link_init()` runs before `tdsh_bridge_esp.c` creates the shell task, so a node started there takes the internal RAM the shell's 20,480-byte stack needs. A delayed start -- a small task that waits for the shell's stack to exist and then starts the node, which is what `board_shell_task_ready()` is for -- lets `rns.autostart` be honoured without starving the desktop, and the boot log already measures the numbers that make the risk assessable. LXMF IS THE NEXT LAYER and it is what makes the node useful rather than merely present: microLXMF is vendored already in the Nano tree and was deliberately left out of this cycle. A MESSAGE SENT FROM Sideband OR `lxmf` ON THIS PC TO `f5ad29bc18c2b67f1d458b753cced53d` would be the end-to-end proof, and the rnsd on this PC is already configured for it. THE RADIO IS THE OTHER HALF and is unchanged from BRD-007: the part is alive, its TCXO needs `SetDIO3AsTCXOCtrl` 0x97 with 0x07 before any mode change will start, and microReticulum's LoRaInterface would need its split flag moved from 0x08 to 0x01 for RNode compatibility per RNS-002. THE TEST MECHANICS THAT COST TIME ARE ALL RECORDED: a leading space before the first command after the Terminal opens, because the first character is eaten; the listener before the announce and not after; `rnsd`'s UDP interface needing `forward_ip` and `forward_port` or Reticulum 1.5.7 raises and transmits nothing; and the identity hash never being the address. THE WATCH IS LEFT IN ITS DAILY STATE: `rns.autostart` unset so the node does not start, `audio.out = speaker`, `usb.host = 0`, `usb.dac = 0`, and `music` verified. THE REST OF THE QUEUE IS UNCHANGED: seeking remains the next named feature cycle with the MP3 estimate to settle first, the status strip's figure is still a static `100%`, MP3 through the DAC is still untested because paths with spaces do not survive the shell, the shell's quoting is the defect underneath, the eight `zzogg_*` files are still to be removed, a decode-margin timer is wanted, the zero-byte `finished` file and `.m3u` playlists are owed, and the DTR/RTS trap and the bootloader-after-`no_reset` routing row remain unrecorded.
+
+#### Files Modified:
+
+None in this repository; the fork carries `main/reti.cpp`, `main/reti.h`, `main/CMakeLists.txt`, `sdkconfig` and `modules/moddata.at` at `fee2803`.
+
+#### Status:
+
+- Build: PASS
+- Deployment: PASS
+- User Test: N/A
+
+---

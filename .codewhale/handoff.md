@@ -145,32 +145,44 @@ open (GetPacketType gives the family, not the power variant).
 window via `td_log_append()`. Look there first when debugging; only host-side
 serial captures see nothing.
 
-**RETICULUM OVER WIFI: HALF-WORKING, AND OFF BY DEFAULT — 2026-12-06.** The
-stack builds and runs on the board and the node comes up (`state online`,
-identity at `/fs/identity`, dest `dbcc3ff0b8ba613a6183818b4dc4a58f`, stack
-3,408 of 24,576 used). It transmits: a UDP listener sees proper Reticulum
-packets from `10.10.0.18`, and it forwards a peer's announce and issues path
-requests.
+**RETICULUM WORKS OVER WIFI — verified 2026-12-06 against rnsd 1.5.7.**
+The watch is a node on the LAN: `rnsd` records `last heard …, 3 announces/hour`
+and a path entry at 1 hop over UDP. Its address is
 
-**TWO OPEN DEFECTS, IN THIS ORDER.**
-1. **The node's own announce never reaches the wire**, so `rnsd` never learns
-   the watch's hash. `Transport::register_destination()` was added and is
-   UNTESTED — that is the next thing to check.
-2. **Starting it at boot destabilised the watch** — telnet intermittent, no
-   shell. Now gated on board key `rns.autostart`, **default off**; `link_init`
-   only starts it when that key is set. Cause NOT established (panic vs
-   starvation); read the coredump partition, not the console (SOC-007).
+```
+dest   f5ad29bc18c2b67f1d458b753cced53d   <-- THE ADDRESS (path table)
+ident  dbcc3ff0b8ba613a6183818b4dc4a58f   <-- the key pair, NOT an address
+```
 
-**Test mechanics that wasted time and work:**
-- **Put a leading space before the first command** typed after the Terminal
-  opens — the first character is eaten.
-- **Start the UDP listener BEFORE announcing**, not after.
-- A `rnsd` UDP interface **must** have `forward_ip` and `forward_port`, or
-  Reticulum 1.5.7 raises and transmits nothing.
-- Every app-size change moves the module's `inst`/`data` MMU bases too
-  (`0x42aa0000`→`0x42b30000` this cycle) — always re-run `read_modaddr.py`.
+**THE `dest` HASH IS DERIVED, NOT THE IDENTITY HASH.** One cycle was lost to
+reading the identity under the `dest` label and concluding the announce was
+broken. `dest = sha256(sha256("tinydesk.watch")[:10] + identity)[:16]`.
 
-**THE CONTROLLER-AUDIO QUESTION IS CLOSED — do not reopen it without a new
+**START IT WITH `rns up`, NOT AT BOOT.** `rns.autostart` must stay off for now:
+`link_init()` runs before the shell task exists, Reticulum takes ~18 KB of
+internal RAM, and the shell's 20,480-byte contiguous stack then cannot be
+allocated — the desktop paints but Terminal and telnet never come up. Proper
+fix (not done): start the node after `board_shell_task_ready()`.
+
+**THE CRASH THAT HID THIS: an exception with no unwinder.** `register_
+destination()` was called explicitly but `Destination`'s ctor already calls it,
+so it threw, and with exceptions off that reached `__wrap___cxa_allocate_
+exception` → `abort()`. Coredump named task `rns`, `reti.cpp:612`.
+`CONFIG_COMPILER_CXX_EXCEPTIONS=y` is now set (+108 KB image); do not turn it
+off, and do not re-add that explicit registration.
+
+**`/fs/rns.log` is the boot instrument** — the node appends heap figures per
+stage, and it is readable with esptool even when the desktop is dead.
+
+**Test mechanics that each cost time:**
+- leading space before the first command after Terminal opens (first char eaten)
+- UDP listener BEFORE the announce, not after
+- `rnsd`'s UDP interface needs `forward_ip` AND `forward_port`, or 1.5.7 raises
+  and transmits nothing
+- every app-size change moves the module's `inst`/`data` MMU bases
+  (`0x42aa0000`→`0x42b40000` this cycle) — always re-run `read_modaddr.py`
+
+**THE CONTROLLER-AUDIO QUESTION IS CLOSED**THE CONTROLLER-AUDIO QUESTION IS CLOSED — do not reopen it without a new
 transport.** USB-008 in the reference has the evidence. The short form: the
 jack is fed by Xbox Wireless (a Wi-Fi Direct variant), never by Bluetooth, so
 Bluetooth advertises no audio service at all and there is nothing for a driver
