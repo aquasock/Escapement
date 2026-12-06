@@ -357,3 +357,33 @@ None in this repository; the fork carries the change at `f017b82`.
 - User Test: PASS
 
 ---
+
+## 13 COMMIT Unreleased 2026-12-05T21:35:44-07:00
+
+#### Coming From:
+
+Unreleased c2614d1
+
+#### Purpose:
+
+Drop the status strip's date and battery one glyph row so they share the clock's baseline, and record a conformance failure in the previous eleven entries that was introduced by how this log was being appended to.
+
+#### Outcome:
+
+The three fields now sit on a common bottom row: the clock at rows 6..37 and the date and battery at 22..37. THE PLACEMENT IS DERIVED FROM THE SCALES RATHER THAN TYPED. `sb_layout()` previously set every field's top to `SB_TOP_Y`, which is right only while all fields share a scale; with the clock at scale 2 and the other two at scale 1 it left the small fields floating sixteen pixels above the clock's bottom, hanging off the middle of the tall glyphs instead of sitting on the line with them. The layout now finds the tallest field, starts that one at `SB_TOP_Y`, and starts every other one low enough that its last row lands on the same row -- `SB_TOP_Y + (tallest - h)`, which for a scale-1 field beside a scale-2 clock is `SB_TOP_Y + 16`, one glyph row of the small font. That is the "one row down" that was asked for, and it will stay correct if a field's scale changes, which a hand-picked constant would not. NOTHING ABOUT THE BAND SIZING MOVED: the pushed bounding box is still 32 px tall, because the tallest field still spans the full height and the small ones are inside that span, and the five pixels of clear space below the line are untouched. Verified on the hardware, not inferred: `statusbar` reports `pushes` climbing, `bands lost=0` and `w=232`, so the line is painting and not being refused; the ROW POSITIONS are arithmetic from the two scales and are for the operator's eye, since the strip is drawn outside the framebuffer and no capture can show it. A CONFORMANCE FAILURE IN ENTRIES 2 TO 11 IS RECORDED HERE RATHER THAN QUIETLY REPAIRED, because it was introduced by the agent's own editing habit and the shape of it is worth keeping. Each entry written in this log was appended by replacing the file's final `---` with the new entry followed by a new `---`, which consumed its predecessor's TERMINATOR every time: entries 2 through 11 ended at their Status block with no `---` between them and the next heading. `core-syntax.md` requires every entry to end with `---` on its own line, and the audit performed before each of those commits counted sections, prose, status values and numbering but never checked terminators -- a check the audit claimed to make and did not. THE REPAIR IS MECHANICAL AND IS IN THE PREVIOUS COMMIT, which is what the syntax permits: a committed entry may be edited only for a correction that restores conformance, and the correcting commit must contain a new entry explaining it, which is this one. All twelve entries now end with a terminator, verified by parsing the file into records and testing each one's tail rather than by counting lines. THE HOST SUITE IS UNCHANGED at 51 of 52 with only the long-standing `board_keys` failure, `api_stable` passes without a re-record, and both images built with only pre-existing warnings -- desktop at `0x2b0320` (2,818,848) and slot B at `0x301430` (3,150,896). The image grew 48 bytes, so the module was re-read and relinked; `host` held at `0x3c24d7d8`. All four regions were written and read back with `verify_flash` reporting a matching digest for each. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the TERMINATOR rule that the previous entries failed, the prose rules that forbid lists and code blocks in Outcome and Next Steps, the Status values, the numbering after entry 12 and the 100-entry limit, the log standing at 13.
+
+#### Next Steps:
+
+THE OPERATOR LOOKS AT THE STRIP and says whether the baseline now reads as one line; if the small text wants to sit lower still, the offset is `(tallest - h)` and lowering it further means deliberately breaking the shared bottom, which is a different arrangement rather than a tweak. THE STRIP STILL CARRIES A STATIC `100%` and wiring it to `board_battery_read()` is the other half of that work. THE BATTERY TEST REMAINS UNDONE: run to shutdown, charge to full, and see whether 100% and 0% land at the right voltages, which is the only way to bound the gauge's absolute error. THE CAPTURE METHOD BELONGS IN `tools` AS A SCRIPT rather than as a recipe in this file, and the case for it is now overwhelming -- reading this board correctly has been rediscovered three times in this log, and each rediscovery cost the operator a reboot or a wrong conclusion. THE AUDIT ITSELF NEEDS THE TERMINATOR CHECK ADDED TO IT, or the same failure recurs the next time this log is appended to by script. SEEKING REMAINS THE NEXT BUILD CYCLE the operator named, with the estimated MP3 length to settle first. THREE REFERENCE ITEMS ARE QUEUED AND SMALL: a YAML validator for `core-reference.md` section 5, a record of the DTR/RTS trap, and a routing row for the bootloader-after-`no_reset` state that TOL-006 documents. THE EMULATOR'S FIVE-POSITION VOLUME IS STILL ITS OWN. THE EIGHT `zzogg_*` FILES ARE STILL OWED REMOVAL from `/sd/media/audio/`. A DECODE-MARGIN TIMER INSIDE THE MODULE REMAINS WANTED. TWO SMALLER DEFECTS REMAIN QUEUED: the zero-byte file that reports `finished` rather than an error, and `.m3u` playlists. THE REST OF THE ORDERED WORK IS UNCHANGED: Pokemon Mini and the Tamagotchi are admitted by the DAC's rate test and need only a decision; `s_apps[]` and `slotb_app_descs[]` are joined by position and only their length is checked; `TD_MAX_APPS` is 32 of 32; `TAMA_ACT_EXIT` is gated, named, handled and unreachable; the Tamagotchi still has one shared `tama.sav`; savestates give no feedback on the glass for Game Boy and Pokemon Mini; the picker repaints each left column label at full height on start-up and rescans the card on every launch; `/root/Apps/pm.py` is orphaned; the 0x1A000 stage trail and 0x1B000 launch record are owed removal; the unchecked `spi_device_acquire_bus()` return is the operator's decision; and `/etc/board.conf.bak` is still on the littlefs and can be deleted.
+
+#### Files Modified:
+
+None in this repository; the fork carries the change at `cc1eaa6`.
+
+#### Status:
+
+- Build: PASS
+- Deployment: PASS
+- User Test: NOT RUN
+
+---
