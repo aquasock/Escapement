@@ -32,8 +32,10 @@ slot cost a full cycle of confusing failures.
 
 ## State right now
 
-**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `d303cdb`;
-fork `a4a468b` (remote is named `fork`, not `origin`).
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` is clean and pushed; the
+entry-23 commit is `3a7d977` (run `git log` for HEAD, which may be later).
+Fork `t-watch-ultra` `a4a468b`, clean and equal to `fork/t-watch-ultra`
+(the remote is named `fork`; `origin` is the read-only upstream).
 
 **CONNECTIVITY AND SETTINGS CONFIRMED ON THE BOARD 2026-12-06** (not read from
 this file, read over telnet): `usb.host = 0 (file)`, `ssh.autostart = 0 (file)`,
