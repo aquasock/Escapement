@@ -1,12 +1,15 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T23:56
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-06T01:40
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
 
 ## State right now
 
-**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `7633667`;
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `609325a`;
 fork `a4a468b`.
+
+**NO CODE CHANGED ON 2026-12-06.** Entry 22 is reference records only; the
+watch still runs entry 20's images. Nothing was flashed.
 
 **THE ACTIVE LOG WAS ROLLED OVER.** `.ai/core-log.md` restarted at entry 1; the
 previous 94 entries are `archived_logs/core-log-2026-12-05-1157.tar.gz`
@@ -15,7 +18,7 @@ forbids consulting an archive without the operator's approval — **ask before
 reading it.** Everything needed to resume is restated in entry 1 and in this file.
 
 > **EVERY `entry NN` REFERENCE BELOW IS TO THE ARCHIVED LOG** (entries 1–94),
-> not to the new one. The new log has entries 1–21 so far.
+> not to the new one. The new log has entries 1–22 so far.
 
 ```
 desktop   2,819,232 B (0x2b04a0) in ota_0   slot B  3,151,248 B (0x301590) in ota_1
@@ -35,6 +38,30 @@ restore   ~/twatch-backup/working-2026-12-05-statusbar.bin   <-- NEWEST KNOWN GO
 formats   FLAC, MP3, WAV, Ogg Vorbis — all four confirmed by ear
 version   TD_VERSION 0.9.0 (exact theme colour slot)
 ```
+
+**BOARD SETTINGS AS LEFT ON 2026-12-06 — CHECK THESE FIRST, THE INVESTIGATION
+CHANGED ONE.** Reachable on **telnet port 23** (login `root`, operator's
+password) which is what made the session possible with no PC cable; SSH is
+**SFTP-only** and answers an exec request with just its banner.
+
+```
+usb.host        = 0   <-- CHANGED from the operator's 1 during the USB test.
+                         0 is the better daily setting (PC console works, host
+                         stack's memory unspent); `board set usb.host 1` +
+                         `reboot` restores OTG mode.
+ssh.autostart   = 0   <-- WHY SSH DOES NOT RETURN AFTER A REBOOT. A setting,
+                         not a fault. `ssh start` over telnet brings it back.
+usb.dac         = 0
+```
+
+**THE CONTROLLER-AUDIO QUESTION IS CLOSED — do not reopen it without a new
+transport.** USB-008 in the reference has the evidence. The short form: the
+jack is fed by Xbox Wireless (a Wi-Fi Direct variant), never by Bluetooth, so
+Bluetooth advertises no audio service at all and there is nothing for a driver
+to bind; and the watch's port enumerates no bus-powered device (USB-007). The
+one unmeasured thing is whether the controller's Bluetooth firmware would
+answer GIP audio tunnelled over HID — three independent sources say the
+firmware reserves that for Xbox Wireless, so it is inference, not a capture.
 
 **`band_bottom` IS 19, NOT 17.** `client.h(23) - LIST_ROWS_BELOW(3) - 1`. Entry 87
 wrongly claimed the stack was at its floor; it was not, and there is still one
@@ -484,6 +511,23 @@ fork root — expect 50 of 51, only the standing `board_keys` failure.
 - SFTP needs `--host 10.10.0.18` (the tool defaults to .15) and **wedges on any
   timeout**, leaving a 0-byte file and holding the single client slot —
   `ssh restart` from a Terminal is the fix. Verify uploads by md5.
+- **TELNET IS THE CHANNEL THAT ALWAYS WORKS** (port 23, login `root`). SSH is
+  SFTP-only and `ssh.autostart=0` means it is absent after every reboot until
+  `ssh start` runs. Use `paramiko` with **4 KiB reads** and chunked writes;
+  the 32 KiB default request wedges. Clearing a wedged SFTP slot:
+  `ssh restart` over telnet.
+- **`usb_host_uninstall()` DOES NOT FREE THE PORT FOR A SECOND INSTALL.** A
+  second `usbdiag` on the same boot fails every interrupt level with
+  `ESP_ERR_INVALID_STATE (0x103)`. **Every USB host measurement needs its own
+  reboot**, and with `usb.host=1` the boot-time host owns the port so `usbdiag`
+  cannot install at all — set `usb.host 0`, reboot, then run it.
+- **`usbdiag` waits 12 s before installing**, and the desktop eats keystrokes:
+  confirm `root@twatch:~#` on screen before typing a command, or the first
+  character opens the Start menu and nothing runs.
+- **SOC-007 IN `core-reference.md` DOES NOT PARSE AS YAML** — a fenced code
+  block whose closing fence sits at column 1 inside an unquoted record. Known
+  and pre-existing (entry 22); the queued section-5 validator should start
+  there. Do not "fix" it blind — restructure that record's prose.
 
 ## Working agreement
 
