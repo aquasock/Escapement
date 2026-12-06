@@ -477,3 +477,33 @@ None in this repository; the fork carries the change at `209085a`.
 - User Test: NOT RUN
 
 ---
+
+## 17 COMMIT Unreleased 2026-12-05T22:44:48-07:00
+
+#### Coming From:
+
+Unreleased ece1f52
+
+#### Purpose:
+
+Fix the status strip's charging colour, which reached the panel unswapped and rendered dark blue instead of green, and record that a full cell on a charger stays white by the operator's decision.
+
+#### Outcome:
+
+THE CHARGING GREEN NOW RENDERS GREEN. Entry 16 wrote the colour as the natural RGB565 word `0x0700`, which is what the palette means -- but the two panel writers in this file family do not agree on byte order, and the strip uses the one that does not swap. `display_panel_push()` hands its buffer straight to `push_pixels_raw_buf()` with no conversion, while the margin painter fifteen hundred lines away calls `swap16()` per pixel before sending. So `0x0700` arrived at the panel as `0x0007`, which in RGB565 is blue with a value of 7 -- `#000038`, a dark blue, and exactly what the operator reported seeing. THE REASON THIS HAD NEVER BITTEN IS THAT THE STRIP HAD ONLY EVER DRAWN WHITE AND BLACK: `0xFFFF` and `0x0000` are palindromic in sixteen bits, so the missing swap was invisible for the whole history of the strip, and the file's own comment noted that asymmetry without drawing the conclusion that the first asymmetric colour would expose it. THE FIX WRITES THE COLOUR THROUGH `display_swap16()` rather than as a hand-swapped constant: `SB_FG_CHARGING` is now `display_swap16(0x0700)`, so the number in the source is still the colour a reader would recognise and the conversion is stated rather than performed silently in someone's head. THE ARITHMETIC WAS CHECKED BEFORE THE BUILD AND MATCHES THE REPORT EXACTLY: natural `0x0700` stored raw gives a panel value of `0x0007` = `#000038`, the observed dark blue; stored as `0x0007` it gives a panel value of `0x0700` = `#00E000`, the intended green. THE OPERATOR ALSO SETTLED A DESIGN QUESTION THIS CYCLE LEFT OPEN: whether a cell held at full on a cable should be green. It should not -- the decision is recorded and the code already implements it, so `TD_BATT_FULL` stays white and the colour keeps meaning "current is going in" rather than "a cable is attached". THAT MEANS THE FIX COULD NOT BE SEEN ON THE GLASS WHEN IT SHIPPED, and the entry says so rather than claiming a visual confirmation it does not have: the board had reached full charge by the time the build was flashed, so the strip's diagnostic reports `100%w` -- white -- which is the intended behaviour for a full cell and not the colour fix failing. The green needs the cell to be taking charge again to appear. VERIFIED ON THE HARDWARE TO THE EXTENT IT CAN BE: the strip still paints (`pushes` climbing, `bands lost=0`, `painted x 84..315 (w=232)`) and the key reports `100%w`, consistent with FULL; the COLOUR itself is verified by the byte arithmetic above rather than by looking, because the strip is drawn outside the framebuffer and no capture carries it. THE HOST SUITE IS UNCHANGED at 51 of 52 with only the long-standing `board_keys` failure and `api_stable` passes without a re-record, both images built with only pre-existing warnings -- desktop `0x2b03b0` (2,818,992) and slot B `0x3014c0` (3,151,040) -- and the module was re-read and relinked because the image size moved by sixteen bytes, with `host` holding at `0x3c24d7d8`. All four regions were written and read back with `verify_flash` reporting a matching digest for each. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the terminator rule, the prose rules that forbid lists and code blocks in Outcome and Next Steps, the Status values, the numbering after entry 16 and the 100-entry limit, the log standing at 17.
+
+#### Next Steps:
+
+THE GREEN CANNOT BE CONFIRMED UNTIL THE WATCH IS TAKING CHARGE AGAIN, which means draining it below full or charging it from a lower state -- the operator should look then, and the expectation is `100%g` in the diagnostic and a green figure on the glass. EVERY COLOUR THE STRIP DRAWS FROM HERE ON MUST BE WRITTEN THROUGH `display_swap16()`, and the same is true of anything else routed through `display_panel_push()` rather than the margin painter; the two writers disagree and only the margin one converts. A HOST CHECK WOULD CATCH THIS CLASS OF FAULT: comparing the constant against what `display_swap16()` returns, for any colour that is not palindromic, is a one-line test that would have caught the blue. THE FIGURE IS STILL A STATIC `100%` and wiring it is the remaining half -- `percent` from `board_battery_read()` is already in hand where the colour is decided, with `-1` needing a dash or a hidden field because the gauge reports -1 rather than a wrong number while it settles. THE BATTERY CAPACITY TEST REMAINS UNDONE and the watch has now demonstrably reached full charge, which is the precondition it needs. SEEKING REMAINS THE NEXT BUILD CYCLE the operator named, with the estimated MP3 length to settle before a seek target is computed from it. THREE REFERENCE ITEMS ARE QUEUED AND SMALL: a YAML validator for `core-reference.md` section 5, a record of the DTR/RTS trap, and a routing row for the bootloader-after-`no_reset` state that TOL-006 documents. THE EMULATOR'S FIVE-POSITION VOLUME IS STILL ITS OWN. THE EIGHT `zzogg_*` FILES ARE STILL OWED REMOVAL from `/sd/media/audio/`. A DECODE-MARGIN TIMER INSIDE THE MODULE REMAINS WANTED. TWO SMALLER DEFECTS REMAIN QUEUED: the zero-byte file that reports `finished` rather than an error, and `.m3u` playlists. THE REST OF THE ORDERED WORK IS UNCHANGED: Pokemon Mini and the Tamagotchi are admitted by the DAC's rate test and need only a decision; `s_apps[]` and `slotb_app_descs[]` are joined by position and only their length is checked; `TD_MAX_APPS` is 32 of 32; `TAMA_ACT_EXIT` is gated, named, handled and unreachable; the Tamagotchi still has one shared `tama.sav`; savestates give no feedback on the glass for Game Boy and Pokemon Mini; the picker repaints each left column label at full height on start-up and rescans the card on every launch; `/root/Apps/pm.py` is orphaned; the 0x1A000 stage trail and 0x1B000 launch record are owed removal; the unchecked `spi_device_acquire_bus()` return is the operator's decision; and `/etc/board.conf.bak` is still on the littlefs and can be deleted.
+
+#### Files Modified:
+
+None in this repository; the fork carries the change at `1798f4b`.
+
+#### Status:
+
+- Build: PASS
+- Deployment: PASS
+- User Test: NOT RUN
+
+---
