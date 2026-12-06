@@ -148,6 +148,10 @@ Topic IDs are the `record_id` prefix. An entry reserves a name; it does not clai
 - topic_id: IMU
   name: "BHI260AP IMU, KLIO and host data injection"
   description: "The Bosch BHI260AP on the shared I2C bus: the host-loaded firmware image and its container, the KLIO pattern-learning algorithm's frame layout and learning semantics, the data-injection command's payload rules and ids, the meta-event vocabulary, and the FIFO behaviour when injected blocks and physical sensors share one queue."
+
+- topic_id: RNS
+  name: "Reticulum and its LoRa air framing"
+  description: "The Reticulum stack as it exists off this board: the one-byte on-air header an RNode puts in front of every packet, the divergence between that and the microReticulum port's LoRa interface, what it takes to build microReticulum under bare ESP-IDF, and the radio driver library that reaches the SX126x without an Arduino core."
 ```
 
 ---
@@ -308,6 +312,11 @@ Topic IDs are the `record_id` prefix. An entry reserves a name; it does not clai
 | What does a gnuboy savestate contain, and what does its loader not check? | EXT | EXT-005 |
 | Why does the screen tear for one frame when a whole screen updates? | LCD | LCD-015 |
 | What does a PokeMini savestate validate, and what does it leave to the caller? | EXT | EXT-006 |
+| What is on the air between two Reticulum nodes over LoRa? | RNS | RNS-001 |
+| Is a microReticulum node compatible with RNode and rnsd over LoRa? | RNS | RNS-002 |
+| Can this watch run a Reticulum node without an Arduino core? | RNS | RNS-003 |
+| How is the LoRa radio driven without the Arduino framework? | RNS | RNS-004 |
+| Where is the LoRa radio wired, and why is it dark? | BRD | BRD-007 |
 
 ---
 
@@ -501,6 +510,11 @@ TOL-008: "Deleting sdkconfig to force regeneration reverts every setting that li
 EMU-023: "Slot B gives the Game Boy 6.6 percent of frame time and removes 334 us of preemption per frame; moving the blitter to the idle core 0 makes the guest 7.7 percent faster again but drops 14 percent of displayed frames, so it stays on the guest core"
 TOL-009: "A weak definition in an object the link already includes satisfies every reference to that symbol, so the archive member holding a strong definition is never fetched; ESP-IDF archives port sources into libmain.a, so a port's strong override of a weak board hook is silently absent from the image until `-Wl,--undefined=<symbol>` forces the member out, and `nm` shows `W` instead of `T`"
 BRD-006: "The XL9555 expander's CONFIG and OUTPUT registers survive an ESP32-S3 reset, so a peripheral it switches stays powered across a warm reboot and is unpowered on a cold boot; on a cold boot every expander pin is an input, which is why the panel lit up after a warm reset with no code raising its rail"
+BRD-007: "The LoRa radio sits on the shared SPI bus at CS 36, RST 47, BUSY 48 and INT 14 and is powered by ALDO3, which nothing in the port enables, and the part is either an SX1262 or an SX1280 until a register is read"
+RNS-001: "Reticulum speaks RNode's air framing over LoRa: a one-byte header whose high nibble is random and whose bit 0 is FLAG_SPLIT, SINGLE_MTU 255 and HEADER_L 1, so a packet longer than 254 bytes is split and the receiver reassembles on the flag alone"
+RNS-002: "microReticulum's LoRaInterface shares RNode's random high nibble and its 254-byte split threshold, so single-frame packets are byte-identical, but it puts the split flag at bit 3 and spends bits 0-2 on a sequence number, so split packets are NOT compatible with an RNode or rnsd and the flag must move to 0x01"
+RNS-003: "microReticulum already builds and runs on an ESP32-S3 under bare ESP-IDF with no Arduino core, in TinyNode's nanoesp32 port: do not define ARDUINO, shim a handful of Arduino symbols, supply nanosleep, enable C++ exceptions, and register a FileSystemImpl BEFORE Reticulum::start() or it reboot-loops"
+RNS-004: "RadioLib ships an ESP-IDF HAL and an SX126x driver, so the SX126x family can be driven from this port without the Arduino framework or a port of RadioLib"
 ```
 
 ---
@@ -2912,8 +2926,74 @@ BRD-006: "The XL9555 expander's CONFIG and OUTPUT registers survive an ESP32-S3 
     - "tinydesk-twatch ports/twatchultra/main/display.c: display_write() carries the whole terminal buffer to the mirror"
   verification: "Established on hardware 2026-12-05 (core-log entry 81) three ways, because a negative like this is worth checking more than once. First by reading the configuration: the console is disabled in sdkconfig and the only USB-Serial-JTAG traffic in the tree is the port's own mirror write. Second by search: no esp_log_set_vprintf, no log pipe, and no reference to esp-log or ESP_LOG_IF anywhere under ports/twatchultra/main. Third by looking at what the port actually emitted: three separately captured console streams -- two 16 KB captures including one taken across a hard reset, and one 1 KB steady-state mirror read -- contained zero lines matching the ESP-IDF log format 'I|W|E|D (number) ', while all three contained the desktop's escape sequences. The captures are in /tmp and are disposable; the configuration and the search are the durable evidence."
 
-```
+- record_id: BRD-007
+  kind: BOARD
+  topic_id: BRD
+  status: SOURCED
+  verified_date: 2026-12-06
+  title: "The LoRa radio is on the shared SPI bus with CS 36, RST 47, BUSY 48 and INT 14, powered by ALDO3, and the port never raises that rail"
+  statement: "LilyGo's pin table for the T-Watch Ultra places the LoRa radio on the second general-purpose SPI bus, which it shares with the SD card and the NFC reader: SCK 35, MOSI 34, MISO 33, with the radio's chip select on GPIO 36, reset on 47, BUSY on 48 and interrupt on 14. Its supply is the AXP2101's ALDO3 at 3.3 V, enable bit 2 of register 0x90 and voltage register 0x94. The part itself is not established: this project's own second-bus note records the module as an SX1262 or an SX1280 and was never settled by reading a register. The TinyDesk port parks CS 36 high so the shared MISO line is never driven by an unselected radio, but it writes no ALDO3 enable bit and no ALDO3 voltage anywhere, so nothing in the firmware has ever powered the radio."
+  consequence: "A driver written against this must raise ALDO3 itself before the first transaction, because an unpowered radio accepts every byte on the bus and answers nothing -- the same failure shape the speaker rail produced, where the amplifier took every sample and output nothing and an unpowered part looked exactly like a wrong configuration. The chip select is a plain GPIO driven by hand rather than the SPI peripheral's, for the reason NFC records: a pin handed to the driver as `spics_io_num` is routed to a peripheral output through the GPIO matrix and `gpio_set_level()` stops working. The part identity has to be read before any driver is chosen, because the SX126x and SX128x families have different command sets, register maps and frequency ranges."
+  sources:
+    - "Escapement patches/kernel/display/SECOND-SPI-BUS.md: 'LoRa CS 36, RST 47, BUSY 48, INT 14 SX1262 or SX1280'"
+    - "LilyGo T-Watch Ultra hardware page, rail table: ALDO3 to the LoRa radio (BRD-003 records the same assignment)"
+    - "tinydesk-twatch ports/twatchultra/main/power.c: SHARED_SPI_CS_LORA 36 parked high; no ALDO3 enable bit among PMU_ALDO1_EN_BIT, PMU_ALDO2_EN_BIT, PMU_ALDO4_EN_BIT, PMU_BLDO1_EN_BIT, PMU_BLDO2_EN_BIT"
+  verification: "Read from this project's own bus note and from the port's power code on 2026-12-06 (core-log entry 26); the shared bus itself is proven to transfer data by BRD-004, where a card mounted on it. NOT verified: that the radio is present at all, that ALDO3 lights it, and which of the two parts is fitted -- all three are what the first probe exists to settle. Nothing has ever been transmitted or received on this board's LoRa radio."
 
+- record_id: RNS-001
+  kind: NETWORK
+  topic_id: RNS
+  status: SOURCED
+  verified_date: 2026-12-06
+  title: "Reticulum over LoRa is RNode's framing: one header byte, random high nibble, bit 0 for split, and a 254-byte threshold"
+  statement: "RNode_Firmware puts exactly one byte in front of every Reticulum packet it transmits. Config.h defines SINGLE_MTU as 255 and HEADER_L as 1; Framing.h defines NIBBLE_FLAGS as 0x0F and FLAG_SPLIT as 0x01; and transmit() in RNode_Firmware.ino builds the byte as `random(256) & 0xF0`, ORing in FLAG_SPLIT when the packet is longer than SINGLE_MTU minus HEADER_L, which is 254 bytes. On a split, the first frame carries the header and 254 payload bytes and the next carries a fresh header with the remainder, and the flag stays set on every frame of that packet. There is no sequence number: the receiver reassembles on the flag and on two frames being enough for Reticulum's 500-byte MTU. The lower nibble is consequently zero in every RNode frame that is not split, and is 0x01 in every frame that is."
+  consequence: "This is the only air format that interoperates with Reticulum proper, meaning a Python rnsd driving an RNode, so a port that wants to join a real Reticulum network has to reproduce these four constants and nothing else. It is also why the split flag being one bit rather than a code matters: a receiver that tests a different bit reads a split packet as two independent packets, and each fragment is delivered to the stack as a whole packet that will fail its own validation. Anything transmitting to an RNode must therefore keep bit 0 clear for a complete packet and set it for both halves of a split one."
+  sources:
+    - "markqvist/RNode_Firmware, master: Config.h SINGLE_MTU 255 and HEADER_L 1; Framing.h NIBBLE_FLAGS 0x0F and FLAG_SPLIT 0x01; RNode_Firmware.ino transmit(), which builds the header as random(256) & 0xF0 and test-splits above SINGLE_MTU - HEADER_L"
+  verification: "Read from the RNode_Firmware sources on 2026-12-06 (core-log entry 26). NOT verified on this board or against a running rnsd: the constants are read rather than exercised, and the reassembly claim is the firmware's own logic rather than a capture. A test against a live RNode is what would raise this to VERIFIED."
+
+- record_id: RNS-002
+  kind: NETWORK
+  topic_id: RNS
+  status: SOURCED
+  verified_date: 2026-12-06
+  title: "microReticulum's LoRa interface matches RNode byte for byte on single frames and diverges on split ones, with the split flag at bit 3 and a sequence in bits 0-2"
+  statement: "examples/common/lora_interface/LoRaInterface.cpp builds its header as a random high nibble, `Cryptography::randomnum(256) & 0xF0`, agreeing with RNode, and splits above LORA_MAX_PAYLOAD of 254 bytes, also agreeing. Where it differs is the low nibble: HEADER_SPLIT is 0x08, so the split flag is bit 3, and HEADER_SEQ_MASK is 0x07, so bits 0 to 2 carry a rolling sequence number that the sender increments per message and the receiver uses to pair the two frames. A complete packet therefore carries a header identical to RNode's (random high nibble, low nibble zero), while a split packet carries 0x08 plus a sequence where RNode carries 0x01."
+  consequence: "A microReticulum node and an RNode agree on every packet of 254 bytes or less and disagree on every larger one, which is the common case because Reticulum's MTU is 500 bytes. Sending microReticulum to an RNode, the header reads 0x01 only when the sequence happens to be 1, so about one split message in eight would be seen as split and the rest as two complete packets. Sending an RNode to microReticulum, the 0x01 header fails the 0x08 test and each fragment is delivered as a whole packet. Making the two interoperate needs only that the split flag move to 0x01 and the sequence bits stop being used, since two frames is all a 500-byte MTU can require; the pairing is then the flag plus the arrival of a second frame, which is what RNode itself does."
+  sources:
+    - "TinyNode third_party/microReticulum/examples/common/lora_interface/LoRaInterface.h: HEADER_SPLIT 0x08, HEADER_SEQ_MASK 0x07, LORA_MAX_PAYLOAD 254"
+    - "the same tree's LoRaInterface.cpp: send_outgoing() building rand_nibble | HEADER_SPLIT | seq, loop() testing isSplitPacket() and pairing on packetSequence()"
+    - "RNS-001 for the RNode constants this is compared against"
+  verification: "Read from the vendored microReticulum tree in this workspace and from RNode_Firmware on 2026-12-06 (core-log entry 26). The divergence is established by reading both header constructions; the consequence for split packets is inference from those two constructions and has not been tested across a real link. Nothing here was measured over the air."
+
+- record_id: RNS-003
+  kind: NETWORK
+  topic_id: RNS
+  status: SOURCED
+  verified_date: 2026-12-06
+  title: "microReticulum already runs on an ESP32-S3 under bare ESP-IDF with no Arduino core, and needs a registered filesystem before Reticulum::start()"
+  statement: "TinyNode's nanoesp32 port runs microReticulum alongside TinyDesk on an ESP32-S3 in a NORA-W106 module, using ESP-IDF directly rather than the Arduino framework, and its component directory records what that took: do not define ARDUINO, because doing so flips ArduinoJson from std::string into its Arduino String/Stream/PROGMEM mode and takes the error count from a handful to hundreds, and because Utilities/OS.h otherwise takes its POSIX branch; force-include a small shim declaring ESP.restart(), ESP.getPsramSize(), delay() and a StringSumHelper into the C++ units only; provide nanosleep, which microReticulum's POSIX path calls and which newlib under ESP-IDF does not supply; compile with C++ exceptions, since the library uses try/catch; and do not shim millis() or micros(), which Crypto already defines for non-Arduino targets. Separately, Reticulum works in relative paths, so a FileSystemImpl that prefixes them with a mount point has to be registered with RNS::Utilities::OS::register_filesystem() BEFORE Reticulum::start(), which is what opens the stores. The port's firmware builds to 1,981,936 bytes with 37 percent of its app partition free."
+  consequence: "This removes the largest unknown from putting Reticulum on this watch: the stack is known to build and run on the same silicon with the same console arrangement, and the component directory is a template rather than an experiment. Two of the notes transfer directly to the T-Watch Ultra, which also runs bare ESP-IDF with an Arduino-free build. The filesystem ordering is the one that fails most expensively, because the symptom is a reboot loop rather than an error, with 293 boots recorded before it was found. The image size is a floor rather than a prediction for this board, whose app slot is 0x3E0000 bytes with about 1.2 MB free and whose desktop is far larger than the Nano port's console."
+  sources:
+    - "TinyNode ports/nanoesp32/NODE.md: the five build conditions, the filesystem registration order and its 293-boot reboot loop, and the WiFi note that esp_wifi_connect() must be called explicitly or the board never associates"
+    - "TinyNode ports/nanoesp32/components/rns/: CMakeLists.txt, nanosleep.c and shim/arduino_shim.h"
+    - "TinyNode third_party/microReticulum and third_party/microLXMF"
+  verification: "Read from the TinyNode tree in this workspace on 2026-12-06 (core-log entry 26), including the port's own account of the reboot loop. The 1,981,936-byte figure is that tree's recorded build, not something this project rebuilt; nothing here has been built or run on the T-Watch Ultra, whose memory budget is different and whose app slot is much smaller."
+
+- record_id: RNS-004
+  kind: EXTERNAL
+  topic_id: RNS
+  status: SOURCED
+  verified_date: 2026-12-06
+  title: "RadioLib ships an ESP-IDF HAL and an SX126x driver, so the SX126x family can be driven from this port without Arduino"
+  statement: "jgromes/RadioLib's source tree carries src/hal/ with Arduino, ESP-IDF, RPi, RPiPico and Stm32duino subdirectories, the ESP-IDF one holding EspHal.cpp and EspHal.h, and src/modules/ with SX123x, SX126x, SX127x and SX128x drivers. The SX126x driver covers the family that BRD-007 records as the likely part on this board. RadioLib declares its Arduino dependencies inside the HAL rather than in the modules, which is what allows the same driver code to run on a port of SPI, GPIO and timing as on the Arduino framework."
+  consequence: "The radio does not have to be driven by hand-written register code, and microReticulum's LoRaInterface, which is RadioLib-based, does not have to be abandoned: its radio calls are what would reach EspHal rather than Arduino. What has to change is the interface's header, not its driver, which makes the RNode-compatibility correction of RNS-002 a small edit rather than a rewrite. The HAL is a separate implementation from the Arduino one and is untested on this board, so its SPI and interrupt handling are what a probe has to establish first -- the part identity and the rail are still the gate in front of it."
+  sources:
+    - "jgromes/RadioLib, master: src/hal/ESP-IDF/EspHal.cpp and EspHal.h, listed alongside src/hal/Arduino; src/modules/SX123x, SX126x, SX127x, SX128x"
+    - "TinyNode third_party/microReticulum/examples/common/lora_interface/LoRaInterface.h, which includes RadioLib.h under ARDUINO and holds the driver behind a PhysicalLayer pointer"
+  verification: "Verified by listing the repository's own tree on 2026-12-06 (core-log entry 26). NOT verified by building it: the ESP-IDF HAL has not been compiled here, and whether it provides everything the SX126x driver needs on this board's SPI and GPIO arrangement is unknown until it is."
+
+```
 ---
 
 ## 6. Record template

@@ -747,3 +747,33 @@ None.
 - User Test: PASS
 
 ---
+
+## 26 COMMIT Unreleased 2026-12-06T12:10:00-07:00
+
+#### Coming From:
+
+Unreleased 49eeb90
+
+#### Purpose:
+
+Settle what Reticulum actually puts on the air over LoRa and commit to RNode's framing for the watch, so the radio work starts from a recorded decision instead of from two trees that look compatible and are not.
+
+#### Outcome:
+
+THE OPERATOR CHOSE RNODE'S AIR FRAMING and five records were added to `core-reference.md` so the choice rests on read sources rather than on recollection. THE FINDING THAT MADE THE DECISION URGENT IS THAT microReticulum AND RNODE LOOK IDENTICAL AND ARE NOT. Both put one byte in front of every Reticulum packet and both build its high nibble from a random number; both split above 254 payload bytes, because RNode's `SINGLE_MTU` is 255 with `HEADER_L` 1 and microReticulum's `LORA_MAX_PAYLOAD` is 254. They differ in the low nibble: RNode sets `FLAG_SPLIT` at 0x01 and leaves the rest clear, while microReticulum puts its split flag at 0x08 and spends bits 0 to 2 on a rolling sequence number. Single-frame packets are therefore byte-identical between the two, which is exactly what makes the discrepancy dangerous, and every packet larger than 254 bytes -- the common case, since Reticulum's MTU is 500 -- is incompatible in both directions. The correction is small and is now recorded: move the split flag to 0x01 and stop using the sequence bits, since two frames is all a 500-byte MTU can need and RNode pairs them on the flag alone. RNS-001 records RNode's constants, RNS-002 the divergence and its correction, RNS-003 what it takes to build microReticulum under bare ESP-IDF on this silicon, and RNS-004 that RadioLib ships an ESP-IDF HAL for the SX126x family, which is what lets the radio be driven without an Arduino core and lets microReticulum keep its driver rather than be rewritten. BRD-007 records the board half, and it is the half that gates the work: the radio is on the shared SPI bus at CS 36, RST 47, BUSY 48 and INT 14, powered by the AXP2101's ALDO3 -- and `power.c` raises ALDO1, ALDO2, ALDO4, BLDO1 and BLDO2 and enables no ALDO3 at all, so nothing in the firmware has ever powered the radio. THE PART ITSELF IS STILL UNKNOWN, and that is recorded as unknown rather than guessed: this project's own second-bus note says SX1262 or SX1280 and no register has ever been read. RNS-003 also settles the largest unknown on the software side by pointing at TinyNode's nanoesp32 port, which already runs microReticulum and TinyDesk together on an ESP32-S3 under ESP-IDF with no Arduino core, and which records both the five build conditions that made it link and the filesystem registration that must precede `Reticulum::start()` or the board reboot-loops. EVERY NEW RECORD IS MARKED SOURCED, NOT VERIFIED, and deliberately: each was established by reading a source tree on 2026-12-06, none was exercised, nothing was transmitted, and no part of this was tested against a running `rnsd`. The reference now parses with 176 records, no duplicate ids and all ten fields present on each, the topic catalog gains RNS, the routing table gains five rows and the fast lookup index gains four entries plus BRD-007. Three records that predate this cycle -- MOD-002, USB-007 and USB-008 -- have no fast-lookup entry, which is a gap this cycle noticed and did not close because it is not its work. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry and the reference, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules that forbid lists and code blocks in Outcome and Next Steps, the Status values, the numbering after entry 25 and the 100-entry limit, the active log standing at 26.
+
+#### Next Steps:
+
+THE PROBE IS NEXT AND IT IS SMALL, because two unknowns stand in front of every line of radio code: whether ALDO3 lights the module and which part is fitted. The shape is a shell command that raises ALDO3 at 3.3 V through enable bit 2 of register 0x90 and voltage register 0x94, parks every other chip select on the shared bus high including the SD card's 21 and the NFC reader's 4, takes CS 36 low, and reads the SX126x status and version registers and the SX128x equivalent -- with the SX126x `GetStatus` opcode 0xC0 and the version read 0x42 giving a part number and a silicon revision that distinguish the family, so one command answers both questions. IF THE RADIO DOES NOT ANSWER, the discriminator is already known from the speaker work: read the rail back from the PMU and read the BUSY line, because an unpowered part and a misconfigured one are indistinguishable from the bus side. THE PROTOCOL CORRECTION FOLLOWS THE PROBE RATHER THAN PRECEDING IT, and when microReticulum is vendored into this tree the split flag moves from 0x08 to 0x01 and the sequence bits stop being used, which is a change to `LoRaInterface` and to nothing else. A TEST AGAINST A LIVE RNSD IS WHAT WOULD RAISE RNS-001 AND RNS-002 TO VERIFIED, and it needs an RNode on the bench hearing the watch; until that happens the compatibility claim is read rather than measured, and the records say so. THE WATCH'S EXISTING QUEUE IS UNCHANGED: seeking remains the next build cycle the operator named, the status strip's figure is still a static `100%`, MP3 through the DAC is still untested because paths with spaces do not survive the shell, the shell's quoted-path handling is still the defect underneath that, the eight `zzogg_*` files are still to be removed, a decode-margin timer is still wanted, the zero-byte file that reports `finished` and `.m3u` playlists are still owed, the DTR/RTS trap and the bootloader-after-`no_reset` routing row remain to be recorded, and the emulator and Tamagotchi items are unchanged.
+
+#### Files Modified:
+
+None.
+
+#### Status:
+
+- Build: N/A
+- Deployment: N/A
+- User Test: N/A
+
+---
