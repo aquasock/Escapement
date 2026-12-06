@@ -387,3 +387,33 @@ None in this repository; the fork carries the change at `cc1eaa6`.
 - User Test: NOT RUN
 
 ---
+
+## 14 COMMIT Unreleased 2026-12-05T21:37:38-07:00
+
+#### Coming From:
+
+Unreleased a5892ff
+
+#### Purpose:
+
+Record the operator's result for entry 13's shared-baseline layout in the status strip, which was built, flashed and confirmed on the hardware.
+
+#### Outcome:
+
+ENTRY 13 PASSES AND THE OPERATOR'S VERDICT IS "looks good. pass", which closes the status strip's layout: the clock at rows 6..37 with the date and the battery at 22..37, all three on one bottom edge. THE CHANGE WAS FOUR LINES OF ARITHMETIC AND A DERIVED OFFSET rather than a constant: `sb_layout()` now finds the tallest field, starts that one at `SB_TOP_Y`, and starts every other one at `SB_TOP_Y + (tallest - h)`. For a scale-1 field beside a scale-2 clock that is one glyph row of the small font, which is what the operator asked for, and it stays correct if a field's scale changes where a hand-picked `+ 16` would not. THE VERDICT IS ALSO THE FIRST ONE IN THIS LINE TO COME FROM A CHANGE THE AGENT COULD PARTLY VERIFY ITSELF. The strip is drawn outside the framebuffer and cannot be captured, but `statusbar`'s Terminal diagnostic reports what it actually pushed -- `pushes` climbing, `bands lost=0`, `w=232` -- so the claim "it is painting and not being refused" was measured rather than assumed. The ROW POSITIONS still needed the operator's eye, and that is the part that was just confirmed. THE HOST SUITE IS UNCHANGED at 51 of 52 with only the long-standing `board_keys` failure, `api_stable` passes without a re-record, and the watch runs entry 13's images: desktop 2,818,848 bytes at `0x2b0320` in `ota_0`, slot B 3,150,896 at `0x301430` in `ota_1`, module at `0xC00000`/`0xE00000` linked for `host=0x3c24d7d8`. NO SOURCE CHANGED in this cycle. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the terminator rule that entries 2 to 11 had failed, the prose rules that forbid lists and code blocks in Outcome and Next Steps, the Status values, the numbering after entry 13 and the 100-entry limit, the log standing at 14.
+
+#### Next Steps:
+
+THE STATUS STRIP STILL CARRIES A STATIC `100%` and wiring it to `board_battery_read()` is the remaining half of that work: five register reads on a bus the port already owns, no allocation, and the System Monitor already calls it twice a second so the cost is known. THE BATTERY TEST REMAINS UNDONE -- run to shutdown, charge to full, and see whether 100% and 0% land at the right voltages -- and it is the only way to bound the gauge's absolute error, which is a separate question from whether the number is displayed correctly. THE CAPTURE METHOD AND THE LOG-APPEND RULE ARE NOW BOTH WRITTEN INTO THE HANDOFF after costing time this session: `os.open(O_RDWR|O_NONBLOCK)` plus `tty.setraw`, never `pyserial`, and a hover or arrow key to force a repaint because the mirror is diff-only; and never append an entry by replacing the file's final `---`, which consumed eleven predecessors' terminators before it was noticed. A SCRIPT IN `tools` FOR THE FIRST OF THOSE would end the rediscovery for good -- this log has recorded the same instructions being worked out three times. SEEKING REMAINS THE NEXT BUILD CYCLE the operator named, with the estimated MP3 length to settle before a seek target is computed from it. THREE REFERENCE ITEMS ARE QUEUED AND SMALL: a YAML validator for `core-reference.md` section 5, a record of the DTR/RTS trap that silences `/dev/ttyACM0` on a plain open, and a routing row for the bootloader-after-`no_reset` state that TOL-006 documents. THE EMULATOR'S FIVE-POSITION VOLUME IS STILL ITS OWN and still resets to Mute per stream, so the watch carries two volume stories that share no state. THE EIGHT `zzogg_*` FILES ARE STILL OWED REMOVAL from `/sd/media/audio/`, which needs the watch reachable over telnet or SFTP or a hand on the card. A DECODE-MARGIN TIMER INSIDE THE MODULE REMAINS WANTED, four decoders sharing one loop whose headroom only the I2S-paced clock's silence can describe. TWO SMALLER DEFECTS REMAIN QUEUED: the zero-byte file that reports `finished` rather than an error, and `.m3u` playlists. THE REST OF THE ORDERED WORK IS UNCHANGED: Pokemon Mini and the Tamagotchi are admitted by the DAC's rate test and need only a decision; `s_apps[]` and `slotb_app_descs[]` are joined by position and only their length is checked; `TD_MAX_APPS` is 32 of 32; `TAMA_ACT_EXIT` is gated, named, handled and unreachable; the Tamagotchi still has one shared `tama.sav`; savestates give no feedback on the glass for Game Boy and Pokemon Mini; the picker repaints each left column label at full height on start-up and rescans the card on every launch; `/root/Apps/pm.py` is orphaned; the 0x1A000 stage trail and 0x1B000 launch record are owed removal; the unchecked `spi_device_acquire_bus()` return is the operator's decision; and `/etc/board.conf.bak` is still on the littlefs and can be deleted.
+
+#### Files Modified:
+
+None.
+
+#### Status:
+
+- Build: N/A
+- Deployment: N/A
+- User Test: PASS
+
+---
