@@ -867,3 +867,33 @@ None in this repository; the fork carries `main/reti.cpp`, `main/reti.h`, `main/
 - User Test: N/A
 
 ---
+
+## 30 COMMIT Unreleased 2026-12-06T16:50:00-07:00
+
+#### Coming From:
+
+Unreleased 306d252
+
+#### Purpose:
+
+Add the LXMF messaging layer to the watch's Reticulum node and prove it against the reference implementation in both directions, rather than against the watch's own report.
+
+#### Outcome:
+
+THE WATCH HAS A MAILBOX AND TWO-WAY LXMF IS VALIDATED OVER UDP. microLXMF is vendored under `third_party/microLXMF`, built as `ports/twatchultra/components/lxm/`, and `reti.cpp` now constructs an `LXMRouter` over the watch's own identity with a delivery callback that replies to whatever it hears. The watch's LXMF delivery address is `e288b77755159bc177a21be2905f039c`, which is a SECOND address distinct from the bare destination `f5ad29bc18c2b67f1d458b753cced53d` because it is a different destination on the same identity. THE TEST WAS THE REFERENCE IMPLEMENTATION, NOT A SELF-REPORT. A Python client on this PC -- LXMF 1.2.1 on RNS 1.5.7, the same stack generation the board's microReticulum was built against -- announced its own delivery identity, path-resolved the watch at one hop, sent `hello from the PC` as an OPPORTUNISTIC message, received a cryptographic delivery proof 0.5 seconds later, and then received the watch's reply: `TinyDesk watch heard you: hello from the PC`. The watch's own log agrees line for line -- `LXMF RX from 3d0bdedbf010d67bbfd1dd6b8d400ead`, `LXMF reply queued`, `LXMF sent 1311c49b...` -- so the exchange is established from both ends rather than from one side's optimism. THE DESIGN DECISION THAT MADE THE REPLY POSSIBLE IS KEEPING PEER IDENTITIES. A reply has to be addressed with the peer's public key, and the only place a key arrives is an announce, so a node that counts announces but discards their identities can receive a message and has no way to answer it. That is the failure TinyNode's own notes record as `every reply died on "identity for <peer> not known"`, and the same fix is carried here: the announce handler now stores the identity alongside the hash, bounded by the same 32-entry table. REPLIES USE OPPORTUNISTIC DELIVERY RATHER THAN THE DIRECT DEFAULT, for the reason TinyNode's comment gives and this cycle confirms: a short line of text fits one encrypted packet and needs no link back to the sender, which is what matters when the sender announced once and has gone quiet. THE BOARD STAYS A WATCH. The node is still started by hand (`rns up`) and `rns.autostart` is unset, so the internal-RAM contention that entry 29 measured is unchanged and unaddressed; the image is now 3,534,016 bytes with 13 percent of the app slot free, up 56 KB for LXMF. THE AUDIO MODULE WAS RELINKED AGAIN, the fourth time this session, and `music` re-verified at 192,000 frames with 0 errors, because every app rebuild moves both the MMU bases and the host table address. ONE FAILURE IN THIS CYCLE WAS THE TEST SETUP AND NOT THE CODE, AND IT COST THE MOST TIME. A `rnsd` started on RNS 1.6.2 learned the PC client's address but never the watch's, which read as a protocol incompatibility; it was actually attaching to a STALE SHARED INSTANCE left behind by an earlier daemon, and its own log said so in a line that was skimmed past (`Started rnsd connected to another shared local instance, this is probably NOT what you want`). Reticulum defaults `share_instance` to Yes, and the working config from entry 29 had set it to No. A fresh config directory with one daemon fixed it, after which BOTH watch addresses appeared in the path table at one hop. The unfinished business in the record is the stale instance, not microReticulum. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules, the Status values, the numbering after entry 29 and the 100-entry limit.
+
+#### Next Steps:
+
+START THE NODE AFTER THE SHELL, which is now the only thing between this and being switched on at boot. Entry 29 measured why it cannot happen in `link_init()`: Reticulum takes about 18 KB of internal RAM and the shell's 20,480-byte contiguous stack then cannot be allocated. `board_shell_task_ready()` exists for exactly this and a small waiter task is the whole change, after which `rns.autostart` can be honoured without starving the desktop. APPEND A COMMAND INTERFACE TO THE MAILBOX, because a node that replies with a fixed string proves delivery and nothing else. The message body is already in hand at the delivery callback, so dispatching `ping`, `status` and `music` through it is a small change with a large payoff: it makes the watch reachable and useful from a phone running Sideband, which is the actual use case. THE RADIO IS THE OTHER HALF AND IS UNCHANGED: the part is alive, its TCXO needs `SetDIO3AsTCXOCtrl` 0x97 with `tcxoVoltage` 0x07 before any mode change will start, microReticulum's LoRaInterface needs its split flag moved from 0x08 to 0x01 for RNode compatibility per RNS-002, and the same LXMF exchange should then work over the air with no change to this layer. THE TEST HARNESS IS WORTH KEEPING SOMEWHERE PERMANENT, because it is the only end-to-end check this stack has: a Python LXMF client that announces, resolves, sends, and waits for the reply, plus the rule that the daemon needs a fresh config directory or `share_instance = No` and no stale instance running. THE WATCH IS LEFT IN ITS DAILY STATE: `rns.autostart` unset so the node does not start, `audio.out = speaker`, `usb.host = 0`, `usb.dac = 0`, and `music` verified after the relink. THE REST OF THE QUEUE IS UNCHANGED: seeking remains the next named feature cycle with the MP3 estimate to settle first, the status strip's figure is still a static `100%`, MP3 through the DAC is still untested because paths with spaces do not survive the shell, the shell's quoting is the defect underneath, the eight `zzogg_*` files are still to be removed, a decode-margin timer is wanted, the zero-byte `finished` file and `.m3u` playlists are owed, and the DTR/RTS trap and the bootloader-after-`no_reset` routing row remain unrecorded.
+
+#### Files Modified:
+
+None in this repository; the fork carries `main/reti.cpp`, `main/CMakeLists.txt`, `components/lxm/`, `modules/moddata.at` and the vendored `third_party/microLXMF` at `a412f19`.
+
+#### Status:
+
+- Build: PASS
+- Deployment: PASS
+- User Test: N/A
+
+---

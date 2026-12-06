@@ -158,6 +158,34 @@ ident  dbcc3ff0b8ba613a6183818b4dc4a58f   <-- the key pair, NOT an address
 reading the identity under the `dest` label and concluding the announce was
 broken. `dest = sha256(sha256("tinydesk.watch")[:10] + identity)[:16]`.
 
+**LXMF WORKS — two-way, validated against Python LXMF 1.2.1 / RNS 1.5.7.**
+The watch has a mailbox and replies. Tested from this PC: send OPPORTUNISTIC →
+delivery proof in 0.5 s → reply received. The watch's `/rns.log` agrees
+(`LXMF RX from …`, `reply queued`, `sent`).
+
+```
+lxmf   e288b77755159bc177a21be2905f039c   <-- LXMF delivery address
+dest   f5ad29bc18c2b67f1d458b753cced53d   <-- bare destination
+ident  dbcc3ff0b8ba613a6183818b4dc4a58f   <-- key pair
+```
+
+**THREE ADDRESSES, ALL DIFFERENT, ALL OF THE SAME NODE.** An LXMF client
+addresses the `lxmf` one; `rnpath -t` should show both destinations.
+
+**Peer identities are kept from announces** (`s_peer_ids`, 32 entries). A reply
+is addressed with the peer's key and an announce is the only place one arrives —
+drop them and the node can hear a message and never answer.
+
+**REPLY IS OPPORTUNISTIC, NOT DIRECT.** A short line fits one encrypted packet
+and needs no link back to a sender that may have gone quiet.
+
+**A STALE SHARED INSTANCE WILL EAT A WHOLE CYCLE.** Reticulum defaults
+`share_instance = Yes`; a leftover daemon makes a new one attach to it instead of
+opening its config's UDP interface, and the symptom is "the watch never appears"
+while a PC client's own address does. Kill every `rnsd`, use a fresh config
+directory or `share_instance = No`. The daemon says so in a line that is easy to
+skim: *"started rnsd connected to another shared local instance"*.
+
 **START IT WITH `rns up`, NOT AT BOOT.** `rns.autostart` must stay off for now:
 `link_init()` runs before the shell task exists, Reticulum takes ~18 KB of
 internal RAM, and the shell's 20,480-byte contiguous stack then cannot be
