@@ -26,6 +26,8 @@ None.
 - Deployment: N/A
 - User Test: N/A
 
+---
+
 ## 2 COMMIT Unreleased 2026-12-05T12:08:02-07:00
 
 #### Coming From:
@@ -53,6 +55,8 @@ None in this repository; the fork carries the change at `b6b48e8`.
 - Build: PASS
 - Deployment: PASS
 - User Test: NOT RUN
+
+---
 
 ## 3 COMMIT Unreleased 2026-12-05T12:11:00-07:00
 
@@ -82,6 +86,8 @@ None.
 - Deployment: N/A
 - User Test: PASS
 
+---
+
 ## 4 COMMIT Unreleased 2026-12-05T12:18:44-07:00
 
 #### Coming From:
@@ -109,6 +115,8 @@ None in this repository; the fork carries the change at `d481d4a`.
 - Build: PASS
 - Deployment: PASS
 - User Test: NOT RUN
+
+---
 
 ## 5 COMMIT Unreleased 2026-12-05T12:30:58-07:00
 
@@ -138,6 +146,8 @@ None in this repository; the fork carries the change at `a3fd378`.
 - Deployment: PASS
 - User Test: NOT RUN
 
+---
+
 ## 6 COMMIT Unreleased 2026-12-05T12:34:43-07:00
 
 #### Coming From:
@@ -165,6 +175,8 @@ None.
 - Build: N/A
 - Deployment: N/A
 - User Test: PASS
+
+---
 
 ## 7 COMMIT Unreleased 2026-12-05T12:39:26-07:00
 
@@ -194,6 +206,8 @@ None in this repository; the fork carries the change at `29d4732`.
 - Deployment: PASS
 - User Test: NOT RUN
 
+---
+
 ## 8 COMMIT Unreleased 2026-12-05T12:47:01-07:00
 
 #### Coming From:
@@ -221,6 +235,8 @@ None in this repository; the fork carries the change at `dfc0413`.
 - Build: PASS
 - Deployment: PASS
 - User Test: NOT RUN
+
+---
 
 ## 9 COMMIT Unreleased 2026-12-05T16:01:17-07:00
 
@@ -250,6 +266,8 @@ None.
 - Deployment: N/A
 - User Test: PASS
 
+---
+
 ## 10 COMMIT Unreleased 2026-12-05T16:25:36-07:00
 
 #### Coming From:
@@ -278,6 +296,8 @@ None in this repository; the fork carries the change at `9985bd2`.
 - Deployment: PASS
 - User Test: NOT RUN
 
+---
+
 ## 11 COMMIT Unreleased 2026-12-05T16:58:16-07:00
 
 #### Coming From:
@@ -305,5 +325,35 @@ None.
 - Build: N/A
 - Deployment: PASS
 - User Test: NOT RUN
+
+---
+
+## 12 COMMIT Unreleased 2026-12-05T21:31:01-07:00
+
+#### Coming From:
+
+Unreleased 723fc14
+
+#### Purpose:
+
+Record the operator's result for the status strip's fixed repaint, which was built, flashed and confirmed on the hardware with the strip's own diagnostic.
+
+#### Outcome:
+
+THE STRIP UPDATES AND THE OPERATOR'S VERDICT IS *"looks good. pass"*, closing a fault whose cause was one constant sized exactly to the line it used to draw. `SB_MAX_W` WAS 224 AND `sb_paint()` REFUSES ANY RECTANGLE WIDER THAN IT: that 224 was precisely the old two-field line, date at scale 2 (five cells, 80 px) plus a gap plus the clock at scale 2 (eight cells, 128 px). Adding the battery made the worst case 232, so every push of real text returned false while the boot placeholders -- only 184 px -- painted once and stayed. THE OPERATOR'S OWN DESCRIPTION WAS THE DECISIVE EVIDENCE and it arrived before any code was read: the strip showed its defaults for about a minute after boot and then never updated, which said the minute-rollover path was working and being REJECTED rather than the clock being broken. That narrowed the search from the time source to the paint path immediately, and `statusbar`'s diagnostic then confirmed it in one command: the text was built correctly, the timezone and clock were both readable, and `pushes` stood at 1 with the placeholders still `shown`. AFTER THE FIX THE SAME DIAGNOSTIC READ `pushes=3`, `shown='05-12| 9:29 PM|100%'`, `painted x 92..323 (w=232)` and `bands lost=0` -- the width matching the hand computation exactly, which is the check that the understanding was right rather than the change being lucky. THE FAULT WAS INVISIBLE BECAUSE NOTHING COULD REPORT IT: `sb_paint()` increments `s_bands_lost` and the loop logs `ESP_LOGW("push refused")`, and firmware logs reach no port on this board at all (SOC-007, added to the reference in entry 81). A silent `return false` in a paint path, with no console to say so, leaves only the glass to show it -- which is what happened, three cycles after the field that caused it was added. TWO THINGS WERE PUT IN PLACE SO IT CANNOT RECUR SILENTLY. `SB_MAX_W` is now 240, eight pixels over the 232 the three fields need, costing 128 bytes of `.bss`; and the sizing is ENFORCED RATHER THAN REMEMBERED, by a `_Static_assert` over `SB_WORST_W` -- the widest the three fields can render (five cells at scale 1, eight at scale 2, four at scale 1, plus both gaps) -- which evaluates to 232. A fourth field added without resizing the buffer now fails the build instead of blanking the clock. IT IS A LOWER BOUND AND SAYS SO: a longer translated date would still exceed it. THE CAPTURE METHOD WAS ALSO SETTLED, and it had been wrong in a way that cost several of the operator's reboots. Input to the desktop needs `os.open(O_RDWR|O_NONBLOCK)` AND `tty.setraw(fd)`: without the second the tty applies input processing and control bytes are eaten, which is indistinguishable from a dead input path, and `pyserial` must not be used at all because its `open()` toggles RTS, which is the reset line on this chip. `scripts/watch-exec.py` had both the right call and the right syscall all along. The claim in entry 11's Next Steps that the input path was broken is retracted here: it works, and the tooling around it did not. THE HOST SUITE IS UNCHANGED at 51 of 52 with only the long-standing `board_keys` failure, `api_stable` passes without a re-record, both images built at `0x2b02f0` (2,818,800) and `0x301400` (3,150,848) -- unchanged sizes, because the constant moves a `.bss` buffer and the assertion emits no code -- and the module needed no relink, `check_addr_fresh.py` reporting it fresh. All four regions were written and read back with a matching digest for each. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules that forbid lists and code blocks in Outcome and Next Steps, the Status values, the numbering after entry 11 and the 100-entry limit, the log standing at 12.
+
+#### Next Steps:
+
+THE OPERATOR HAS ASKED FOR THE DATE AND THE `100%` TO DROP ONE ROW so they sit flush with the bottom of the clock, which is a vertical placement change in `sb_layout()` for the two scale-1 fields and nothing else. THE STRIP STILL CARRIES A STATIC `100%`: wiring it to `board_battery_read()` is the other half, is five register reads on a bus the port already owns, and the System Monitor already calls it twice a second so the cost is known. THE BATTERY TEST REMAINS UNDONE -- run to shutdown, charge to full, and see whether 100% and 0% land at the right voltages -- and is the only way to bound the gauge's absolute error. THE MIRROR'S CAPTURE METHOD SHOULD GO INTO `tools` AS A SCRIPT rather than staying a recipe in the handoff: `os.open(O_RDWR|O_NONBLOCK)` plus `tty.setraw`, never `pyserial`, and a mouse-move or arrow key to force a repaint because the mirror is diff-only. THAT IS NOW THE THIRD TIME THE INSTRUCTIONS FOR READING THIS BOARD HAVE BEEN REDISCOVERED, and a committed script ends it. SEEKING REMAINS THE NEXT BUILD CYCLE the operator named, with the estimated MP3 length to settle first. THREE REFERENCE ITEMS ARE QUEUED AND SMALL: a YAML validator for `core-reference.md` section 5, a record of the DTR/RTS trap, and a routing row for the bootloader-after-`no_reset` state that TOL-006 documents. THE EMULATOR'S FIVE-POSITION VOLUME IS STILL ITS OWN. THE EIGHT `zzogg_*` FILES ARE STILL OWED REMOVAL from `/sd/media/audio/`. A DECODE-MARGIN TIMER INSIDE THE MODULE REMAINS WANTED. TWO SMALLER DEFECTS REMAIN QUEUED: the zero-byte file that reports `finished` rather than an error, and `.m3u` playlists. THE REST OF THE ORDERED WORK IS UNCHANGED: Pokemon Mini and the Tamagotchi are admitted by the DAC's rate test and need only a decision; `s_apps[]` and `slotb_app_descs[]` are joined by position and only their length is checked; `TD_MAX_APPS` is 32 of 32; `TAMA_ACT_EXIT` is gated, named, handled and unreachable; the Tamagotchi still has one shared `tama.sav`; savestates give no feedback on the glass for Game Boy and Pokemon Mini; the picker repaints each left column label at full height on start-up and rescans the card on every launch; `/root/Apps/pm.py` is orphaned; the 0x1A000 stage trail and 0x1B000 launch record are owed removal; the unchecked `spi_device_acquire_bus()` return is the operator's decision; and `/etc/board.conf.bak` is still on the littlefs and can be deleted.
+
+#### Files Modified:
+
+None in this repository; the fork carries the change at `f017b82`.
+
+#### Status:
+
+- Build: PASS
+- Deployment: PASS
+- User Test: PASS
 
 ---
