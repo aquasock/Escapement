@@ -657,3 +657,33 @@ THE OPERATOR'S OPEN DECISION IS UNCHANGED AND IS THE FIRST THING THE NEXT AGENT 
 - User Test: NOT RUN
 
 ---
+
+## 23 COMMIT Unreleased 2026-12-06T10:24:00-07:00
+
+#### Coming From:
+
+Unreleased d303cdb
+
+#### Purpose:
+
+Read the board's own state back over telnet so the three settings the USB investigation changed are confirmed rather than inherited from a handoff, and record how the watch is actually reached now that its address and its password have both moved.
+
+#### Outcome:
+
+THE BOARD WAS REACHED AND READ, and every setting entry 22 left uncertain is now confirmed on the hardware: `board get usb.host` is 0, `board get ssh.autostart` is 0 and `board get usb.dac` is 0, each reported with the `(file)` suffix that says the value comes from `/etc/board.conf` rather than from a built-in. `ssh status` reports the SSH/SFTP server stopped on port 22 with 0 of 1 clients and the wolfSSL allocator not initialized, so the SFTP channel is off because `ssh.autostart` is 0 and not because anything is broken. `ota status` reports TinyDesk 0.4.0 built Dec 5 2026 23:41:46 on ESP-IDF v5.3.1, running `ota_0`, with `ota_1` holding 0.4.0 and a rollback, which corroborates that the watch runs entry 20's images and that nothing has been flashed since. Internal RAM free was 75,647 bytes, the cell sat at 4,177 to 4,178 mV, and PMU registers 0x00, 0x01 and 0x02 read 28, 14 and 00 in every sample that was observed -- thirteen of the forty lines `vbus` printed, spread from the first second of its 40-second run to the last, and the final twenty-two rows of `/sd/diag/vbus.log`. THE OPERATOR DECIDED `usb.host` STAYS 0, so no reboot is owed and the board was left exactly as found. THE WAY TO THE BOARD CHANGED AND THAT IS THE DURABLE PART. It answers at 10.10.0.18, not the 10.10.0.15 that `scripts/watch-telnet.py` defaults to, because .15 is now an EPSON printer answering `Server: EPSON HTTP Server` on port 80 and refusing 22 and 23; the watch was identified by its MAC 80:45:6b:46:df:54, which is the same serial the Espressif USB-JTAG device carries in `/dev/serial/by-id`. Root authenticates with 12345678, and the 17-byte `~/.config/escapement/watch-pass` is a stale Linux-era secret that the board rejects. A successful login does not give a shell: the port runs `TD_TELNET_ONLY`, so the session is the 40x26 desktop, and a command only reaches a prompt after F10, then Home, then Enter opens the Terminal window, which is TOL-007 confirmed on live hardware. Two operator-level facts about the transport are worth keeping: the board holds exactly one Telnet session, answering `tinydesk: the desktop is already in use over Telnet` to anyone else until the previous socket dies, and a background helper whose timeout expired while its socket lived blocked this session until it was killed. TWO SHELL DEFECTS WERE OBSERVED AND LEFT UNINVESTIGATED, both in tdsh rather than the port: `head -n 4` fed from a pipe prints nothing although `cat FILE` prints the same file fine, and `head -18` was taken as a filename, producing `tdsh: open '-18': No such file or directory`. TWO CORRECTIONS TO SETTLED HISTORY ARE RECORDED HERE RATHER THAN EDITED INTO IT. Entry 22's Next Steps say section 5 of `core-reference.md` does not parse and that the queued validator should begin with SOC-007; it parses cleanly, returning 171 records with unique ids and all ten required fields present, and git shows commit ac25e6b repaired the break before entry 22 was written, so the validator's first case is not SOC-007. The reference also carries three records -- EMU-002, EMU-005 and EMU-017 -- with `status: OPEN`, a value that neither section 1's status list nor the section 6 template defines. Nothing was built, nothing was flashed, and no source file changed; the only repository file touched is `.codewhale/handoff.md`, which now carries the address, the password state, the telnet-gives-desktop behaviour and the single-session trap. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules that forbid lists and code blocks in Outcome and Next Steps, the Status values, the numbering after entry 22 and the 100-entry limit, the active log standing at 23.
+
+#### Next Steps:
+
+`usb.host` STAYS 0 BY THE OPERATOR'S DECISION and the board needs no reboot; `board set usb.host 1` followed by a reboot is still how OTG comes back if a host-attached device is ever wanted. THE STALE ADDRESS IN THE SCRIPTS IS THE ONE PIECE OF ENGINEERING WORK THIS CYCLE EXPOSED and it was deliberately not done, because changing a committed default is a code change that wants its own cycle: `scripts/watch-telnet.py` and `scripts/watch-exec.py` should learn the watch's address from its MAC rather than from a constant, so a DHCP move costs nothing. THE TWO SHELL DEFECTS -- `head` printing nothing from a pipe, and a numeric argument after a pipe being read as a filename -- are observed and unowned, and both are cheap to reproduce from a Terminal window. THE QUEUED YAML VALIDATOR FOR SECTION 5 SHOULD BE BUILT WITH SOC-007 REMOVED FROM ITS FIRST CASE, since it already parses; the three `status: OPEN` records need either a section 1 and section 6 amendment or resolution to one of the defined values, and that choice belongs to the operator. SEEKING REMAINS THE NEXT BUILD CYCLE the operator named and is untouched by this entry, with the estimated MP3 length still to settle before a seek target is computed from it. THE STATUS STRIP'S FIGURE IS STILL A STATIC `100%` and wiring it to `board_battery_read()` is the small piece that remains, with `-1` needing a dash while the gauge settles; the battery capacity test is still owed although the cell now reads 4,177 mV, which is full and is its precondition. THE REST OF THE QUEUE IS UNCHANGED: the eight `zzogg_*` files are still to be removed from `/sd/media/audio/`, a decode-margin timer in the module is still wanted, the zero-byte file that reports `finished` and `.m3u` playlists are both still owed, the DTR/RTS trap and the bootloader-after-`no_reset` routing row remain to be recorded, Pokemon Mini and the Tamagotchi need only a decision, `TD_MAX_APPS` is 32 of 32, the Tamagotchi still has one shared `tama.sav`, savestates give no feedback for Game Boy and Pokemon Mini, and `/etc/board.conf.bak` is still on the littlefs.
+
+#### Files Modified:
+
+None.
+
+#### Status:
+
+- Build: N/A
+- Deployment: N/A
+- User Test: N/A
+
+---

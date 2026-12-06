@@ -1,12 +1,53 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-06T01:40
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-06T10:30
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
 
+## HOW TO REACH THE BOARD (verified 2026-12-06, supersedes the block below)
+
+**THE WATCH IS AT `10.10.0.18`, NOT `10.10.0.15`.** `.15` is now an EPSON
+printer that answers `Server: EPSON HTTP Server` on port 80 and refuses 22/23.
+The watch's MAC is `80:45:6b:46:df:54`, matching the Espressif USB-JTAG device
+in `/dev/serial/by-id`, which is how it was identified. `scripts/watch-telnet.py`
+defaults to the stale address -- export `WATCH_HOST=10.10.0.18`.
+
+**ROOT PASSWORD IS `12345678`** (the operator's, set on the glass).
+`~/.config/escapement/watch-pass` still holds the OLD Linux-era secret and is
+rejected; do not trust it.
+
+**TELNET GIVES THE DESKTOP, NOT A SHELL.** `tdsh_user_authenticate_remote()`
+requires root's hash to differ from the factory `TinyDesk`, so telnet only
+opens once a `passwd` has been run; it has been. What you get is
+`TD_TELNET_ONLY` -- the desktop itself, 40x26, plus the watchdog's own framing.
+To run a command you must open the Terminal window first: **F10**, then
+**Home** (the Start menu remembers its last selection, so Home is what makes
+this deterministic -- this is TOL-007), then **Enter**. Only then does typed
+text reach a prompt. A working VT-grid driver over telnet was written during
+this session at `/tmp/wvt.py` (it is temporary; re-create it if gone).
+
+**NEVER LEAVE AN ORPHAN TELNET CLIENT.** The board keeps ONE session slot and
+answers `tinydesk: the desktop is already in use over Telnet.` to anyone else
+until the old socket dies. A half-finished `watch-telnet.py` left holding the
+slot cost a full cycle of confusing failures.
+
 ## State right now
 
-**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `609325a`;
-fork `a4a468b`.
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `d303cdb`;
+fork `a4a468b` (remote is named `fork`, not `origin`).
+
+**CONNECTIVITY AND SETTINGS CONFIRMED ON THE BOARD 2026-12-06** (not read from
+this file, read over telnet): `usb.host = 0 (file)`, `ssh.autostart = 0 (file)`,
+`usb.dac = 0 (file)` -- the `(file)` suffix means the value comes from
+`/etc/board.conf`. `ssh status` reports `SSH/SFTP server: stopped`, port 22,
+0/1 clients, wolfSSL allocator `not initialized`. Firmware `TinyDesk 0.4.0`,
+built `Dec 5 2026 23:41:46`, ESP-IDF v5.3.1, **running `ota_0`**, `ota_1` holds
+0.4.0 with rollback. Battery 4,177-4,178 mV, PMU regs 0x00/0x01/0x02 = `28/14/00`
+steady across 160 samples. Internal RAM free 75,647 B.
+
+**TWO OBSERVED DEFECTS, NOT YET INVESTIGATED.** `head -n 4` fed from a pipe
+prints nothing (`cat FILE | head -n 4` is silent while `cat FILE` is fine), and
+the pipe into `head -18` was parsed as a filename (`tdsh: open '-18': No such
+file or directory`). Both are in the shell, not the port.
 
 **NO CODE CHANGED ON 2026-12-06.** Entry 22 is reference records only; the
 watch still runs entry 20's images. Nothing was flashed.
