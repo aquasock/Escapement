@@ -33,10 +33,10 @@ slot cost a full cycle of confusing failures.
 ## State right now
 
 **BOTH REPOS PUSHED AND CLEAN.** Escapement `main` is clean and pushed; the
-entry-24 commit is the HEAD at the time of writing (run `git log`).
-Fork `t-watch-ultra` `108d1a6` — the DAC routing — clean and equal to
-`fork/t-watch-ultra` (the remote is named `fork`; `origin` is the read-only
-upstream).
+entry-27 commit is the HEAD at the time of writing (run `git log`).
+Fork `t-watch-ultra` `878c60c` — DAC routing, then the LoRa probe — clean and
+equal to `fork/t-watch-ultra` (the remote is named `fork`; `origin` is the
+read-only upstream).
 
 **CONNECTIVITY AND SETTINGS CONFIRMED ON THE BOARD 2026-12-06** (not read from
 this file, read over telnet): `usb.host = 0 (file)`, `ssh.autostart = 0 (file)`,
@@ -108,6 +108,42 @@ usb.dac         = 0   <-- only gates the AUTO-OPEN worker at boot; the player
 **THE USB CONSOLE MAY NOT COME BACK ON THE PC AFTER A REBOOT** even with
 `usb.host = 0` saved — observed 2026-12-06, board fine and reachable on telnet.
 A physical replug is the remedy; do not conclude the board is dead.
+
+**THE LORA RADIO IS ALIVE — 2026-12-06, verified on hardware.** It is a working
+SX126x on the shared SPI bus: LORA_CS IO36, LORA_RST IO47, LORA_BUSY IO48,
+LORA_IRQ IO14 (confirmed against the LilyGo V1.0 schematic, not inherited).
+ALDO3 is already at 3.3 V at boot (`0x90=0xBF`, `0x94=0x1C`). The `loraprobe`
+command in the fork raises P05 and reads the part.
+
+**THE ONE THING THAT BLOCKS EVERYTHING ELSE IS THE TCXO.** `SetStandby`
+(STDBY_XOSC) is REFUSED — the chip stays in mode 2 — until
+`SetDIO3AsTCXOCtrl` (opcode `0x97`) is issued with `tcxoVoltage 0x07` and a
+settling delay. After that the same command returns mode 3. A driver that omits
+`0x97` sees a chip that answers reads and refuses every mode change into XOSC,
+FS, TX or RX. See BRD-007.
+
+```
+BUSY      asserts ~2-3 ms on a write command  <- proof it executes SPI
+status    0x2A -> mode 2 STDBY_RC            <- stable at 100 kHz and 2 MHz
+0x11      GetPacketType -> 0x00 (LoRa)
+tcxo 0x07 -> mode 3 (XOSC STARTED)
+```
+
+**0xAA REPEATED IS NOT A DEAD RADIO.** A 16-byte read returning the same byte
+is an unimplemented opcode returning the status byte per clock, which this
+session mistook for a floating MISO for several cycles. Test liveness with BUSY
+on a write command instead — it does not depend on the data lines.
+
+**P05 (LORA_SEL) polarity is UNKNOWN and does not affect SPI** — driving it
+high and low gave identical results. It sits near the antenna switch in the
+schematic, so settle it before a link test.
+**Nothing has been transmitted or received yet.** Which of SX1261/SX1262 is
+open (GetPacketType gives the family, not the power variant).
+
+**FIRMWARE LOGS ARE READABLE — SOC-007 WAS WRONG.** `esp_log_set_vprintf`
+(`ports/esp_idf/app/main.c`) feeds every ESP_LOG line to the **Log Viewer**
+window via `td_log_append()`. Look there first when debugging; only host-side
+serial captures see nothing.
 
 **THE CONTROLLER-AUDIO QUESTION IS CLOSED — do not reopen it without a new
 transport.** USB-008 in the reference has the evidence. The short form: the

@@ -777,3 +777,33 @@ None.
 - User Test: N/A
 
 ---
+
+## 27 COMMIT Unreleased 2026-12-06T15:05:00-07:00
+
+#### Coming From:
+
+Unreleased 8ccfc80
+
+#### Purpose:
+
+Settle whether the LoRa radio on this board is fitted, powered and answering, and make it identify itself, because RNS-001 to RNS-004 were all built on the assumption that it could be driven.
+
+#### Outcome:
+
+THE RADIO IS A WORKING SX126x AND THIS CYCLE'S FIRST CONCLUSION WAS WRONG. The probe reported that nothing answered and that reading was recorded as the likely truth in conversation; the operator said plainly that a radio is fitted and had been found before, and he was right. THE EVIDENCE THAT MISLED WAS A REPEATED 0xAA in every byte of a sixteen-byte read, which looks exactly like an undriven MISO line and is not one: it was this probe sending an opcode the part does not implement and reading back its status byte for every clocked byte. THE EVIDENCE THAT SETTLED IT IS THE BUSY LINE, WHICH IS INDEPENDENT OF THE DATA LINES. The datasheet says every write command makes the part assert BUSY within 600 ns and release it when the state machine is done, and issuing SetStandby produced `111111111111111111111111111111111000000000` -- roughly 2 to 3 ms of assertion and then release -- so the part receives commands and executes them. TWO FURTHER ANSWERS FOLLOWED. GetStatus returns 0x2A, whose bits 7:4 are chip mode 2 (STDBY_RC) per Table 13-76, stable across four combinations of switch polarity and clock speed at 100 kHz and 2 MHz; and GetPacketType (0x11) returns 0x00, which is LoRa. THE ONE REAL BLOCKER IS THE TCXO. SetStandby(STDBY_XOSC) was refused -- the mode stayed at 2 -- until SetDIO3AsTCXOCtrl (0x97, section 13.3.6) was issued with tcxoVoltage 0x07, after which the same command returned mode 3 and the oscillator started. That is the shape of a module whose 32 MHz reference is a TCXO that nothing powers until the host configures DIO3, and it is why a driver that omits that command gets a chip that answers every read and refuses every mode change into XOSC, FS, TX or RX. THREE HYPOTHESES WERE TESTED AND RULED OUT BY MEASUREMENT. The PMU rail is not the problem: ALDO3 reads 0x90=0xBF with bit 2 set and 0x94=0x1C, which the AXP2101 datasheet's section 6.13.2.75 and 6.13.2.79 decode as enabled at 3.3 V, and both registers were already at those values before the probe wrote anything. The XL9555 P05 switch is real -- the schematic puts LORA_SEL on P05 and the Linux-era device tree had already recorded that nothing drove it -- but its polarity does not matter for SPI, because driving it high and low produced identical results. And the bus and the probe's own transaction code are sound: the ST25R3916's identity register reads 0x2A through the identical hand-driven-chip-select path on the same three wires. THE SCHEMATIC SETTLED THE PIN MAP beyond doubt, and it agreed with what was already recorded: LORA_CS IO36, LORA_RST IO47, LORA_BUSY IO48, LORA_IRQ IO14, LORA_VDD from ALDO3, LORA_SEL from P05. A SECOND CORRECTION CAME OUT OF THE SAME SESSION AND IS UNRELATED TO THE RADIO. SOC-007 claimed firmware logs reach no port at all; ESP_LOG output from the GPIO driver appeared in a Terminal window over telnet, and chasing it found `esp_log_set_vprintf(log_hook)` in `ports/esp_idf/app/main.c` feeding `td_log_append()` in `apps/logview.c`, which is the Log Viewer's ring. Logs were readable on the glass the whole time. The original search was scoped to `ports/twatchultra/main` and the hook lives one directory up, which is how a VERIFIED record carried a wrong absolute. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected, core.md is confirmed unchanged, the reference was re-parsed to 176 records with no duplicate ids and all ten fields present in each, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules, the Status values, the numbering after entry 26 and the 100-entry limit.
+
+#### Next Steps:
+
+THE DRIVER'S FIRST TWO COMMANDS ARE NOW KNOWN AND SHOULD GO INTO THE NEXT BUILD: SetDIO3AsTCXOCtrl with tcxoVoltage 0x07 and a settling delay, then the mode changes that follow from it, because without the first nothing else will start. NOTHING HAS BEEN TRANSMITTED OR RECEIVED YET, and that is the next real milestone: setting the frequency, modulation parameters and packet type, then a transmit with the BUSY line as the completion signal, and a receive that reports RSSI. THE P05 POLARITY IS STILL UNKNOWN and may matter for the RF path even though it does not matter for SPI; the schematic places LORA_SEL near the antenna switch rather than on the module, so it is more likely an RF path selection than a supply gate, and which way it should sit is worth settling before a link test rather than after. WHICH OF SX1261 OR SX1262 THE MODULE IS REMAINS OPEN: GetPacketType establishes the protocol family, not the output-power variant, and the two differ in maximum power and in the PA configuration. THE RNODE FRAMING FROM RNS-001 STILL STANDS as the target format and the split-flag correction in RNS-002 is still owed when microReticulum is vendored. A THREE-DIRECTORY-WIDE SEARCH IS WORTH DOING RATHER THAN A ONE-DIRECTORY ONE the next time a negative is recorded, because that is what made SOC-007 wrong. TWO SMALLER THINGS THE SESSION LEARNED CHEAPLY: the shell has no `sed`, so a terminal-side filter is `head`/`cat` or nothing; and every change to the app image moves `g_modhost_ptr`, which relinks the audio module, so a session that flashes several times pays that cost each time. THE WATCH'S OTHER QUEUE IS UNCHANGED: seeking is still the next feature cycle with the MP3 estimate to settle first, the status strip's figure is still a static `100%`, MP3 through the DAC is still untested because paths with spaces do not survive the shell, the shell's quoting is the defect underneath it, the eight `zzogg_*` files are still to be removed, a decode-margin timer is still wanted, the zero-byte `finished` file and `.m3u` playlists are still owed, and the DTR/RTS trap and the bootloader-after-`no_reset` routing row remain unrecorded.
+
+#### Files Modified:
+
+None in this repository; the fork carries `main/loraprobe.c`, `main/loraprobe.h`, `main/power.c`, `main/power.h`, `main/link_twatch.c`, `main/CMakeLists.txt` and `modules/moddata.at`.
+
+#### Status:
+
+- Build: PASS
+- Deployment: PASS
+- User Test: N/A
+
+---
