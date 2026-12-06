@@ -447,3 +447,33 @@ None in this repository; the fork carries the change at `70b1ed6`.
 - User Test: NOT RUN
 
 ---
+
+## 16 COMMIT Unreleased 2026-12-05T22:37:04-07:00
+
+#### Coming From:
+
+Unreleased 4c67909
+
+#### Purpose:
+
+Make the status strip's battery label green while the cell is charging and white otherwise, leaving its text static.
+
+#### Outcome:
+
+THE BATTERY FIELD IS GREEN WHILE CHARGE IS GOING IN AND WHITE AT EVERY OTHER TIME, and the text is still the static `100%` the operator asked to keep until the gauge has been through a full charge cycle. `sb_field_t` GAINED AN INK COLOUR, the pixel loop now takes the colour of the FIRST field that inks a pixel rather than assuming white, and `sb_build()` sets that field from `board_battery_read()`: `TD_BATT_CHARGING` gives `SB_FG_CHARGING` (`0x0700`, #00E000) and everything else gives white. `TD_BATT_FULL` IS DELIBERATELY NOT GREEN, and that is the one judgement in this cycle worth keeping: a cell held at 100 percent on a cable is finished, not charging, and colouring it green for as long as it stays plugged in would make the colour mean "a cable is attached" rather than "charge is going in" -- which is a status light that lies about the thing it was added to report. A FAILED READ IS WHITE for the same reason in the other direction: `board_battery_read()` returns 0 when the PMU does not answer or no cell is detected, `state` is then 0, and 0 is not CHARGING, so an unreadable gauge falls back to the neutral colour rather than claiming a charge that may not be happening. THE COLOUR HAD TO GO INTO THE REPAINT KEY, and this is the detail that would have made the feature look broken: the loop repaints when the minute index changes OR when the key differs, and plugging a cable in changes nothing else about the line. Without a colour element in the key the green would not have appeared until the next minute boundary, which reads as a lag rather than as a fault -- the key now carries a `g` or `w` per field, so the transition is immediate. ONE LATENT FAULT WAS CLOSED WHILE ADDING THE FIELD: the array is a stack local and is NOT memset, and an app's claim returns through the early path with only `f[0]` filled in, so any field whose colour was never assigned would have carried whatever was on the stack. Every field's `fg` is now assigned explicitly at the top of `sb_build()` rather than left to a zeroed struct, which is the version that cannot rot. THE GREEN WAS CHOSEN RATHER THAN PICKED: #00E000 instead of the panel's full #00FF00, because on a strip whose other two fields are pure white a maximum-saturation green shouts rather than informs. VERIFIED ON THE HARDWARE THROUGH THE STRIP'S OWN DIAGNOSTIC, not inferred: `statusbar` prints `shown='05-12w|10:36 PMw|100%g'`, so the two text fields are white, the battery is green, and the key proves the colour is part of what decides a repaint. THE HOST SUITE IS UNCHANGED at 51 of 52 with only the long-standing `board_keys` failure and `api_stable` passes without a re-record, both images built with only pre-existing warnings -- desktop `0x2b03c0` (2,819,008) and slot B `0x3014c0` (3,151,040) -- and the module was re-read and relinked because the image grew 160 bytes, with `host` holding at `0x3c24d7d8`. All four regions were written and read back with `verify_flash` reporting a matching digest for each. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the terminator rule, the prose rules that forbid lists and code blocks in Outcome and Next Steps, the Status values, the numbering after entry 15 and the 100-entry limit, the log standing at 16.
+
+#### Next Steps:
+
+THE OPERATOR PULLS THE CABLE AND CHECKS BOTH STATES -- green while charging, white once it is out -- which is the one thing the diagnostic cannot confirm, since it reports the key rather than what the panel renders. THE FIGURE IS STILL STATIC AND WIRING IT IS THE REMAINING HALF: `percent` from `board_battery_read()` is already in hand at the point the colour is decided, so the change is `snprintf` of that number instead of the literal, with `-1` needing a "--%" or a hidden field because the gauge reports -1 rather than a wrong number while it settles. THE BATTERY TEST REMAINS UNDONE -- run to shutdown, charge to full, and see whether 100% and 0% land at the right voltages -- and the operator has now confirmed the watch reaches full charge, which is the precondition that test needs. THE STRIP HAS SIX SETTLED CYCLES BEHIND IT (10, 12, 13, 14, 15, 16) and its remaining work is small and enumerated. SEEKING REMAINS THE NEXT BUILD CYCLE the operator named, with the estimated MP3 length to settle before a seek target is computed from it. THREE REFERENCE ITEMS ARE QUEUED AND SMALL: a YAML validator for `core-reference.md` section 5, a record of the DTR/RTS trap, and a routing row for the bootloader-after-`no_reset` state that TOL-006 documents. THE EMULATOR'S FIVE-POSITION VOLUME IS STILL ITS OWN. THE EIGHT `zzogg_*` FILES ARE STILL OWED REMOVAL from `/sd/media/audio/`. A DECODE-MARGIN TIMER INSIDE THE MODULE REMAINS WANTED. TWO SMALLER DEFECTS REMAIN QUEUED: the zero-byte file that reports `finished` rather than an error, and `.m3u` playlists. THE REST OF THE ORDERED WORK IS UNCHANGED: Pokemon Mini and the Tamagotchi are admitted by the DAC's rate test and need only a decision; `s_apps[]` and `slotb_app_descs[]` are joined by position and only their length is checked; `TD_MAX_APPS` is 32 of 32; `TAMA_ACT_EXIT` is gated, named, handled and unreachable; the Tamagotchi still has one shared `tama.sav`; savestates give no feedback on the glass for Game Boy and Pokemon Mini; the picker repaints each left column label at full height on start-up and rescans the card on every launch; `/root/Apps/pm.py` is orphaned; the 0x1A000 stage trail and 0x1B000 launch record are owed removal; the unchecked `spi_device_acquire_bus()` return is the operator's decision; and `/etc/board.conf.bak` is still on the littlefs and can be deleted.
+
+#### Files Modified:
+
+None in this repository; the fork carries the change at `209085a`.
+
+#### Status:
+
+- Build: PASS
+- Deployment: PASS
+- User Test: NOT RUN
+
+---
