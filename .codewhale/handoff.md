@@ -1,11 +1,11 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T22:50
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T23:00
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
 
 ## State right now
 
-**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `72f4717`;
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `c380aa2`;
 fork `1798f4b`.
 
 **THE ACTIVE LOG WAS ROLLED OVER.** `.ai/core-log.md` restarted at entry 1; the
@@ -15,7 +15,7 @@ forbids consulting an archive without the operator's approval — **ask before
 reading it.** Everything needed to resume is restated in entry 1 and in this file.
 
 > **EVERY `entry NN` REFERENCE BELOW IS TO THE ARCHIVED LOG** (entries 1–94),
-> not to the new one. The new log has entries 1–17 so far.
+> not to the new one. The new log has entries 1–18 so far.
 
 ```
 desktop   2,818,992 B (0x2b03b0) in ota_0   slot B  3,151,040 B (0x3014c0) in ota_1
@@ -24,11 +24,14 @@ bootloader  THE BACKUP'S, not today's rebuild -- a verify against
 module    52,501 B text + 11,270 B constants, at 0xC00000 / 0xE00000
           linked for inst=0x42aa0000 data=0x3cca0000 host=0x3c24d7d8
           (all four regions read back and digest-verified)
-restore   ~/twatch-backup/working-2026-12-05-restored.bin   <-- NEWEST KNOWN GOOD
-          sha256 5faf7612dde93034ade5d69252716c387c587be895e457eb25a762a118bcfe61
-          (the restored machine, entry 11; verified against the chip)
-          the 2026-12-04-transport.bin backup still exists and is what the
-          module addresses were measured against -- keep both
+restore   ~/twatch-backup/working-2026-12-05-statusbar.bin   <-- NEWEST KNOWN GOOD
+          sha256 0dcbb0c02977a8b8a49809088adaf8215c366fd6026815625db395f3a48fa867
+          (entries 17-18: the whole status strip, verified against the chip
+          before the board was allowed to boot)
+          older, keep both:
+            working-2026-12-05-restored.bin     (entry 11)
+            working-2026-12-04-transport.bin    (what the module addrs were
+                                                 measured against)
 formats   FLAC, MP3, WAV, Ogg Vorbis — all four confirmed by ear
 version   TD_VERSION 0.9.0 (exact theme colour slot)
 ```
