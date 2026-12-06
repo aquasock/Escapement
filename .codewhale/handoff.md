@@ -1,12 +1,12 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T17:05
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-05T21:40
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
 
 ## State right now
 
-**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `6e9ad6f`;
-fork `9985bd2`.
+**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` `032c80c`;
+fork `cc1eaa6`.
 
 **THE ACTIVE LOG WAS ROLLED OVER.** `.ai/core-log.md` restarted at entry 1; the
 previous 94 entries are `archived_logs/core-log-2026-12-05-1157.tar.gz`
@@ -15,10 +15,10 @@ forbids consulting an archive without the operator's approval — **ask before
 reading it.** Everything needed to resume is restated in entry 1 and in this file.
 
 > **EVERY `entry NN` REFERENCE BELOW IS TO THE ARCHIVED LOG** (entries 1–94),
-> not to the new one. The new log has entries 1–11 so far.
+> not to the new one. The new log has entries 1–13 so far.
 
 ```
-desktop   2,818,800 B (0x2b02f0) in ota_0   slot B  3,150,848 B (0x301400) in ota_1
+desktop   2,818,848 B (0x2b0320) in ota_0   slot B  3,150,896 B (0x301430) in ota_1
 bootloader  THE BACKUP'S, not today's rebuild -- a verify against
           build-desktop/bootloader/bootloader.bin will FAIL and that is correct
 module    52,501 B text + 11,270 B constants, at 0xC00000 / 0xE00000
@@ -184,24 +184,43 @@ Changing the face also moves the window body, which follows it automatically.
 
 ## Reading the watch's screen (the capture method)
 
-**Use `os.open(O_RDWR|O_NONBLOCK)` — never `pyserial`.** `serial.Serial(...)`
-applies DTR/RTS at open and the sequence toggles **RTS, which is the reset line on
-this chip**; every pyserial read in a session rebooted the operator's watch.
-`scripts/watch-exec.py` already uses the right call.
-
-**The mirror is diff-only.** It sends only changed cells, so a static screen
-transmits sync markers and nothing else — an empty capture means *nothing
-changed*, not *broken*. Force a repaint with a **mouse move**, then read:
+**Copy `scripts/watch-exec.py`; do not improvise.** It has all three pieces right:
 
 ```python
-os.write(fd, b'\x1b[<35;20;12M')   # hover, no button
+fd = os.open(PORT, os.O_RDWR | os.O_NONBLOCK)
+tty.setraw(fd)                      # <-- without this NOTHING works
 ```
 
-Then parse `ESC[r;cH` absolute placements into a 40x26 grid.
+- **Never `pyserial`.** `serial.Serial(...)` applies DTR/RTS at open and the
+  sequence toggles **RTS, which is the reset line on this chip**. Every pyserial
+  read in one session rebooted the operator's watch.
+- **`tty.setraw` is not optional.** Without it the tty does input processing and
+  eats control bytes, so sent commands vanish. That looks exactly like a dead
+  input path — it was misdiagnosed as one, and the wrong conclusion cost time.
+- **The mirror is diff-only.** It sends only changed cells, so a static screen
+  transmits sync markers and nothing else: an empty capture means *nothing
+  changed*, not *broken*. Force a repaint with a mouse move or an arrow key.
+  ```python
+  os.write(fd, b'\x1b[<35;20;12M')   # hover, no button
+  ```
+  Then parse `ESC[r;cH` absolute placements into a 40x26 grid.
+- **The Terminal window must be open and focused** to type commands. If the Start
+  menu is open, keys go to the menu.
 
-**The on-glass strip is NOT in the mirror.** `statusbar.c` paints the date/clock
+**The on-glass strip is NOT in the mirror.** `statusbar.c` paints the date/clock/
 battery strip straight to the panel, outside the 40x26 framebuffer, so no capture
-can show it — only the operator can judge it. Same for the margin columns.
+can show it — only the operator can judge it. Same for the margin columns. Use
+`statusbar` in the Terminal for its numbers instead.
+
+## Appending to core-log.md
+
+**Each entry ends with `---` on its own line.** Append by adding a NEW entry and
+its terminator; do **not** implement append as "replace the final `---`", which
+silently consumes the previous entry's terminator. Entries 2–11 of the current log
+were damaged exactly that way and had to be repaired in entry 13.
+
+Verify by parsing the file into records and testing each tail, not by counting
+`---` lines.
 
 ## What is next, in order
 
