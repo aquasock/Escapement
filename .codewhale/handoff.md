@@ -145,6 +145,31 @@ open (GetPacketType gives the family, not the power variant).
 window via `td_log_append()`. Look there first when debugging; only host-side
 serial captures see nothing.
 
+**RETICULUM OVER WIFI: HALF-WORKING, AND OFF BY DEFAULT — 2026-12-06.** The
+stack builds and runs on the board and the node comes up (`state online`,
+identity at `/fs/identity`, dest `dbcc3ff0b8ba613a6183818b4dc4a58f`, stack
+3,408 of 24,576 used). It transmits: a UDP listener sees proper Reticulum
+packets from `10.10.0.18`, and it forwards a peer's announce and issues path
+requests.
+
+**TWO OPEN DEFECTS, IN THIS ORDER.**
+1. **The node's own announce never reaches the wire**, so `rnsd` never learns
+   the watch's hash. `Transport::register_destination()` was added and is
+   UNTESTED — that is the next thing to check.
+2. **Starting it at boot destabilised the watch** — telnet intermittent, no
+   shell. Now gated on board key `rns.autostart`, **default off**; `link_init`
+   only starts it when that key is set. Cause NOT established (panic vs
+   starvation); read the coredump partition, not the console (SOC-007).
+
+**Test mechanics that wasted time and work:**
+- **Put a leading space before the first command** typed after the Terminal
+  opens — the first character is eaten.
+- **Start the UDP listener BEFORE announcing**, not after.
+- A `rnsd` UDP interface **must** have `forward_ip` and `forward_port`, or
+  Reticulum 1.5.7 raises and transmits nothing.
+- Every app-size change moves the module's `inst`/`data` MMU bases too
+  (`0x42aa0000`→`0x42b30000` this cycle) — always re-run `read_modaddr.py`.
+
 **THE CONTROLLER-AUDIO QUESTION IS CLOSED — do not reopen it without a new
 transport.** USB-008 in the reference has the evidence. The short form: the
 jack is fed by Xbox Wireless (a Wi-Fi Direct variant), never by Bluetooth, so
