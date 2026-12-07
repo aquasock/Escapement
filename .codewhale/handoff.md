@@ -186,6 +186,26 @@ while a PC client's own address does. Kill every `rnsd`, use a fresh config
 directory or `share_instance = No`. The daemon says so in a line that is easy to
 skim: *"started rnsd connected to another shared local instance"*.
 
+**RETICULUM'S HEAP LIVES IN PSRAM — 12.5 KB of internal RAM given back.**
+`RNS_DEFAULT_ALLOCATOR` and `RNS_CONTAINER_ALLOCATOR` are both
+`RNS_PSRAM_ALLOCATOR` (2) with `BOARD_HAS_PSRAM=1`, set PUBLIC in
+`components/rns/CMakeLists.txt`. Node stack is 8,192 (peak measured 3,748).
+
+```
+node OFF   internal free 32,459
+node ON    internal free 31,411   <- was 18,923
+```
+
+**THE STACK CANNOT MOVE TO PSRAM.** `Reticulum::jobs()` writes the path table
+every `PERSIST_INTERVAL` (3,600 s), and a flash write disables the cache PSRAM is
+reached through. `rns persist` forces that write on demand — it passes.
+
+**THE SHIM IS NOT PER-COMPONENT.** `ps_malloc`/`ps_calloc`/`ps_realloc` live in
+`components/rns/shim/arduino_shim.h` (Arduino-core functions bare ESP-IDF lacks).
+**Every TU that includes Reticulum's headers needs the force-include** once a
+non-default allocator is selected: that is `rns`, `lxm`, and `main/reti.cpp`.
+Miss one and the build stops at *"no arguments to 'ps_malloc'"*.
+
 **IT NOW STARTS AT BOOT AND THE DESKTOP IS FINE — verified across a real
 reboot.** The start moved to `board_shell_task_ready()`, which fires after the
 shell's own stack exists. `link_twatch.c` owns that hook and dispatches to

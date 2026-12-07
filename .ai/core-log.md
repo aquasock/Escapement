@@ -927,3 +927,33 @@ None in this repository; the fork carries `main/link_twatch.c`, `main/usbhost.c`
 - User Test: NOT RUN
 
 ---
+
+## 32 COMMIT Unreleased 2026-12-06T17:40:00-07:00
+
+#### Coming From:
+
+Unreleased 33b691b
+
+#### Purpose:
+
+Give back the internal RAM the Reticulum node had taken, after the operator noticed the watch sitting at about 19 KB free and asked whether the stack could move to PSRAM.
+
+#### Outcome:
+
+THE NODE'S INTERNAL COST IS DOWN FROM 13,536 BYTES TO ABOUT 1 KB. The cost was measured before anything moved, by reading the heap with the node stopped and again with it running: 32,459 bytes free against 18,923, a difference of 13,536, of which 12,288 was the node task's own stack. Two changes recovered it. The task stack came down from 12,288 to 8,192 on a measured peak of 3,748 bytes across announces and a full LXMF exchange, and microReticulum's allocator moved to PSRAM with `RNS_DEFAULT_ALLOCATOR` and `RNS_CONTAINER_ALLOCATOR` both set to `RNS_PSRAM_ALLOCATOR` and `BOARD_HAS_PSRAM=1`, which puts the path table, the destination table and the rest of its long-lived containers in the 7.7 MB of otherwise idle PSRAM instead of the kilobytes that matter. INTERNAL FREE WITH THE NODE RUNNING IS NOW 31,411, which is within 1 KB of the 32,459 it was with the node off -- so what the node costs internally is essentially just its stack. THE STACK ITSELF CANNOT MOVE TO PSRAM AND THAT IS NOT A DESIGN CHOICE. `Reticulum::jobs()` calls `Transport::persist_data()` every `PERSIST_INTERVAL`, which is 3,600 seconds, to write the path table to littlefs, and every flash write disables the cache that PSRAM is reached through -- so a task running from a PSRAM stack cannot be executing when that happens. That is the same rule USB-005 records for the USB tasks, arrived at from the opposite direction: there the answer was to move stacks OUT, and here the answer is that this one has to stay. A `rns persist` command was added so that write can be forced on demand rather than waited on for an hour, and it passes with the heap in PSRAM. THREE BUILD MISTAKES WERE MADE AND ALL THREE WERE THE SAME ONE. `ps_malloc` and its siblings are Arduino-core functions that bare ESP-IDF does not have, so they were added to the component's `arduino_shim.h` as `static inline` wrappers over `heap_caps_malloc(MALLOC_CAP_SPIRAM)`. That alone was not enough, twice: Reticulum's headers reach `Utilities/Memory.h`, whose allocator templates call `ps_malloc`, and any translation unit compiled without the shim stops there -- so the `lxm` component and then `reti.cpp` itself each needed the same force-include the `rns` component already had. The lesson is worth keeping: the shim is not a property of one component, it is a property of anything that includes Reticulum's headers once a non-default allocator is selected. TWO-WAY LXMF WAS RE-TESTED AFTER THE CHANGE and still passes, with a delivery proof in 0.5 seconds and the reply received, so moving the heap did not disturb delivery, encryption or the reply path. THE STALE-DAEMON TRAP FROM ENTRY 31 FIRED AGAIN and was cleared the same way: `ss -xlp | grep rns` named a `python3.12` holding `@rns/default`, `pkill` by binary name had missed it, and the first test run failed with the daemon quietly attached to that instance rather than to its own config. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules, the Status values, the numbering after entry 31 and the 100-entry limit.
+
+#### Next Steps:
+
+THE HEADROOM THIS BUYS IS THE POINT, not the number: SSH needs a 65,536-byte internal floor to start a session, and the watch now has 31,411 free with the node up rather than 18,923 -- still short of that floor, so `ssh start` after the node is very likely still to be refused, and that should be measured rather than assumed. COMMAND DISPATCH REMAINS THE NEXT USEFUL STEP: the message body is already in hand in the delivery callback, so `ping`, `status` and `music` routed through the shell's command table would make the watch answer rather than echo. THE NODE STILL DOES NOT START ON A BOARD WITH NO NETWORK AT BOOT, waiting ten minutes and then reporting `no network`; a watch booted away from an access point needs a restart once in range. THE RADIO IS UNCHANGED: BRD-007 has the part alive with its TCXO requirement measured and RNS-002 has the split-flag correction for RNode compatibility. THE WATCH WAS LEFT IN ITS DAILY STATE with the node ON at boot, `audio.out = speaker`, `usb.host = 0`, `usb.dac = 0`, and `music` verified. THE REST OF THE QUEUE IS UNCHANGED: seeking remains the next named feature cycle with the MP3 estimate to settle first, the status strip's figure is still a static `100%`, MP3 through the DAC is still untested because paths with spaces do not survive the shell, the shell's quoting is the defect underneath, the eight `zzogg_*` files are still to be removed, a decode-margin timer is wanted, the zero-byte `finished` file and `.m3u` playlists are owed, and the DTR/RTS trap and the bootloader-after-`no_reset` routing row remain unrecorded.
+
+#### Files Modified:
+
+None in this repository; the fork carries `main/reti.cpp`, `main/CMakeLists.txt`, `components/rns/CMakeLists.txt`, `components/rns/shim/arduino_shim.h` and `components/lxm/CMakeLists.txt` at `acc23f3`.
+
+#### Status:
+
+- Build: PASS
+- Deployment: PASS
+- User Test: NOT RUN
+
+---
