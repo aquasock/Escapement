@@ -1272,3 +1272,32 @@ None.
 - User Test: N/A
 
 ---
+## 43 COMMIT Unreleased 2026-12-07T11:27:36-07:00
+
+#### Coming From:
+
+Unreleased 4e068f6
+
+#### Purpose:
+
+Make an LXMF message run a shell command on the watch and return its output, so a chat client is a remote console without a plugin or a client change.
+
+#### Outcome:
+
+A MESSAGE TO THE WATCH IS NOW A COMMAND, AND IT WAS VERIFIED FROM A CHAT CLIENT RATHER THAN FROM A SELF-REPORT. The delivery callback used to answer every message with a fixed string; it now strips the body, runs it through `tdsh_execute_line()` and sends back what the command printed. Sending `ls /` returned the watch's root listing, `rns` returned the node's status block, and both were plain message text with no structured field, which is exactly what a Sideband user types into a conversation -- so the route core-log entry 42 chose is now the smallest working version of itself: one fresh session per message, no persistent working directory, no plugin and no change to Sideband. THE REPLY SIZE WAS THE DESIGN CONSTRAINT AND TWO SEPARATE LIMITS APPLY. LXMF carries 287 bytes in one encrypted packet, 319 over a link and 368 plain, and anything larger becomes a Resource transfer; measured here, a 509-byte reply and a 1192-byte reply both arrived intact, so the transfer path works, but over LoRa the same reply is seconds of airtime rather than a fraction of a second. The daemon therefore caps its own output at 1200 bytes and appends a marker, verified by asking for `cat /rns.log` and receiving 1192 bytes ending in `(output cut at 1200 bytes)`. THREE THINGS WERE DONE FOR SAFETY RATHER THAN FUNCTION. stdin is pointed at `/dev/tdnull`, which `main.c` already registers and which returns EOF, so no part of the shell path can block on input: this runs on the node task, and blocking it would stop `Reticulum::loop()` and starve the transport. `td_log_quiet()` is called around the captured command so `ESP_LOG` lines do not appear inside the output sent to a peer, the same defect found in the rnsh path in entry 39. And execution is behind a board key, so `board set lxmf.shell 0` makes the watch acknowledge instead of running anything -- verified on hardware, returning `TinyDesk watch: command execution is off (board set lxmf.shell 1 to enable)`. THE SWITCH EXISTS BECAUSE THERE IS NO AUTHENTICATION ON THIS PATH and that is worth stating plainly: any peer that can address the watch can send it text, and that text runs as root. The default is on because the bench asked for the feature, and the setting is the mitigation rather than a claim of safety. THE MODULE WAS RELINKED because the app moved from `0x3412c0` to `0x342260` bytes and `g_modhost_ptr` moved with it from `0x3c2c3738` to `0x3c2c38c0`, which is the trap that has silently broken the audio module more than once; `moddata.at` was re-read from the board as `inst=0x42b30000`/`data=0x3cd30000`, the blob relinked against the new host pointer and flashed, and `modtest call` returns 0 through entry `0x42b301ec`. Internal RAM after the cycle is 41,763 and the node task's stack low-water mark is 7,980 of 20,480 bytes, which is the tightest this path has measured and is recorded because a bigger shell command would go deeper. rnsh and the desktop Terminal were both exercised after the change and still work. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules, the Status values and the 100-entry limit. No user verdict on the hardware is claimed beyond the operator asking for the feature.
+
+#### Next Steps:
+
+THE CHEAP VERSION IS DONE AND THE OBVIOUS NEXT STEP IS A DECISION RATHER THAN A TASK. A conversation that remembers where it was -- `cd /sd` in one message, `ls` in the next listing the card -- needs a session kept alive per peer, with a bounded table and a timeout so an idle peer's 19,100-byte session is released; there is no deadlock risk in that shape because nothing blocks on input, which is the same argument entry 42 made for the daemon. The alternative is to live with one message one command, which works today. EITHER WAY THE SECURITY ITEM COMES FIRST: the watch will now run text from any peer that can address it, as root, and the only mitigation is `board set lxmf.shell 0`, so an allowlist of peer identities is the piece that would make this presentable rather than merely convenient -- and the same allowlist is what the rnsh daemon needs for the identical reason. The announce interval remains the third item and blocks both paths: the watch announces at boot and then every 30 to 180 minutes, a client lists announces as they arrive, and a path that has lapsed is why `rnsh` reports `Path not found` against a board that is perfectly reachable. Beyond the shell the queue is unchanged: seeking remains the next named feature cycle with the MP3 estimate to settle first, the status strip's figure is still a static `100%`, MP3 through the DAC is still untested, the eight `zzogg_*` files are still to be removed, a decode-margin timer is wanted, the zero-byte `finished` file and `.m3u` playlists are owed, and the DTR/RTS trap and the bootloader-after-`no_reset` routing row remain unrecorded.
+
+#### Files Modified:
+
+None in this repository; the fork carries the change at `5cc1167`.
+
+#### Status:
+
+- Build: PASS
+- Deployment: PASS
+- User Test: NOT RUN
+
+---

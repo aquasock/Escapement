@@ -52,6 +52,43 @@ watch announces `tinydesk.watch`; different destinations, same identity. The
 RNS `rnsh` source is under the **Reticulum License, NOT GPL-compatible**: read
 it as a spec, implement from the MIT Python reference.
 
+## LXMF IS A REMOTE CONSOLE (2026-12-07, entry 43) -- READ THIS FIRST
+
+**Send the watch a message, it runs it as a shell command.** Fork `5cc1167`.
+Verified from a chat client, not a self-report:
+
+```
+"ls /"  ->  cache  destination_table  etc  ...
+"rns"   ->  state online / dest / ident / iface / heap ...
+```
+
+Plain message text -- no structured field, no plugin, no Sideband change. One
+fresh session per message. Talk to the node's LXMF address `e288b777...`.
+
+**The off switch is `board set lxmf.shell 0`** (watch then acknowledges instead
+of executing). **THERE IS NO AUTHENTICATION: any peer that can address the
+watch runs text as root.** The switch is the mitigation, not a fix. An
+identity allowlist is the next real step, and rnshd needs the same thing.
+
+**Reply size, measured:** LXMF single-packet limits are 287 (opportunistic) /
+319 (link) / 368 (plain); anything larger becomes a Resource transfer. A
+509-byte and a 1192-byte reply both arrived intact over WiFi (seconds of
+airtime over LoRa). The daemon caps its own reply at 1200 bytes and appends
+`(output cut at 1200 bytes)`.
+
+**Three safety details, don't remove them:** stdin is `/dev/tdnull` so nothing
+blocks the node task (blocking = `Reticulum::loop()` starves); `td_log_quiet()`
+wraps the captured command so ESP_LOG doesn't leak into the reply; and the
+whole thing runs on the node task, so a long command stalls the transport for
+its duration, as it already did for rnsh.
+
+**Module was relinked** (app `0x342260`, `g_modhost_ptr` -> `0x3c2c38c0`,
+`modtest call` returns 0). Stack low-water mark 7,980 of 20,480 -- tightest
+measured on this path.
+
+**Test harness:** `/tmp/rnsch2/lxmf_cmd.py "cmd" ["cmd2"...]` sends chat text
+and prints replies; `/tmp/runlxmf2.sh` wraps it with an announce.
+
 ## INTERACTIVE SHELL: ROUTE DECIDED, NOT BUILT (2026-12-07, entry 42)
 
 **No source changed in that cycle.** The decision: an interactive shell belongs
