@@ -390,16 +390,23 @@ image, not a saved kernel.
 
 ## Licence
 
-The TinyDesk fork is **MIT**, matching upstream; its `LICENSE` is in the fork.
-The vendored cores keep their own licences: nofrendo, gnuboy, micro-flac
-(Apache-2.0), ST's ST25R3916 stack.
+This repository is released under the [GNU General Public License, version 3](LICENSE).
+The decision log, the hardware reference and the Linux-era archive here are this
+project's own writing and carry that licence with them.
 
-**This repository has no licence file.** The previous version of this README
-claimed GPLv3 "matching upstream", which was true of the Linux distribution it
-was built on, but no `LICENSE` was ever added here and the firmware now lives in
-an MIT fork. Someone should decide what this repository is licensed under rather
-than inherit a claim that has nothing behind it. Until then, treat the decision
-log and reference as unlicensed rather than as GPLv3.
+The TinyDesk fork that runs on the watch is **GPL-3.0** as well, from an **MIT**
+upstream: it links microLXMF (GPL-3.0-only) and wolfSSL/wolfSSH (GPLv3-or-later),
+which forces the combined work to GPL. Upstream TinyDesk's MIT notice is
+preserved in that fork's `LICENSE-MIT`, as MIT requires. Its full attribution
+table — every vendored tree, author and licence, plus the vendor patches — is in
+that fork's `THIRD-PARTY.md`.
+
+The vendored cores keep their own licences: nofrendo and gnuboy (GPL-2.0),
+PokeMini (GPL-3.0-or-later), micro-flac (Apache-2.0), ST's ST25R3916 stack.
+**One question there is open rather than settled**: gnuboy and nofrendo ship a
+stock GPL-2.0 with no "or later" grant, and slot B links them beside GPL-3.0-only
+microLXMF. That is recorded in the fork's `THIRD-PARTY.md` and needs upstream
+confirmation to close; it is not resolved by this repository's licence.
 
 TinyDesk is not this project's work; see
 [the upstream project](https://github.com/tinydesk-project/tinydesk).
