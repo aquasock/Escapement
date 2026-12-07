@@ -186,6 +186,27 @@ while a PC client's own address does. Kill every `rnsd`, use a fresh config
 directory or `share_instance = No`. The daemon says so in a line that is easy to
 skim: *"started rnsd connected to another shared local instance"*.
 
+**SSH: STARTS, BUT THE HANDSHAKE FAILS — PRE-EXISTING, NOT THIS SESSION.**
+The 64 KB floor is **3.4x actual**: SSH costs 18,964 bytes internal (53,399
+before start, 34,435 after), and the check counts a 20,480-byte shell stack that
+already exists. The wolfSSL heap is in PSRAM (line 313 of `tdsh_ssh.c`), and the
+gate tests *PSRAM* largest block, not internal.
+
+The handshake dies at **`SSH2_MSG_KEX_ECDH_REPLY`** — after algorithms agree,
+during curve25519/ECDSA. Ruled out by measurement: ciphers (all three fail
+identically), memory (heap in PSRAM, 0 guard errors, server task 8,276 of 18,432
+used), and entry 33's allocation policy (**reproduces at 4096 with the node
+stopped**, 40,107 free). Next probe is inside the crypto: build wolfSSH with
+`DEBUG_WOLFSSH` (the file already writes debug to USB Serial/JTAG).
+
+**Guard left at 64 KB deliberately** — 18,964 measured is a real finding but not
+a licence to weaken a safety check for a feature that cannot complete a session.
+Revisit only once a session succeeds.
+
+**At 4096 the node and SSH cannot coexist** (node takes internal to 31,407); at
+1024 there is 53,399. So entry 33's change is what makes SSH-plus-node possible
+in principle.
+
 **INTERNAL RAM: 53,855 FREE WITH THE NODE UP — measured, after
 `CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL` went 4096 → 1024** (in BOTH `sdkconfig`
 and `sdkconfig.defaults`; TOL-008).
