@@ -52,7 +52,42 @@ watch announces `tinydesk.watch`; different destinations, same identity. The
 RNS `rnsh` source is under the **Reticulum License, NOT GPL-compatible**: read
 it as a spec, implement from the MIT Python reference.
 
-## SSH RETIRED, RETICULUM ONLY (2026-12-07, entry 40) -- READ THIS FIRST
+## A SESSION IS FREE; LONG REPLIES WERE BEING TRUNCATED (2026-12-07, entry 41)
+
+**Does rnsh raise internal RAM? No, measurably flat.** Held link, five commands,
+readings taken by the same task that runs them:
+```
+BEFORE  free 41,031  largest 11,264  min-free 3,551
+AFTER   free 40,935  largest 11,264  min-free 3,551   (-96 B, noise)
+```
+The per-command working set (19,100 shell session, 8 KB capture buffer) is in
+PSRAM. The ~41 KB after reboot is the node's own cost (preallocated 20,480
+stack), not per-session.
+
+**A session is GENTLER than telnet.** Control run with no rnsh at all: five
+telnet sessions drove the internal low-water mark to 3,575. So the 3.5 KB
+low-water belongs to the DESKTOP/terminal path, not the transport -- don't
+blame rnsh for it.
+
+**FIXED: any reply over ~419 bytes lost its head.** `send_stream()` sized
+chunks at `mdu - 2`, but `Channel::send()` checks the packed envelope (6-byte
+envelope header + message, which itself has the 2-byte StreamData header)
+against `mdu`. Every full chunk was 6 bytes too large and was REFUSED:
+`stream 1: 559 bytes, mdu=425 / chunk 423 -> channel refused / chunk 136 last
+-> queued`. `ls /` (170 B) fit in one message and hid it; `mem heap` (559 B)
+came back with only its last two lines. Now `mdu - 6 - 2`. Fork `f3eed17`,
+verified 559 B arrives whole as 417 + 142. **Test long output from now on.**
+
+**Instrument lessons (both cost time):** a regex over the raw telnet stream
+cannot read a value -- the mirror interleaves ANSI between words and then
+sends only changed cells, so replay the VT stream into the 40x26 grid and read
+that. And piping `rnsh` into `grep` kills it with SIGPIPE, which looks like a
+hang; write to a file and read it after.
+
+**No module relink needed:** image stayed `0x3412c0`, `g_modhost_ptr` held at
+`0x3c2c3738` -- checked, not assumed.
+
+## SSH RETIRED, RETICULUM ONLY (2026-12-07, entry 40)
 
 **SSH is compiled out.** Fork `10f5d06`, Escapement at the entry-40 commit.
 Desktop `0x3412c0` in `ota_0` (16% free), module relinked to

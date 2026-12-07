@@ -1214,3 +1214,32 @@ None in this repository; the fork carries the change at `10f5d06`, with the subm
 - User Test: NOT RUN
 
 ---
+## 41 COMMIT Unreleased 2026-12-07T10:48:12-07:00
+
+#### Coming From:
+
+Unreleased fa255ba
+
+#### Purpose:
+
+Settle whether opening a shell session costs the watch internal RAM, and fix the reply truncation that measurement exposed.
+
+#### Outcome:
+
+A SESSION COSTS ESSENTIALLY NOTHING AND A LONG REPLY NO LONGER LOSES ITS HEAD, and the second finding came out of measuring the first. The question was whether using the shell raises internal RAM, on the theory that the transport is preallocated and therefore flat. Measured on the board, from inside the session, with the readings taken by the same task that runs the commands: a held link that ran `mem heap`, five `echo` commands and `mem heap` again gave 41,031 bytes free before against 40,935 after, a largest contiguous block of 11,264 unchanged, and a boot low-water mark of 3,551 unchanged, so the session never pushed internal RAM below where the board already was. The per-command working set is what explains it -- the 19,100-byte shell session and the 8,192-byte capture buffer are both allocated in PSRAM, and the node's own cost is the preallocated 20,480-byte task stack, which is why the figure after reboot is steady at about 41,000 and why linking up and tearing down four times over one run moved nothing (41,019 bytes free at every sample). ATTRIBUTION NEEDED A CONTROL AND GOT ONE: an earlier run showed the low-water mark falling to 3,595 with a session open, which looks alarming until the same telnet activity is repeated with no rnsh traffic at all -- five telnet sessions and no shell drove it to 3,575, so that dip belongs to the desktop and the terminal window, not to the transport. The shell is markedly gentler on internal RAM than the telnet path it replaces for remote use. THE TRUNCATION IS A REAL DEFECT AND WAS MINE. `send_stream()` sized each chunk at mdu minus the two-byte StreamData header, but `Channel::send()` compares the packed envelope -- the six-byte envelope header plus the message, which itself carries that two-byte header -- against the mdu, so every full chunk was six bytes too large and the channel refused it. The log said so plainly once the send result was recorded: `stream 1: 559 bytes, mdu=425`, then `chunk 423 -> channel refused`, then `chunk 136 last -> queued`. Only the tail reached the peer, and the acceptance test did not catch it because `ls /` at 170 bytes fits in one message; `mem heap` at 559 bytes came back missing every line but its last two. The budget is now `mdu - 6 - 2` with the arithmetic and the observed refusal recorded at the site, and the same command now arrives whole in two chunks of 417 and 142 bytes. TWO THINGS WERE LEARNED ABOUT THE INSTRUMENT THAT ARE WORTH KEEPING. A regex over the raw telnet stream cannot read a value, because the mirror interleaves ANSI sequences between words and then sends only changed cells, so readings have to be taken from a VT stream replayed into the 40x26 grid. And piping `rnsh` into `grep` kills it with SIGPIPE partway through, which presented as a hung test rather than an error, so its output is written to a file and read afterwards. NO MODULE RELINK WAS NEEDED: the image is the same `0x3412c0` bytes and `g_modhost_ptr` held at `0x3c2c3738`, so the blob still matches, and that was checked rather than assumed. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and the entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules, the Status values and the 100-entry limit. No user hardware verdict is claimed.
+
+#### Next Steps:
+
+THE ANSWER TO THE QUESTION IS THAT THE SHELL ADDS NOTHING MEASURABLE, so the 41 KB after reboot is the node's cost and a session is free on top of it; the remaining internal-RAM lever is not the shell but the desktop, whose terminal path is what drives the low-water mark to 3.5 KB, and that is worth a look only if some future feature needs a large contiguous allocation. The truncation fix should be extended to a real test that a long directory listing survives -- `ls -l` over a populated directory is the natural case, and it is a few hundred bytes past one message. The two owed items from entry 39 stand unchanged: the daemon has no authentication, so any peer that can reach the destination can run a command, and it has no PTY, so an interactive argv list is joined into one line. The Network app's dead SSH/SFTP row from entry 40 is still owed hiding, and the submodule patch is still applied by hand rather than pinned to a fork. Beyond the shell the queue is unchanged: seeking remains the next named feature cycle with the MP3 estimate to settle first, the status strip's figure is still a static `100%`, MP3 through the DAC is still untested, the eight `zzogg_*` files are still to be removed, a decode-margin timer is wanted, the zero-byte `finished` file and `.m3u` playlists are owed, and the DTR/RTS trap and the bootloader-after-`no_reset` routing row remain unrecorded.
+
+#### Files Modified:
+
+None in this repository; the fork carries the change at `f3eed17`.
+
+#### Status:
+
+- Build: PASS
+- Deployment: PASS
+- User Test: NOT RUN
+
+---
