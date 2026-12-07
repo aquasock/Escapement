@@ -52,7 +52,40 @@ watch announces `tinydesk.watch`; different destinations, same identity. The
 RNS `rnsh` source is under the **Reticulum License, NOT GPL-compatible**: read
 it as a spec, implement from the MIT Python reference.
 
-## LXMF IS A REMOTE CONSOLE (2026-12-07, entry 43) -- READ THIS FIRST
+## REBOOT LOOP FIXED; rns.peer MUST MATCH THE ROUTE (2026-12-07, entry 44)
+
+**The board reboot-looped from a Sideband message.** Coredump:
+`A stack overflow in task rns has been detected`, uptime 26 s. Fork `017271b`.
+
+**Cause: stack DEPTH, not size.** rnshd_poll() runs from the node task's main
+loop (shallow). The LXMF delivery callback runs under process_inbound() and
+Reticulum's decrypt, so `tdsh_execute_line()` had far less room. Fixed by
+deferring: the callback records the command, `lxm_poll()` runs it on the loop.
+Measured 11,532 bytes free after, against 7,980 inside the callback.
+**Any new shell entry point must defer to the loop the same way.**
+
+**UDP was separately broken and it was NOT the firmware.** The watch transmits
+(tx climbed 519 B across an announce) but nothing arrived. `rns.peer` was
+`10.10.0.30` (host WiFi) while the route to the watch is Ethernet, so loose
+rp_filter dropped it -- both host interfaces are on 10.10.0.0/24, which makes
+the mismatch invisible. **`rns.peer` is now `10.10.0.42`**; 9 announce packets
+then arrived. If UDP dies again, check `board get rns.peer` and
+`ip route get <watch-ip>` first.
+
+**Sideband now points at the watch**: `~/.reticulum/config`, interface renamed
+`T-Watch Ultra UDP`, `forward_ip = 10.10.0.18`. Backups beside it. It used to
+forward to TinyNode `10.10.0.37` -- which is why an early `ls` returned
+`mag_cal.txt` / `node.log` (TinyNode prints sizes, the watch prints bare names).
+
+**Module relinked** (app `0x3426d0`, host `0x3c2c3958`, `modtest call` = 0).
+Coredump erased and stayed empty across a heavy command.
+
+**Owed next:** operator retry from Sideband (it cannot be launched in this
+environment -- FUSE blocked); announce interval; identity allowlist (the watch
+runs text from any peer as root); stray `&1` in replies when the shell emits
+colour escapes; dead SSH/SFTP row in Network.
+
+## LXMF IS A REMOTE CONSOLE (2026-12-07, entry 43)
 
 **Send the watch a message, it runs it as a shell command.** Fork `5cc1167`.
 Verified from a chat client, not a self-report:
