@@ -52,6 +52,43 @@ watch announces `tinydesk.watch`; different destinations, same identity. The
 RNS `rnsh` source is under the **Reticulum License, NOT GPL-compatible**: read
 it as a spec, implement from the MIT Python reference.
 
+## THE WEDGE IS FOUND AND FIXED (2026-12-07, entry 47) -- READ FIRST
+
+**A large reply used to freeze the node task permanently. Root cause: a
+self-deadlock on one task.** Fork `c87ba4a`.
+
+```
+Transport::loop() -> jobs()        sets _jobs_running = true
+  -> receipts sweep  (SAME function)
+    -> check_timeout()             dispatched SYNCHRONOUSLY
+      -> Channel timeout -> resend -> outbound()
+        -> while (_jobs_running)   <- waits on its own caller's flag
+```
+Measured: 33,808 spins. The MIT reference dispatches receipt timeouts on a
+daemon thread, so it never sees this; this port is single-task.
+
+**Two fixes, both needed:**
+1. `Transport::_jobs_depth` -- outbound()/inbound() skip the wait when already
+   inside jobs() (always the same task here).
+2. `Channel::service_retries()` -- the timeout records the envelope and the
+   PORT services it from its own loop. Without this, the resend created a
+   receipt inside the cull sweep and the cull loop never dropped below its cap
+   (measured 588 iterations, climbing).
+
+**Verified: 20/20 consecutive 8 KB replies** (was 1-2 to kill it). LXMF fine,
+coredump empty.
+
+**INSTRUMENTATION IS KEPT ON PURPOSE:** `DiagStages.h` + counters printed by
+`rns` (`where`, `rns`, `chan`, `pkt`, `jobs` lines). A hung task writes no log
+line; these are the only thing that can speak. Use them first next time.
+
+**Backup:** `~/twatch-backup/working-2026-12-07-jobs-deadlock-fixed.bin`
+16,777,216 B, sha256 `72ddd1ad...095bc9b2d`, magic-verified.
+
+**OPEN, MEASURED, NOT FIXED: PSRAM leaks ~4.7 KB per command** (internal flat
+at 40,439). ~1600 commands to exhaustion. Suspect Link/Channel/Resource
+surviving teardown. Next measurement: print link and resource counts in `rns`.
+
 ## BACKUP TAKEN; MODULE RECORD FIXED (2026-12-07, entry 46)
 
 **16 MB backup: `~/twatch-backup/working-2026-12-07-transport-node.bin`**
