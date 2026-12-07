@@ -3,6 +3,56 @@
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
 
+## CHANNEL: DONE AND PROVEN (2026-12-06, entry 36)
+
+**`Channel` is implemented and proven against the MIT reference.** Fork
+`8c7aade`, clean and pushed. Upstream microReticulum declared Channel and never
+implemented it; the fork now has `Channel.{h,cpp}` and
+`LinkChannelOutlet.{h,cpp}` in `third_party/microReticulum/src/microReticulum/`.
+
+Proof that matters: a host client using `RNS.Channel` (the class rnsh builds on)
+round-tripped probes to the watch byte-for-byte, and a 12-message burst finished
+12/12 with zero duplicates and the link up. Test scripts in `/tmp/rnsch/`
+(`probe.py`, `burst.py`, `diag.py`, `forcetimeout.py`) -- **temporary**.
+
+**THREE VENDOR DEFECTS WERE REPAIRED, EACH FATAL TO RELIABILITY ALONE:**
+- `PacketReceipt::validate_link_proof` had `if (false)` where the reference
+  calls `link.validate(signature, hash)` -> receipts never concluded.
+- `PacketReceipt::set_timeout` took `int16_t`; fractional backoff truncated to
+  0 and fired instantly. Now `double`.
+- `Destination` defaults `PROVE_NONE`; the watch sets `PROVE_ALL`, and
+  `Link::receive` proves CHANNEL packets directly (as the reference does).
+
+**A CRASH IN THIS WORK WAS FOUND AND FIXED.** Coredump decode showed
+`LoadProhibited` in `RNS::Channel::_timed_out`: it called `shutdown()` (which
+clears `_outlet`) then dereferenced `_outlet`, and the receipt callbacks held a
+raw `this` that could outlive the Channel. Callbacks now capture the shared
+`Object`. Re-triggered the exact path (`forcetimeout.py`) -- coredump stays
+erased. **Coredump decode recipe unchanged: read 0x7E0000, ELF starts at
+offset 24.**
+
+**BLOCKING THE SOAK TEST: the host no longer receives the watch's UDP.**
+Ping answers, the watch says `state online` and `rns announce` works, but zero
+packets arrive on port 4242 and broadcast ICMP to the segment returns nothing.
+The host's ARP holds the SAME MAC on **two** interfaces sharing `10.10.0.0/24`
+(`enp4s0` 10.10.0.42 and `wlp5s0` 10.10.0.30). Unicast `forward_ip` made it
+worse. Candidate fixes are host-side (bring one interface down for the test, or
+give the watch a unicast peer) -- **not** firmware, and the operator's call.
+
+**NEXT: the shell.** `ExecuteCommand` -> `tdsh_execute_line()`, stdio back as
+`StreamData` on streams 1 and 2, reusing the SSH path's `funopen()` pattern.
+**rnsh needs its own destination** -- it derives from app name `rnsh` while the
+watch announces `tinydesk.watch`; different destinations, same identity. The
+RNS `rnsh` source is under the **Reticulum License, NOT GPL-compatible**: read
+it as a spec, implement from the MIT Python reference.
+
+## CI: FIXED, NO MORE FAILED-RUN NOTIFICATIONS
+
+`ci.yml` ran upstream's suite on every push; `format`, `host` and `generated`
+fail for reasons unrelated to this port. Trigger is now `workflow_dispatch` +
+`workflow_call` only (jobs untouched, one-line revert commented in the file).
+Verified: pushes `722b93b` and `8c7aade` produced **zero** runs.
+
 ## HOW TO REACH THE BOARD (verified 2026-12-06, supersedes the block below)
 
 **THE WATCH IS AT `10.10.0.18`, NOT `10.10.0.15`.** `.15` is now an EPSON

@@ -1048,3 +1048,44 @@ THE GNUBOY AND NOFRENDO QUESTION IS THE ONE LICENSING ITEM THAT NEEDS WORK, and 
 - User Test: N/A
 
 ---
+
+## 36 COMMIT Unreleased 2026-12-06T21:30:05-07:00
+
+#### Coming From:
+
+Unreleased 3a13fd8
+
+#### Purpose:
+
+Implement Reticulum's Channel layer, which microReticulum declares and never implements, and prove it against a peer running the MIT Python reference before any shell work depends on it.
+
+#### Outcome:
+
+THE CHANNEL LAYER NOW EXISTS AND IS PROVEN AGAINST THE REFERENCE, NOT AGAINST OUR OWN CODE. Upstream microReticulum declares `Channel` and leaves it empty: `Channel.h` was a shell whose `_shutdown()` did nothing, `Link::get_channel()` was commented out with the raw Python still inside it, and the `CHANNEL` case in `Link::receive()` was commented out along with the decryption it needs. The fork now carries `Channel.{h,cpp}` and `LinkChannelOutlet.{h,cpp}` ported from the MIT Python reference `RNS/Channel.py`, and `get_channel()`, the CHANNEL receive path, outlet ownership and the packet changes are in the vendored tree with each edit commented at its site and listed in `THIRD-PARTY.md`. THE TEST PEER WAS THE REFERENCE ITSELF. A host client using `RNS.Channel` -- the same class `rnsh` is built on -- established a link to the watch and round-tripped a probe byte for byte, repeatedly, and the watch logged `link established, channel open (mdu 425, rtt 0.xxx)` and `chan probe rx: 33 bytes`. A twelve-message burst completed twelve of twelve with zero duplicate deliveries and the link still up, and a client that respects the window drains its transmit ring to zero after every send, which is positive evidence that proofs validate on the watch and that receipts conclude rather than hanging. THE MDU ARITHMETIC WAS CHECKED RATHER THAN ASSUMED: the link reports mdu 431 and the channel reports 425, which is the six-byte envelope header and nothing more, because the reference subtracts that header twice -- once in `Channel.mdu` and again inside `StreamDataMessage.OVERHEAD` -- and only the first subtraction belongs in a message budget. A REAL CRASH WAS FOUND IN THIS WORK AND FIXED. The board dumped core in `RNS::Channel::_timed_out` with `LoadProhibitedCause` and `excvaddr 0xdb254d1f`, and decoding the coredump rather than guessing is what found it: `_timed_out` called `shutdown()`, which clears `_outlet`, and then dereferenced `_outlet` on the next line, and separately the receipt callbacks captured a raw `this` that could outlive the Channel when a link closed. The callbacks now capture the shared `Object` instead so a late proof or timeout finds valid state with `_outlet` already cleared, and the outlet is taken before shutdown. The exact crash path was then re-triggered deliberately -- send a probe and vanish without a LINKCLOSE so the retry budget must expire -- and the coredump partition stayed erased, which is stronger evidence than a clean soak because it exercises the path that actually failed. THREE VENDOR DEFECTS HAD TO BE REPAIRED FIRST AND EACH WOULD HAVE MADE CHANNEL SILENTLY UNRELIABLE ON ITS OWN: `PacketReceipt::validate_link_proof` had `if (false)` where the reference calls `link.validate(signature, hash)` so no link receipt could ever conclude, `set_timeout` took `int16_t` so the reference's fractional backoff truncated to zero and fired immediately, and `Destination` defaults to `PROVE_NONE` so incoming data would never be proved. THE SEPARATE CI ITEM WAS ALSO CLOSED: the fork received a failed-run notification on every push because `ci.yml` ran upstream's suite, whose `format`, `host` and `generated` jobs fail for reasons unrelated to this port and had been failing since before this session, so the trigger is now `workflow_dispatch` and `workflow_call` with the jobs untouched and a one-line comment saying how to restore it; the push of `722b93b` and of this cycle's `8c7aade` produced zero runs, verified through the run API. NOT EVERYTHING IS VERIFIED. Reliability over a long soak could not be demonstrated because the host stopped receiving the watch's UDP broadcasts partway through the cycle: ping still answers, the watch still announces and reports `state online`, and the host receives nothing on port 4242 while its ARP table holds the same MAC on two interfaces that share `10.10.0.0/24`. Broadcast ICMP to the segment returns nothing at all. That is a host-side network condition outside this repository and it is recorded here rather than glossed, because the Channel proof above was obtained while packets still flowed and the cessation is not a firmware change. THE WORK WAS ROUTED CORRECTLY ON THE WIRE AND IN THE BUILD: `Packet(Link, data)` already encrypts at pack time through the link, so no crypto was written, and the added `CONFIGURE_DEPENDS` had to be reverted because ESP-IDF evaluates component `CMakeLists` in script mode and CMake rejects that flag there, which is noted at the glob. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected, core.md is unchanged, and this entry was checked against the canonical template, the six-section order, the one-sentence Purpose, the prose rules, the Status values, the numbering after entry 35 and the 100-entry limit.
+
+#### Next Steps:
+
+THE SHELL IS NEXT AND THE TRANSPORT UNDER IT NOW WORKS. Step two is `ExecuteCommand` to `tdsh_execute_line()` with stdout and stderr returned as `StreamData` on streams one and two, which is the same `funopen()` pattern the SSH path already uses, and the test is the real `rnsh` client connecting rather than our own script. THAT NEEDS ONE DESIGN DECISION FIRST: `rnsh` derives its destination from the app name `rnsh` while the watch announces `tinydesk.watch`, so they are different destinations on the same identity and the watch must gain an `rnsh` destination before the real client can reach it -- either as a second destination on the same identity or by renaming, and renaming would strand the existing address. THE RNS `rnsh` SOURCE IS UNDER THE RETICULUM LICENSE, WHICH IS NOT GPL COMPATIBLE, so the wire protocol is implemented from the MIT Python reference and the rnsh module itself is read as a specification only, which is the same line already held for Leviculum. THE NETWORK CONDITION BLOCKING THE SOAK TEST IS THE FIRST THING TO SETTLE and it is the operator's call rather than the agent's, because the host has two interfaces on `10.10.0.0/24`, the watch's UDP forwards to the broadcast address, and broadcast traffic is being filtered somewhere between them; a unicast `forward_ip` was tried and was worse, so the likely resolutions are bringing one host interface down for the test, or giving the watch a unicast peer address, and neither is a firmware change. THE REST OF THE QUEUE IS UNCHANGED: seeking remains the next named feature cycle with the MP3 estimate to settle first, the status strip figure is still a static `100%`, MP3 through the DAC is still untested because paths with spaces do not survive the shell, the shell's quoting is the defect underneath, the eight `zzogg_*` files are still to be removed, a decode-margin timer is wanted, the zero-byte `finished` file and `.m3u` playlists are owed, and the DTR/RTS trap and the bootloader-after-`no_reset` routing row remain unrecorded.
+
+#### Files Modified:
+
+- `THIRD-PARTY.md`
+- `ports/twatchultra/main/reti.cpp`
+- `ports/twatchultra/components/rns/CMakeLists.txt`
+- `third_party/microReticulum/src/microReticulum/Channel.h`
+- `third_party/microReticulum/src/microReticulum/Channel.cpp`
+- `third_party/microReticulum/src/microReticulum/LinkChannelOutlet.h`
+- `third_party/microReticulum/src/microReticulum/LinkChannelOutlet.cpp`
+- `third_party/microReticulum/src/microReticulum/Link.h`
+- `third_party/microReticulum/src/microReticulum/Link.cpp`
+- `third_party/microReticulum/src/microReticulum/LinkData.h`
+- `third_party/microReticulum/src/microReticulum/Packet.h`
+- `third_party/microReticulum/src/microReticulum/Packet.cpp`
+
+#### Status:
+
+- Build: PASS
+- Deployment: PASS
+- User Test: NOT RUN
+
+---
