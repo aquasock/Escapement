@@ -987,3 +987,33 @@ None in this repository; the fork carries `sdkconfig` and `sdkconfig.defaults` a
 - User Test: NOT RUN
 
 ---
+
+## 34 COMMIT Unreleased 2026-12-06T18:45:00-07:00
+
+#### Coming From:
+
+Unreleased 21db944
+
+#### Purpose:
+
+Find out whether SSH could run alongside the Reticulum node, after entry 33 recorded that the 65,536-byte floor was probably still unmet and left it as an assumption rather than a measurement.
+
+#### Outcome:
+
+THE FLOOR WAS OVER-CONSERVATIVE AND SSH NOW STARTS, BUT IT FAILS IN THE KEY EXCHANGE FOR A REASON THAT PREDATES EVERY CHANGE THIS SESSION MADE. Entry 33 asserted a 65,536-byte internal floor without testing it, and the operator asked directly whether that meant abandoning SSH; the honest answer was no, and measuring took one cycle. THE FIRST CORRECTION IS TO HOW THE FLOOR WORKS. `tdsh_ssh.c` allocates its 65,536-byte private wolfSSL heap from PSRAM (line 313, with internal RAM only as a fallback), so the number is not what the arena needs -- and the admission check gates on `heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM)`, not on internal RAM. What the constant actually reserves is HEADROOM, and its own comment says that headroom covers the server and shell task stacks at 18 plus 24 KB -- but the 20,480-byte shell stack already exists when the node is running, so the check was counting memory the port had already spent. MEASURED, WITH THE FLOOR LOWERED TO PERMIT THE TEST: internal free was 53,399 before `ssh start` and 34,435 after, so the server costs 18,964 bytes -- the 18,432-byte server task plus about 500. The 64 KB floor was therefore about 3.4 times what the server actually takes. IT DID NOT WORK ANYWAY, AND THE FAILURE IS NOT THIS SESSION'S. A connection from this PC reached `SSH2_MSG_KEX_ECDH_REPLY` and was closed, which is after every algorithm has been agreed and during the curve25519 and ECDSA exchange. THREE HYPOTHESES WERE TESTED AND ALL THREE FAILED TO EXPLAIN IT. Ciphers are not the cause: `aes128-ctr`, `aes256-ctr` and `aes128-gcm@openssh.com` all fail at the same point. Memory is not the cause: the private wolfSSL heap reports `private heap in PSRAM` with 0 allocator guard errors, and the server task shows 10,156 bytes of its 18,432 untouched, so it used 8,276. And the allocation-policy change from entry 33 is not the cause: with `SPIRAM_MALLOC_ALWAYSINTERNAL` back at 4,096 AND the Reticulum node stopped -- 40,107 bytes internal free, the most headroom this board can offer -- the server started and the handshake failed identically. THAT LAST TEST IS THE ONE THAT MATTERS, because it separates a regression from a pre-existing defect, and it says pre-existing. THE SAFETY GUARD WAS RESTORED rather than left weakened. The floor is back at 64 KB because shipping a lowered guard for a feature that cannot complete a handshake would be two faults where there was one, and the measurement that would justify lowering it -- a successful session -- does not exist yet. The 1024 allocation policy from entry 33 was kept, since that win is independent and verified. A SIDE EFFECT WORTH RECORDING: at 4,096 the node and SSH cannot coexist at all, because the node takes internal RAM down to 31,407 and even a 35 KB floor refuses; at 1,024 there is 53,399 and a 64 KB floor still refuses but the server would fit. So entry 33's allocation change is what makes SSH-plus-node possible in principle, which is more than the 23 KB headline suggests. THE WATCH WAS LEFT AS IT WAS FOUND after the experiments: `music` verified at 192,000 frames with 0 errors, the node online at 59,219 bytes internal free, and the fork clean because every experimental edit was reverted. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules, the Status values, the numbering after entry 33 and the 100-entry limit.
+
+#### Next Steps:
+
+THE HAND-CARRYING DEFECT IS A wolfSSH 1.5.0 HANDSHAKE THAT FAILS AT `SSH2_MSG_KEX_ECDH_REPLY`, and it is now isolated to that and nothing else: not ciphers, not memory, not the allocation policy, not Reticulum. The next probe is inside the crypto rather than around it -- build wolfSSH with `DEBUG_WOLFSSH` (the file already has a debug path that writes to USB Serial/JTAG precisely because the console is compiled out) and read which call returns the error, or test the same curve25519-and-ECDSA pair outside SSH to see whether wolfSSL or wolfSSH is at fault. THE 64 KB FLOOR SHOULD BE REVISITED ONLY ONCE A SESSION COMPLETES, because 18,964 bytes of measured consumption against a 64 KB gate is a real finding but not yet a licence to weaken it. THE OPERATOR'S SLOT B CHECK CLOSES ENTRY 33'S OPEN GAP: the Game Boy emulator was run after the allocation-policy change and works, which is the latency evidence that entry could not obtain from the desktop image, since `gbcbench` is a slot B command. THE RADIO IS UNCHANGED: BRD-007 has the part alive with its TCXO requirement measured and RNS-002 has the split-flag correction for RNode compatibility. COMMAND DISPATCH IN THE LXMF CALLBACK REMAINS THE NEXT USEFUL FEATURE. THE WATCH IS IN ITS DAILY STATE with the node ON at boot, `audio.out = speaker`, `usb.host = 0`, `usb.dac = 0`, and `music` verified. THE REST OF THE QUEUE IS UNCHANGED: seeking remains the next named feature cycle with the MP3 estimate to settle first, the status strip's figure is still a static `100%`, MP3 through the DAC is still untested because paths with spaces do not survive the shell, the shell's quoting is the defect underneath, the eight `zzogg_*` files are still to be removed, a decode-margin timer is wanted, the zero-byte `finished` file and `.m3u` playlists are owed, and the DTR/RTS trap and the bootloader-after-`no_reset` routing row remain unrecorded.
+
+#### Files Modified:
+
+None in this repository; the fork is unchanged at `7a3db14` because every experimental edit was reverted.
+
+#### Status:
+
+- Build: PASS
+- Deployment: PASS
+- User Test: N/A
+
+---
