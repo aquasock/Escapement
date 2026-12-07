@@ -52,7 +52,56 @@ watch announces `tinydesk.watch`; different destinations, same identity. The
 RNS `rnsh` source is under the **Reticulum License, NOT GPL-compatible**: read
 it as a spec, implement from the MIT Python reference.
 
-## SHELL: TRANSPORT WORKS, COMMAND PATH DOES NOT (2026-12-06, entry 38)
+## SHELL: WORKS, END TO END (2026-12-07, entry 39) -- READ THIS FIRST
+
+**`rnsh <dest> -- ls /` returns output.** Verified with the real rnsh client
+0.3.0 against rnsd 1.5.7. Fork `032b69d`, Escapement `a28d445`, both clean and
+pushed. The watch runs desktop `0x367ed0` in `ota_0`, module relinked to
+`inst=0x42b60000 data=0x3cd60000 host=0x3c2e6218` and verified by
+`modtest call` (abi 3, 52501 bytes, entry 0x1ec).
+
+**FOUR FAULTS, EACH FOUND BY INSTRUMENTING:**
+1. `tdsh_session_t` is 19,100 bytes and the internal pool's largest block is
+   31,744 at boot, so the calloc failed -- and only `ESP_LOGE` reported it,
+   which never reaches `/fs/rns.log`. Now falls back to PSRAM.
+2. The node task stack was 8,192 and the shell overflowed it. Coredump said
+   `A stack overflow in task rns has been detected`. Now 20,480 (desktop's own
+   figure); 14,940 free measured after a command.
+3. The daemon sent VersionInfo unsolicited as the link went ACTIVE, consuming
+   channel sequence 0 before the initiator had a Channel; the real client then
+   dropped the genuine reply as "behind" and printed `Protocol error`, while a
+   local probe passed. Reply only when asked. See reference RNS-005.
+4. `ESP_LOG` also goes to stdout, so a captured command began with
+   `I (n) rnshd: exec: ...` in colour. `log_hook`, via `td_log_quiet()` in
+   `ports/esp_idf/app/main.c` suppresses only the stdout forward.
+
+**NETWORK: ENTRY 37 IS SUPERSEDED.** With the VPN off and the default route
+correct, the watch's broadcasts still reach this host only intermittently
+(plain socket on 4242 silent while the watch logged the announce being sent).
+`board set rns.peer <addr>` points the UDP interface at one peer through a
+vendor `forward_host()` setter; with it aimed at this host's WiFi address a
+path appears in about a second, every run. **The watch currently has
+`rns.peer = 10.10.0.30`, which is a bench setting and should be cleared or
+repointed before it leaves the bench.**
+
+**HEADROOM IS NOW NARROW.** Internal free 41,211 with the node up, but the
+largest contiguous block fell 31,744 -> 11,264, so no task needing a 20 KB
+internal stack can start -- SSH's 18,432-byte server task included. Re-measure
+before assuming SSH is possible again.
+
+**STILL OWED:** the daemon has no authentication (any peer reaching the
+destination can run a command) -- an operator decision, not an oversight; and
+there is no PTY, so interactive argv is joined into one line.
+
+**TEST HARNESS (temporary, in /tmp):** `run.py` opens the Terminal
+deterministically and waits for the prompt; `runprobe.sh` runs the direct
+Channel probe; `runrnsh.sh` is the real-client acceptance test;
+`runexec.sh` clears the log, probes with `ls /`, and reads it back. All use
+`/tmp/rnshcfg` (one config dir for rnsd/rnpath/rnsh -- two dirs are two
+instances and the second has no path table) and `WATCH_PASS`, `WATCH_HOST`.
+Announces are repeated because a single one is lossy here.
+
+## SUPERSEDED -- SHELL: TRANSPORT WORKS, COMMAND PATH DOES NOT (2026-12-06, entry 38)
 
 Fork `c98a550`, clean and pushed. The watch runs an rnsh-compatible daemon in
 `ports/twatchultra/main/rnshd.{h,cpp}` on its own destination.
