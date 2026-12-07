@@ -1119,3 +1119,40 @@ THE SHELL OVER CHANNEL IS THE NEXT CYCLE AND THE TRANSPORT UNDER IT IS NOW BOTH 
 - User Test: N/A
 
 ---
+
+## 38 COMMIT Unreleased 2026-12-06T22:31:01-07:00
+
+#### Coming From:
+
+Unreleased 20fffd1
+
+#### Purpose:
+
+Build an rnsh-compatible remote shell over the Channel layer proven in entry 36, carrying it as far as a working link and handshake before ending the session.
+
+#### Outcome:
+
+THE SHELL'S TRANSPORT HALF WORKS AND ITS COMMAND HALF DOES NOT, and the boundary is exact. The watch now runs an rnsh-compatible daemon in `main/rnshd.{h,cpp}` on its own destination, and the real `rnsh` client reaches it: the client's own log records `Link established with <96b84dea...>` and `Connected server version info: sw 0.3.0, proto 1` against this daemon, which means the link, the handshake, the Channel, and the version exchange are all genuinely working across the wire. What does not work is command execution: the client's channel exhausts its retries before output returns, so `rnsh <dest> -- ls /` produces nothing. THAT IS THE NEXT THING TO FIX AND IT IS NOT FIXED, and saying so plainly is the point of this entry, because everything below it works and it would be easy to imply the whole thing does. A SECOND DESTINATION WAS ADDED RATHER THAN THE FIRST RENAMED. `rnsh` derives the address it dials from the app name `rnsh` with no aspects, which is a different destination on the same identity as `tinydesk.watch`, so the watch announces both; renaming would have stranded the address already in peers' path tables. The rnsh message types are reproduced from the MIT Python reference and from reading the rnsh module as a specification, with no rnsh source copied, because the RNS rnsh module is under the Reticulum License whose field-of-use clauses are not GPL compatible, and the same line already held for Leviculum is held here. THREE BUGS WERE FOUND BY EVIDENCE AND ARE FIXED, and two of them are the kind that would have cost a future session a whole cycle. `Destination(identity, IN, SINGLE, "rnsh")` with four arguments silently selected the overload taking a `Bytes` hash, converting the app name to bytes so the destination hashed to the ASCII of `rnsh` (`726e7368`) and could never accept a link. Passing an empty string for aspects then proved not to be equivalent to passing none, because `expand_name()` appends a bare dot for an empty string and produced the name `rnsh.`; the destination announced `c29e778b...` while the reference derived `96b84dea...`, and a host-side check that printed both hashes side by side is what made the mismatch undeniable. Fixing the vendor constructor to keep a null absent made our hash and the reference's agree exactly, and that patch is recorded in `THIRD-PARTY.md`. THE THIRD BUG WAS MINE AND IS THE ONE WORTH REMEMBERING: the Channel sequence-window check ran before `unpack()` had parsed the envelope header, so every inbound envelope presented sequence zero to the check and every message after the first was discarded as being behind the expected sequence. The proof was on the wire -- a temporary trace printed `type=0xac03 seq=1` for a packet that the same trace showed the check rejecting at `expect=0`, an internal contradiction that no amount of reading the code had produced. The raw-envelope constructor now parses the six-byte header itself. THIS IS ALSO THE CYCLE WHERE THE NETWORK QUESTION WAS SETTLED. The blocker entry 36 recorded was the VPN and not the duplicated ARP, which entry 37 already corrected; with the VPN off the watch's announces arrive reliably, nine packets captured in one boot window, and the rnsh work above was done across that restored path. THE BOARD WAS LEFT STABLE AND BACKED UP. The image is `0x367830` bytes with twelve percent of the slot free, it boots with the node online at `53,143` bytes of internal RAM free, the rnsh destination is live, LXMF is announced, and the coredump partition read back all-`ff`, so nothing crashed in this cycle. A full sixteen-megabyte flash backup was taken as `~/twatch-backup/working-2026-12-06-rnsh-partial.bin`, sha256 `185437dbb780b1de404fa4c357f53bde7fad8ad5a2f7908ab8f30b812e370aa3`, and verified with `sha256sum -c`. Everything temporary was removed before the commit: the per-envelope file tracing in `Channel.cpp` is gone, and what remains in `rnshd.cpp` is four deliberate notes on non-hot paths, kept because `ESP_LOG` on this board reaches only the USB console, which carries the desktop mirror and cannot be read as a log. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected, core.md is unchanged, and this entry was checked against the canonical template, the six-section order, the one-sentence Purpose, the prose rules, the Status values, the numbering after entry 37 and the 100-entry limit.
+
+#### Next Steps:
+
+THE COMMAND PATH IS THE WHOLE OF THE REMAINING WORK AND THE FAULT IS NARROW. `ExecuteCommand` and `StreamData` both arrive and are accepted, so what fails is downstream of receipt: either the daemon's reply packets are not proved by the peer, or `run_and_reply()` is not reaching its send. The next session should trace from the receive callback into the reply rather than re-examining the link, because the link is proven working by the client's own log. A TEMPORARY TRACE IS THE RIGHT INSTRUMENT AND IT HAS ALREADY PAID FOR ITSELF ONCE: the sequence bug was invisible to code reading and obvious in one line of wire trace, so instrument `run_and_reply()` and the reply send rather than reasoning about them. THE RESOURCE QUESTION IS WORTH ASKING NEXT, because command output travels as a StreamData burst and `Channel` sends one link packet per message: a long directory listing may need a window deep enough to matter, or `Resource` for the large case, and the client's retry exhaustion is consistent with replies that are sent but never proved rather than with replies never sent. THREE THINGS ARE OWED BEFORE THE SHELL IS PRESENTABLE. The `-fno-rtti` build means dispatch is by `msgtype()` rather than by a type cast, which is fine but should be noted where the next reader will look. The daemon has no authentication at all, so any peer that can reach the destination can run a command on the watch -- acceptable for a development board on a private LAN and not acceptable for anything else, and that should be a deliberate decision rather than an oversight. And there is no PTY, so `rnsh` interactively gives an argv list that is joined back into one line; a real interactive session needs a different shape. THE REST OF THE QUEUE IS UNCHANGED: seeking remains the next named feature cycle with the MP3 estimate to settle first, the status strip figure is still a static `100%`, MP3 through the DAC is still untested because paths with spaces do not survive the shell, the shell's quoting is the defect underneath, the eight `zzogg_*` files are still to be removed, a decode-margin timer is wanted, the zero-byte `finished` file and `.m3u` playlists are owed, and the DTR/RTS trap and the bootloader-after-`no_reset` routing row remain unrecorded.
+
+#### Files Modified:
+
+- `THIRD-PARTY.md`
+- `ports/twatchultra/main/CMakeLists.txt`
+- `ports/twatchultra/main/reti.cpp`
+- `ports/twatchultra/main/rnshd.h`
+- `ports/twatchultra/main/rnshd.cpp`
+- `third_party/microReticulum/src/microReticulum/Channel.h`
+- `third_party/microReticulum/src/microReticulum/Channel.cpp`
+- `third_party/microReticulum/src/microReticulum/Destination.cpp`
+
+#### Status:
+
+- Build: PASS
+- Deployment: PASS
+- User Test: NOT RUN
+
+---

@@ -1,4 +1,4 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-06T10:30
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-06T22:35
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
@@ -52,6 +52,66 @@ watch announces `tinydesk.watch`; different destinations, same identity. The
 RNS `rnsh` source is under the **Reticulum License, NOT GPL-compatible**: read
 it as a spec, implement from the MIT Python reference.
 
+## SHELL: TRANSPORT WORKS, COMMAND PATH DOES NOT (2026-12-06, entry 38)
+
+Fork `c98a550`, clean and pushed. The watch runs an rnsh-compatible daemon in
+`ports/twatchultra/main/rnshd.{h,cpp}` on its own destination.
+
+**WHAT WORKS, verified from the client's own log:**
+```
+rnsh --rnsconfig <cfg> 96b84dea35ca50625fc435dee468b2fe -- ls /
+  -> "Link established with <96b84dea...>"
+  -> "Connected server version info: sw 0.3.0, proto 1"
+```
+Link, handshake, Channel and version exchange all genuinely cross the wire.
+`ExecuteCommand` (0xac03) and `StreamData` (0xac04) arrive and are accepted.
+
+**WHAT DOES NOT:** command execution. The client's channel exhausts its
+retries and no output returns. **This is the whole of the remaining work.**
+
+**START HERE — do not re-examine the link, it is proven.** The fault is
+downstream of receipt: either the daemon's reply packets are not proved by the
+peer, or `run_and_reply()` never reaches its send. Trace `run_and_reply()` and
+the reply send. Instrument, do not reason — see the lesson below.
+
+**Suspect the window/resource shape first:** replies go out as a StreamData
+burst, one link packet per message. Retry exhaustion is consistent with replies
+*sent but never proved* rather than never sent.
+
+```
+rnsh destination   96b84dea35ca50625fc435dee468b2fe   (matches the reference)
+node destination   f5ad29bc18c2b67f1d458b753cced53d
+lxmf delivery      e288b77755159bc177a21be2905f039c
+```
+
+**THREE BUGS FOUND, ALL BY EVIDENCE NOT INSPECTION:**
+
+1. `Destination(id, IN, SINGLE, "rnsh")` — FOUR args — silently picked the
+   `(id, dir, type, Bytes hash)` overload, hashing the name to ASCII `726e7368`.
+2. `""` for aspects is NOT "no aspects": `expand_name()` appends a bare `.`,
+   giving `rnsh.`. Reference derives `96b84dea…`, we announced `c29e778b…`.
+   Fixed in the vendor `Destination.cpp` (null kept absent); documented in
+   `THIRD-PARTY.md`.
+3. **MINE, and the one to remember:** Channel's sequence check ran BEFORE
+   `unpack()` parsed the header, so every inbound envelope looked like seq 0 and
+   everything after the first was dropped as "behind". The wire trace showed
+   `seq=1` on a packet the same trace showed rejected at `expect=0` — an
+   internal contradiction that reading the code never produced. The raw-envelope
+   constructor now parses the header itself.
+
+**rnsh runs on its own destination.** Its app name is `rnsh` with no aspects;
+adding a second destination kept `tinydesk.watch` alive for existing peers.
+The RNS rnsh module is **Reticulum License, NOT GPL-compatible** — read as spec,
+implement from the MIT Python reference.
+
+**OWED BEFORE THIS IS PRESENTABLE:** the daemon has **no authentication** — any
+peer reaching the destination can run a command on the watch. Fine on a private
+LAN, not fine otherwise; make it a decision, not an oversight. And there is no
+PTY, so interactive argv is joined into one line.
+
+**Diagnostics:** `rnshd_note()` writes to `/fs/rns.log`. `ESP_LOG` reaches only
+the USB console, which carries the desktop *mirror* and cannot be read as a log.
+
 ## CI: FIXED, NO MORE FAILED-RUN NOTIFICATIONS
 
 `ci.yml` ran upstream's suite on every push; `format`, `host` and `generated`
@@ -88,11 +148,27 @@ slot cost a full cycle of confusing failures.
 
 ## State right now
 
-**BOTH REPOS PUSHED AND CLEAN.** Escapement `main` is clean and pushed; the
-entry-27 commit is the HEAD at the time of writing (run `git log`).
-Fork `t-watch-ultra` `878c60c` — DAC routing, then the LoRa probe — clean and
-equal to `fork/t-watch-ultra` (the remote is named `fork`; `origin` is the
-read-only upstream).
+**BOTH REPOS PUSHED AND CLEAN at end of 2026-12-06.** Fork `t-watch-ultra`
+`c98a550` (rnsh shell, transport half working), clean and equal to
+`fork/t-watch-ultra` (remote `fork`; `origin` is the read-only upstream).
+Escapement `main` clean and pushed at entry 38 (run `git log` for HEAD).
+
+**THE WATCH RUNS THE CURRENT IMAGE**, `0x367830` bytes, 12% of the slot free.
+Boot verified: node ONLINE, `53,143` B internal RAM free, rnsh destination live,
+LXMF announced, coredump partition all-`ff` (no crash). **Nothing is left in a
+broken state** — the shell simply does not complete a command yet.
+
+**BACKUP: `~/twatch-backup/working-2026-12-06-rnsh-partial.bin`**, full 16 MB,
+sha256 `185437dbb780b1de404fa4c357f53bde7fad8ad5a2f7908ab8f30b812e370aa3`,
+verified with `sha256sum -c`. The name says "partial" on purpose: it is a known
+state, not a known-good shell. Earlier good images are still there
+(`working-2026-12-06-rns-off.bin`, `working-2026-12-06-pre-dac.bin`).
+
+**FLASHING IS POSSIBLE WITH NO PC CABLE** via `/dev/ttyACM1` (Espressif
+USB-JTAG, MAC `80:45:6b:46:df:54`, matches the watch). esptool lives at
+`/home/vash/esp/idf-tools/python_env/idf5.3_py3.14_env/bin/python` and takes
+`/home/vash/esp/esp-idf-5.3.1/components/esptool_py/esptool/esptool.py`;
+`esptool` is NOT on PATH after `export.sh`.
 
 **CONNECTIVITY AND SETTINGS CONFIRMED ON THE BOARD 2026-12-06** (not read from
 this file, read over telnet): `usb.host = 0 (file)`, `ssh.autostart = 0 (file)`,
@@ -101,15 +177,14 @@ this file, read over telnet): `usb.host = 0 (file)`, `ssh.autostart = 0 (file)`,
 0/1 clients, wolfSSL allocator `not initialized`. Firmware `TinyDesk 0.4.0`,
 built `Dec 5 2026 23:41:46`, ESP-IDF v5.3.1, **running `ota_0`**, `ota_1` holds
 0.4.0 with rollback. Battery 4,177-4,178 mV, PMU regs 0x00/0x01/0x02 = `28/14/00`
-steady across 160 samples. Internal RAM free 75,647 B.
+steady across 160 samples. (The `75,647 B` internal figure that used to sit here
+was measured BEFORE Reticulum and is superseded: with the node and the rnsh
+daemon up it is `53,143 B`, as recorded above.)
 
 **TWO OBSERVED DEFECTS, NOT YET INVESTIGATED.** `head -n 4` fed from a pipe
 prints nothing (`cat FILE | head -n 4` is silent while `cat FILE` is fine), and
 the pipe into `head -18` was parsed as a filename (`tdsh: open '-18': No such
 file or directory`). Both are in the shell, not the port.
-
-**NO CODE CHANGED ON 2026-12-06.** Entry 22 is reference records only; the
-watch still runs entry 20's images. Nothing was flashed.
 
 **THE ACTIVE LOG WAS ROLLED OVER.** `.ai/core-log.md` restarted at entry 1; the
 previous 94 entries are `archived_logs/core-log-2026-12-05-1157.tar.gz`
