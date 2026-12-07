@@ -1089,3 +1089,33 @@ THE SHELL IS NEXT AND THE TRANSPORT UNDER IT NOW WORKS. Step two is `ExecuteComm
 - User Test: NOT RUN
 
 ---
+
+## 37 COMMIT Unreleased 2026-12-06T21:37:21-07:00
+
+#### Coming From:
+
+Unreleased c1d4f25
+
+#### Purpose:
+
+Correct entry 36's recorded network blocker after the operator disabled the VPN, and re-establish whether the watch's Reticulum node is reachable over UDP.
+
+#### Outcome:
+
+ENTRY 36'S NETWORK BLOCKER WAS THE VPN AND IS WITHDRAWN. Entry 36 recorded that the host had stopped receiving the watch's UDP broadcasts, attributed it to the same MAC appearing in the ARP table on two interfaces sharing `10.10.0.0/24`, and listed bringing an interface down as a candidate fix. The operator took two actions in sequence -- bringing the WiFi interface down so only `enp4s0` remained, then turning off the VPN -- and the second is what fixed it. After the VPN went down the host received seven announce packets within a reboot window, from `10.10.0.18:4242` as expected, having received zero before. The VPN was presenting an `LA` interface at `10.3.190.241` and taking the default route; a self-broadcast test during the fault showed the host's `255.255.255.255` leaving through that tunnel rather than through `enp4s0`, which is the mechanism that explains the loss. THE TWO-INTERFACE ARP OBSERVATION IN ENTRY 36 WAS A SYMPTOM AND NOT THE CAUSE, and it is recorded here as such because entry 36 named it as the likely cause and a future session should not chase it. The firmware was not at fault and nothing in the firmware changed for this. THE CHANNEL PROOF NOW HAS REPEATABILITY BEHIND IT. With the network restored, six consecutive probe runs against the reference `RNS.Channel` client produced five byte-exact round trips with round-trip times of 0.111, 0.285, 0.238, 0.129 and 0.369 seconds, and one run where the link was never established. That single failure is a lost link request over UDP rather than a Channel fault, because it failed before any Channel message was sent and the same client succeeded on the runs either side of it; over a link that loses the initial request there is nothing for Channel to sequence. The operator judged the remaining behaviour acceptable and directed that further soak testing stop, so no characterisation of the loss rate beyond five-of-six was attempted and none is claimed. THIS IS A DIAGNOSTIC-ONLY CYCLE: no source file was modified in either repository, nothing was built, and nothing was flashed. The watch continues to run the image entry 36 deployed, `0x364bb0` bytes at `8c7aade`. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the immutability section was consulted and confirmed that a committed entry must not be edited and that new information belongs in the next entry naming the superseded one, which is why entry 36 was left byte-identical and this entry carries the correction; the complete `.ai/` diff was inspected, core.md is unchanged, and this entry was checked against the canonical template, the six-section order, the one-sentence Purpose, the prose rules, the Status values, the numbering after entry 36 and the 100-entry limit.
+
+#### Next Steps:
+
+THE SHELL OVER CHANNEL IS THE NEXT CYCLE AND THE TRANSPORT UNDER IT IS NOW BOTH WORKING AND PROVEN. `ExecuteCommand` dispatches to `tdsh_execute_line()` and stdout and stderr return as `StreamData` on streams one and two, reusing the `funopen()` pattern the SSH path already uses. TWO THINGS NEED SETTLING FIRST AND BOTH ARE THE OPERATOR'S RATHER THAN THE AGENT'S. The watch must gain a destination that `rnsh` can address, because `rnsh` derives its own from the app name `rnsh` while the watch announces `tinydesk.watch`, so either a second destination is added on the same identity or the existing one is renamed at the cost of stranding the current address. And the RNS `rnsh` source is under the Reticulum License, whose field-of-use clauses are not GPL compatible, so it is read as a protocol specification with the implementation written from the MIT Python reference, the same line already held for Leviculum. THE WATCH'S SHELL REMAINS THE PLACE WHERE OUTPUT IS LOST: the `chan probe rx` line did appear in `/rns.log` once the earlier probe runs settled, confirming that path writes, but `tail` and `grep` do not exist in the shell and reading long output over telnet means dumping whole files into a fourteen-row terminal. THE REST OF THE QUEUE IS UNCHANGED: seeking remains the next named feature cycle with the MP3 estimate to settle first, the status strip figure is still a static `100%`, MP3 through the DAC is still untested because paths with spaces do not survive the shell, the shell's quoting is the defect underneath, the eight `zzogg_*` files are still to be removed, a decode-margin timer is wanted, the zero-byte `finished` file and `.m3u` playlists are owed, and the DTR/RTS trap and the bootloader-after-`no_reset` routing row remain unrecorded.
+
+#### Files Modified:
+
+- None.
+
+#### Status:
+
+- Build: N/A
+- Deployment: N/A
+- User Test: N/A
+
+---

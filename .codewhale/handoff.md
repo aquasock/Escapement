@@ -31,13 +31,19 @@ raw `this` that could outlive the Channel. Callbacks now capture the shared
 erased. **Coredump decode recipe unchanged: read 0x7E0000, ELF starts at
 offset 24.**
 
-**BLOCKING THE SOAK TEST: the host no longer receives the watch's UDP.**
-Ping answers, the watch says `state online` and `rns announce` works, but zero
-packets arrive on port 4242 and broadcast ICMP to the segment returns nothing.
-The host's ARP holds the SAME MAC on **two** interfaces sharing `10.10.0.0/24`
-(`enp4s0` 10.10.0.42 and `wlp5s0` 10.10.0.30). Unicast `forward_ip` made it
-worse. Candidate fixes are host-side (bring one interface down for the test, or
-give the watch a unicast peer) -- **not** firmware, and the operator's call.
+**NETWORK: WAS THE VPN, NOW WORKING (entry 37 corrects entry 36).** Entry 36
+blamed two interfaces sharing `10.10.0.0/24`; that was a symptom. The real cause
+was the VPN's `LA` interface at `10.3.190.241` holding the default route, so the
+host's broadcasts left through the tunnel. **With the VPN off, the watch's UDP
+arrives** -- 7 announce packets in one reboot window, from `10.10.0.18:4242`.
+
+Repeatability: **5 of 6 probe runs** byte-exact, RTT 0.111-0.369 s. The one
+failure was a lost link request over UDP (failed before any Channel message),
+not a Channel fault. Operator judged it acceptable; no loss-rate claim beyond
+that is made.
+
+**If UDP goes dead again, check `ip route show default` for a tunnel stealing
+it before suspecting firmware.**
 
 **NEXT: the shell.** `ExecuteCommand` -> `tdsh_execute_line()`, stdio back as
 `StreamData` on streams 1 and 2, reusing the SSH path's `funopen()` pattern.
