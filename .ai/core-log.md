@@ -1156,3 +1156,32 @@ THE COMMAND PATH IS THE WHOLE OF THE REMAINING WORK AND THE FAULT IS NARROW. `Ex
 - User Test: NOT RUN
 
 ---
+## 39 COMMIT Unreleased 2026-12-07T09:10:04-07:00
+
+#### Coming From:
+
+Unreleased 22e4853
+
+#### Purpose:
+
+Finish the rnsh command path that entry 38 left silent, by finding why a command that arrived and executed never produced output for the peer.
+
+#### Outcome:
+
+THE rnsh COMMAND PATH WORKS AND THE REAL CLIENT RETURNS OUTPUT: `rnsh <dest> -- ls /` lists the watch's root, `rns` prints the node's status through it, and `nosuchcmd` returns the shell's own "command not found" text, all with the fork at `032b69d` built as desktop `0x367ed0` bytes and flashed to `ota_0`, the module relinked to `inst=0x42b60000`/`data=0x3cd60000`/`host=0x3c2e6218` and verified by `modtest call` reporting abi 3, size 52501, entry `0x1ec`. FOUR FAULTS WERE FOUND, EACH BY INSTRUMENTING RATHER THAN READING, and the first two had been invisible from the peer's side exactly as entry 38 described. The session allocation failed silently: `tdsh_session_t` is 19,100 bytes of internal RAM and the pool's largest block is 31,744 straight after boot, so the calloc returned null and the daemon logged only through `ESP_LOGE`, which does not reach `/fs/rns.log` -- the peer saw nothing but a channel exhausting its retries. It now falls back to PSRAM, which is legitimate for plain data and is not the USB-005 stack rule. With the command then reaching the shell, the board rebooted and the coredump named the cause outright, "A stack overflow in task rns has been detected": the node task's stack was 8,192 bytes, sized when it only carried announces and LXMF, and `tdsh_execute_line()` now runs on it; it is 20,480, matching what the desktop gives the same call, and measures 14,940 bytes free after a command. The third fault was ordering, not memory: the daemon sent an unsolicited VersionInfo as the link went ACTIVE, which is before the initiator creates its Channel, so that message consumed sequence 0 unread and the genuine reply at sequence 1 was dropped as "behind" -- which is why the real client answered "Protocol error" every time while a local probe of the same protocol worked. The daemon now replies only when asked. The fourth was cosmetic and would have shipped: `ESP_LOG` forwards to stdout as well as the Log Viewer, so a captured command's first line was `I (23011) rnshd: exec: ls /` with its level colour; `log_hook` now suppresses only the stdout forward while a session owns it and the Log Viewer keeps the record. THE NETWORK FINDING FROM ENTRY 37 DOES NOT HOLD ANY MORE and the correction is recorded rather than worked around: with the VPN off and the default route correct, the watch's broadcasts still reached this host only intermittently, measured with a plain socket on 4242 while the watch reported the same announce being sent, so unicast telnet worked throughout while Reticulum's path table stayed empty. `board set rns.peer <addr>` now points the UDP interface at one peer through a small vendor `forward_host()` setter, and with the watch aimed at this host's WiFi address a path appears within a second on every run. THE 20 SECOND LOG HEARTBEAT THAT MADE THIS VISIBLE WAS REMOVED BEFORE SHIPPING, because it wrote flash every 20 seconds and would have worn the littlefs; the diagnostics kept are the interface byte counters in `rns`, a note per announce carrying tx and rx, slow-loop timing, and a note on every exit path and every send in `run_and_reply()`. ONE CONSEQUENCE IS OWED TO THE NEXT CYCLE: internal free is 41,211 with the node up and the largest contiguous block has fallen from 31,744 to 11,264, so no task needing a 20 KB internal stack can start on this board -- SSH's 18,432-byte server task is one of them, which is a real narrowing of the headroom entry 32 and entry 33 bought and should be measured before any SSH work resumes. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry and one reference record, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules that forbid lists and code blocks, the Status values and the 100-entry limit. The user has not yet tested on the glass and no user verdict is claimed.
+
+#### Next Steps:
+
+THE SHELL IS NOW USABLE AND THREE THINGS SHOULD FOLLOW IT. The first is the authentication decision entry 38 left open: the daemon still lets any peer that can reach the destination run a command on the watch, which is acceptable on a private LAN and not otherwise, so it needs a deliberate answer rather than another cycle of silence. The second is the stack cost just paid: 20,480 bytes on the node task is right for a shell that runs there, but it left the largest internal block at 11,264, so anything that needs a big internal stack -- an SSH server task above all -- must be re-measured before it is assumed possible. The third is that `rns.peer` is now set on the watch to this host's WiFi address `10.10.0.30`, which is a test setting on the operator's board and should be unset or repointed before the watch leaves the bench. Beyond the shell, the queue is unchanged: seeking remains the next named feature cycle with the MP3 estimate to settle first, the status strip's figure is still a static `100%`, MP3 through the DAC is still untested because paths with spaces do not survive the shell, the eight `zzogg_*` files are still to be removed, a decode-margin timer is wanted, the zero-byte `finished` file and `.m3u` playlists are owed, and the DTR/RTS trap and the bootloader-after-`no_reset` routing row remain unrecorded.
+
+#### Files Modified:
+
+None in this repository; the fork carries the change at `032b69d`.
+
+#### Status:
+
+- Build: PASS
+- Deployment: PASS
+- User Test: NOT RUN
+
+---

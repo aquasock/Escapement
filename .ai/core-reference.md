@@ -318,6 +318,7 @@ Topic IDs are the `record_id` prefix. An entry reserves a name; it does not clai
 | How is the LoRa radio driven without the Arduino framework? | RNS | RNS-004 |
 | Where is the LoRa radio wired, and is it alive? | BRD | BRD-007 |
 | Why does the radio answer reads but refuse every mode change into TX or RX? | BRD | BRD-007 |
+| Why does rnsh report Protocol error against a daemon whose link and messages work? | RNS | RNS-005 |
 
 ---
 
@@ -516,6 +517,7 @@ RNS-001: "Reticulum speaks RNode's air framing over LoRa: a one-byte header whos
 RNS-002: "microReticulum's LoRaInterface shares RNode's random high nibble and its 254-byte split threshold, so single-frame packets are byte-identical, but it puts the split flag at bit 3 and spends bits 0-2 on a sequence number, so split packets are NOT compatible with an RNode or rnsd and the flag must move to 0x01"
 RNS-003: "microReticulum already builds and runs on an ESP32-S3 under bare ESP-IDF with no Arduino core, in TinyNode's nanoesp32 port: do not define ARDUINO, shim a handful of Arduino symbols, supply nanosleep, enable C++ exceptions, and register a FileSystemImpl BEFORE Reticulum::start() or it reboot-loops"
 RNS-004: "RadioLib ships an ESP-IDF HAL and an SX126x driver, so the SX126x family can be driven from this port without the Arduino framework or a port of RadioLib"
+RNS-005: "rnsh creates its Channel only after the link is ACTIVE, so a daemon must reply to VersionInfo rather than send one at link establishment or the client drops the reply as out of sequence"
 ```
 
 ---
@@ -2996,6 +2998,20 @@ RNS-004: "RadioLib ships an ESP-IDF HAL and an SX126x driver, so the SX126x fami
     - "jgromes/RadioLib, master: src/hal/ESP-IDF/EspHal.cpp and EspHal.h, listed alongside src/hal/Arduino; src/modules/SX123x, SX126x, SX127x, SX128x"
     - "TinyNode third_party/microReticulum/examples/common/lora_interface/LoRaInterface.h, which includes RadioLib.h under ARDUINO and holds the driver behind a PhysicalLayer pointer"
   verification: "Verified by listing the repository's own tree on 2026-12-06 (core-log entry 26). NOT verified by building it: the ESP-IDF HAL has not been compiled here, and whether it provides everything the SX126x driver needs on this board's SPI and GPIO arrangement is unknown until it is."
+
+- record_id: RNS-005
+  kind: NETWORK
+  topic_id: RNS
+  status: VERIFIED
+  verified_date: 2026-12-07
+  title: "rnsh's initiator creates its Channel only after the link is ACTIVE, so a server must not send on that Channel before the peer asks"
+  statement: "rnsh's initiator (_initiate_link, then initiate) waits for the link to reach RNS.Link.ACTIVE, and only then calls _link.get_channel(), registers the rnsh message types on it, adds its message handler, sends a VersionInfoMessage, and waits up to max(rtt*20, 5) seconds for a VersionInfoMessage in reply. A CHANNEL packet that arrives before get_channel() has no registered MSGTYPE and no handler on the initiator's side, so it is discarded; and a Channel discards an inbound envelope whose sequence is not the next one expected. The two rules combine: a server that sends one unsolicited message as the link goes ACTIVE consumes sequence 0 on a packet the initiator cannot yet receive, so the initiator's expected inbound sequence stays 0 and the server's genuine reply, at sequence 1, is dropped as behind."
+  consequence: "An rnsh-compatible daemon must not offer its version when the link establishes. It must answer the initiator's VersionInfoMessage instead, so that its first outbound Channel message is sequence 0. The symptom of getting this wrong is asymmetric and misleading: a hand-written client that calls get_channel() immediately after ACTIVE receives every message and reports success, while the real rnsh client answers Protocol error on every attempt even though the daemon logs its reply as queued. That asymmetry is why this cost a full cycle after the link, the Channel and the protocol messages were all individually proven working."
+  sources:
+    - "RNS rnsh module, initiator.py: _initiate_link() waits for Link.ACTIVE; initiate() then calls _link.get_channel(), protocol.register_message_types(channel), channel.add_message_handler(), channel.send(protocol.VersionInfoMessage()), and _pq.get(timeout=max(outlet.rtt * 20, 5))"
+    - "RNS/Channel.py: an inbound envelope whose sequence is not the expected next sequence is discarded rather than buffered"
+  verification: "Measured on the T-Watch Ultra on 2026-12-07 (core-log entry 39) against rnsh 0.3.0 speaking to rnsd 1.5.7's RNS 1.5.7. A local probe that implemented the same 0xac00-0xac07 messages received two VersionInfo replies from the daemon, while the real rnsh client reported Protocol error against the same build; removing the daemon's unsolicited VersionInfo at link establishment made the real client succeed and return command output. The sequence-0 mechanism is inferred from the observed behaviour plus the two code rules above rather than traced packet by packet, so the rule to follow is firm and the precise packet-level explanation is consistent inference."
+
 
 ```
 ---
