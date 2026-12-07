@@ -319,6 +319,8 @@ Topic IDs are the `record_id` prefix. An entry reserves a name; it does not clai
 | Where is the LoRa radio wired, and is it alive? | BRD | BRD-007 |
 | Why does the radio answer reads but refuse every mode change into TX or RX? | BRD | BRD-007 |
 | Why does rnsh report Protocol error against a daemon whose link and messages work? | RNS | RNS-005 |
+| Can rnsh give an interactive shell, and what is missing on the watch? | RNS | RNS-006 |
+| Can a Sideband plugin provide a remote shell? | EXT | EXT-007 |
 
 ---
 
@@ -518,6 +520,8 @@ RNS-002: "microReticulum's LoRaInterface shares RNode's random high nibble and i
 RNS-003: "microReticulum already builds and runs on an ESP32-S3 under bare ESP-IDF with no Arduino core, in TinyNode's nanoesp32 port: do not define ARDUINO, shim a handful of Arduino symbols, supply nanosleep, enable C++ exceptions, and register a FileSystemImpl BEFORE Reticulum::start() or it reboot-loops"
 RNS-004: "RadioLib ships an ESP-IDF HAL and an SX126x driver, so the SX126x family can be driven from this port without the Arduino framework or a port of RadioLib"
 RNS-005: "rnsh creates its Channel only after the link is ACTIVE, so a daemon must reply to VersionInfo rather than send one at link establishment or the client drops the reply as out of sequence"
+RNS-006: "rnsh streams stdin/stdout/stderr on stream ids 0/1/2 and sends keystrokes unprompted, so an interactive client needs only a daemon that reads stream 0"
+EXT-007: "Sideband exec()s plugin .py files with its core object, but command plugins are inbound-only and the UI is chat-shaped, so a shell does not belong in a plugin"
 ```
 
 ---
@@ -3011,6 +3015,33 @@ RNS-005: "rnsh creates its Channel only after the link is ACTIVE, so a daemon mu
     - "RNS rnsh module, initiator.py: _initiate_link() waits for Link.ACTIVE; initiate() then calls _link.get_channel(), protocol.register_message_types(channel), channel.add_message_handler(), channel.send(protocol.VersionInfoMessage()), and _pq.get(timeout=max(outlet.rtt * 20, 5))"
     - "RNS/Channel.py: an inbound envelope whose sequence is not the expected next sequence is discarded rather than buffered"
   verification: "Measured on the T-Watch Ultra on 2026-12-07 (core-log entry 39) against rnsh 0.3.0 speaking to rnsd 1.5.7's RNS 1.5.7. A local probe that implemented the same 0xac00-0xac07 messages received two VersionInfo replies from the daemon, while the real rnsh client reported Protocol error against the same build; removing the daemon's unsolicited VersionInfo at link establishment made the real client succeed and return command output. The sequence-0 mechanism is inferred from the observed behaviour plus the two code rules above rather than traced packet by packet, so the rule to follow is firm and the precise packet-level explanation is consistent inference."
+- record_id: RNS-006
+  kind: EXTERNAL
+  topic_id: RNS
+  status: VERIFIED
+  verified_date: 2026-12-07
+  title: "rnsh carries stdin, stdout and stderr as StreamData on stream ids 0, 1 and 2, and the client sends keystrokes unasked"
+  statement: "The rnsh protocol module defines StreamDataMessage with STREAM_ID_STDIN 0, STREAM_ID_STDOUT 1 and STREAM_ID_STDERR 2, a 16-bit header whose low 14 bits are the stream id and whose bit 15 is end-of-stream, and MSGTYPE (0xAC << 8) | 4. The initiator sends whatever it reads from its own stdin as StreamDataMessage(STREAM_ID_STDIN, data, eof) on the channel without waiting for a request, at initiator.py line 433, and it sizes each send to channel.mdu minus StreamDataMessage.HEADER_LEN. The listener side dispatches inbound stream data by stream id and refuses any id other than STDIN on the serving link. ExecuteCommand is MSGTYPE (0xAC<<8)|3 and carries the argv list; CommandExited is (0xAC<<8)|7 carrying the exit code as a bare integer; VersionInfo is (0xAC<<8)|5 carrying (sw_version, protocol_version)."
+  consequence: "A daemon that implements rnsh's ExecuteCommand but ignores stream 0 cannot support an interactive session, and nothing in the protocol tells it so: the client connects, establishes the link, prints that it is waiting for a channel, and silently discards everything typed. Supporting interaction needs no protocol work -- only that the daemon read stream 0 and keep the session alive -- which is why the gap on this port is entirely in the daemon rather than in the wire format. The MDU arithmetic also matters on the serving side: an envelope that exceeds Channel::mdu() is refused outright rather than truncated, so a chunk sized from mdu without subtracting the envelope header loses the head of any reply longer than one message."
+  sources:
+    - "RNS 1.5.7 python package, RNS/Utilities/rnsh/protocol.py: StreamDataMessage stream ids and HEADER_LEN, and the 0xAC-prefixed MSGTYPE set"
+    - "RNS/Utilities/rnsh/initiator.py line 433, which sends StreamDataMessage(STREAM_ID_STDIN, stdin, eof, comp_success)"
+    - "RNS/Utilities/rnsh/session.py, which rejects stream data whose id is not STREAM_ID_STDIN on the serving link"
+  verification: "Read from the installed RNS 1.5.7 tree on 2026-12-07 (core-log entry 42), and exercised end to end against the watch: a client-driven ExecuteCommand returns output, while an interactive client reaches 'Waiting for channel' and then receives nothing because the daemon never reads stream 0."
+
+- record_id: EXT-007
+  kind: EXTERNAL
+  topic_id: EXT
+  status: VERIFIED
+  verified_date: 2026-12-07
+  title: "Sideband loads plugins by exec() and only dispatches inbound commands to them"
+  statement: "Sideband 2.2.0 discovers plugins in the directory named by the `command_plugins_path` configuration key, taking every .py file there, exec()-ing it with SidebandCommandPlugin, SidebandServicePlugin and SidebandTelemetryPlugin bound into the namespace, and instantiating the object the file leaves in `plugin_class`. A command plugin declares a class attribute `command_name` and is called as handle_command(arguments, message) when an inbound LXMF message carries LXMF.FIELD_COMMANDS and the sender passes allow_request_from(); the arguments are shlex.split() of the command string. Plugins are constructed with the SidebandCore object and reach it through get_sideband(), which owns the live Reticulum instance. Command plugins are inbound-only: nothing in the plugin API sends a command outward, although SidebandCore itself has an internal path that packs {LXMF.FIELD_COMMANDS: commands} into an LXMF message and sends it to any destination. Command plugins are only loaded when `service_plugins_enabled` is true, in addition to `command_plugins_enabled`."
+  consequence: "A plugin can run arbitrary Python inside Sideband's process with access to its Reticulum instance, so reachability is not the constraint. The shape is: a command plugin answers commands other peers send to the Sideband user, and the natural interface it offers is a chat message per invocation rather than a terminal. An interactive shell therefore does not belong in a plugin -- Sideband has no terminal widget, and the plugin API has no outbound send to build one on -- whereas a one-shot command interface over chat fits the API as designed. This is why an rnsh-style interactive shell belongs on the watch daemon and not in a Sideband plugin."
+  sources:
+    - "Sideband 2.2.0 AppImage, extracted on this bench; sbapp/sideband/core.py __load_plugins() around line 983 for discovery, exec() and registration, and handle_plugin_command() around line 5690 for the inbound dispatch"
+    - "the same tree's sbapp/sideband/plugins.py, which defines SidebandCommandPlugin.handle_command(arguments) and the get_sideband() accessor"
+    - "the same tree's sbapp/sideband/core.py around line 5271, the internal command-sending path that is not part of the plugin API"
+  verification: "Read from the Sideband 2.2.0 AppImage on this bench on 2026-12-07 (core-log entry 42). NOT exercised: no plugin was written or loaded, and Sideband was not launched during this cycle, so the discovery and dispatch behaviour is read rather than observed. TinyNode's own history records Sideband connecting to and chatting with that board, which confirms the LXMF side works but says nothing about plugins."
 
 
 ```
@@ -3045,7 +3076,7 @@ RNS-005: "rnsh creates its Channel only after the link is ACTIVE, so a daemon mu
 - A `core-syntax.md` audit is required whenever this file changes, per `.ai/core.md`.
 
 ```yaml
-last_reviewed: 2026-12-06
+last_reviewed: 2026-12-07
 ```
 
 ---

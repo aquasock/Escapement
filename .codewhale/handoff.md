@@ -52,6 +52,46 @@ watch announces `tinydesk.watch`; different destinations, same identity. The
 RNS `rnsh` source is under the **Reticulum License, NOT GPL-compatible**: read
 it as a spec, implement from the MIT Python reference.
 
+## INTERACTIVE SHELL: ROUTE DECIDED, NOT BUILT (2026-12-07, entry 42)
+
+**No source changed in that cycle.** The decision: an interactive shell belongs
+in the watch daemon, NOT in a Sideband plugin.
+
+**Sideband plugin system is real but the wrong layer.** `.py` files in
+`command_plugins_path` are `exec()`d in Sideband's own process with
+`SidebandCore`; `handle_command(arguments, message)` fires on inbound
+`LXMF.FIELD_COMMANDS`. But command plugins are INBOUND-ONLY, the UI is chat
+(no terminal), and `service_plugins_enabled` must ALSO be on for them to load.
+
+**The wire protocol is already complete.** rnsh sends keystrokes as
+`StreamDataMessage(STREAM_ID_STDIN=0, ...)` (initiator.py:433); stdout=1,
+stderr=2. TinyDesk Shell already has `tdsh_interactive_readline()` -- the SSH
+path loops on it. **The only gap is that rnshd never reads stream 0.**
+
+**THE TRAP: the obvious fix deadlocks.** `rnshd_poll()` runs on the node task;
+a blocking readline stops `Reticulum::loop()`, so no packets arrive, so no
+keystrokes arrive. A separate shell task needs ~20 KB contiguous internal --
+exactly what retired SSH (node leaves 11,264).
+
+**The design to build:** non-blocking state machine on the node task. Keep one
+`tdsh_session_t` alive per link, append stream-0 bytes to a line buffer without
+blocking, execute on CR, reply on stream 1 with a prompt, detach on link close.
+No new task, no extra RAM, and it gives `cd`/variable persistence.
+Known limit: a long command still stalls the node loop (already true).
+
+**Bench setup that works right now** (operator-confirmed):
+`~/.reticulum-watch/config` -> UDP 4242 at the watch (10.10.0.18).
+`rnsh --rnsconfig ~/.reticulum-watch 96b84dea35ca50625fc435dee468b2fe -- ls /`
+No `rnsd` needed. **ONE COMMAND PER INVOCATION** -- no interactive session yet.
+
+**If it says `Path not found`:** the path lapsed, not a code fault. The watch
+announces at boot then every 30-180 min and does NOT answer path requests. Run
+`rns announce` in the watch Terminal or reboot it.
+
+**Reference gained:** RNS-006 (rnsh stream protocol), EXT-007 (Sideband
+plugins). Both VERIFIED but read-not-exercised -- no plugin written, Sideband
+not launched.
+
 ## A SESSION IS FREE; LONG REPLIES WERE BEING TRUNCATED (2026-12-07, entry 41)
 
 **Does rnsh raise internal RAM? No, measurably flat.** Held link, five commands,
