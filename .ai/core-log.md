@@ -897,3 +897,33 @@ None in this repository; the fork carries `main/reti.cpp`, `main/CMakeLists.txt`
 - User Test: N/A
 
 ---
+
+## 31 COMMIT Unreleased 2026-12-06T17:20:00-07:00
+
+#### Coming From:
+
+Unreleased 490c658
+
+#### Purpose:
+
+Start the Reticulum node when the shell is ready instead of before it exists, so `rns.autostart` can be honoured without starving the desktop, which is what entry 29 left as the one structural fix.
+
+#### Outcome:
+
+THE NODE NOW STARTS AT BOOT AND THE WATCH IS STILL A WATCH. The start moved from `link_init()`, which runs before the shell task exists, to `board_shell_task_ready()`, which the shell bridge calls the moment its task has been created -- the distinction entry 29 measured, where a node started early takes the internal RAM the shell's own 20,480-byte stack then cannot find. THE HOOK HAD TO BECOME PORT-WIDE. It already had an owner: `usbhost.c` defined it to gate its USB audio worker, so a second strong definition was a duplicate symbol and the link failed. Since the moment is a property of the port rather than of USB, `link_twatch.c` now owns the strong definition, dispatches to a new `usbhost_mark_shell_ready()`, and then starts the node; `usbhost.h` documents that split. THE OVERRIDE NEEDS AN EXPLICIT LINKER FLAG AND THAT IS TOL-009 EXACTLY. The weak definition lives in `ports/esp_idf/app/tdsh_bridge_esp.c`, an object the link already includes, so it satisfies every reference on its own and a strong definition in the archive is never fetched; `-Wl,--undefined=board_shell_task_ready` forces the member out, and `nm` on the linked image shows `T` rather than `W`, which is the check the record prescribes. THE NODE'S STACK CAME DOWN AGAIN, FROM 16,384 TO 12,288, on two measurements rather than one: the high-water mark says 3,408 bytes are used, and the largest free internal block immediately after the shell's stack is taken is what decides whether a task can be created at all, so a stack at the old size was not guaranteed even where the free count looked sufficient. The boot log records the moment it happens: `shell task ready: int free=57195 largest=31744`, against 18,551 free once the node is online. VERIFIED ACROSS A REAL REBOOT, NOT A RESTART. After the flash and then an explicit `reboot`, the board answered ping at 0 percent loss, the desktop came up with a working Terminal and telnet, `rns` reported `state online` with both addresses, and the node had already accepted 4 announces from 2 peers without any help. A full two-way LXMF exchange then succeeded with the Python reference client: `boot-time node test` sent OPPORTUNISTIC, a delivery proof in 0.5 seconds, and the reply `TinyDesk watch heard you: boot-time node test`. A STALE DAEMON COST THIS CYCLE MOST OF ITS TIME AND THE CAUSE WAS FOUND RATHER THAN WORKED AROUND. The end-to-end test failed at first with `NO REPLY`, and the daemon log carried the line entry 30 already recorded as the tell -- `started rnsd connected to another shared local instance`. The earlier attempts to clear it with `pkill -f bin/rnsd` never touched it, because the process holding the abstract unix socket `@rns/default` was a `python3.12` from the SYSTEM installation, left over from a cycle that used the system package, while the venvs are 3.14. `ss -xlp` named the pid, and only then was the port and the socket actually free. THE LESSON IS SPECIFIC AND BELONGS IN THE RECORD: kill by what holds the socket, not by the name of the binary that usually does, and check `ss -xlp | grep rns` before believing a Reticulum test. THE APP IMAGE IS NOW 3,534,160 BYTES with 13 percent of the slot free, and the audio module was relinked for the fifth time this session and `music` re-verified at 192,000 frames with 0 errors. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules, the Status values, the numbering after entry 30 and the 100-entry limit.
+
+#### Next Steps:
+
+THE WATCH IS NOW REACHABLE WITHOUT ANYONE TOUCHING IT, which was the point, and the next step is to make it worth reaching. Command dispatch in the delivery callback is a small change and a large payoff: the message body is already in hand there, so `ping`, `status` and `music` routed through the existing shell command table would make the watch answer questions rather than echo them, and that is the shape a phone running Sideband can actually use. THE NODE IS STILL NOT STARTED ON A BOARD WITH NO NETWORK AT BOOT: its task waits up to ten minutes for the link and then reports `no network after 10 minutes`, which is correct but means a watch booted away from an access point needs a restart once it is in range. THE RADIO IS THE OTHER HALF AND IS UNCHANGED: BRD-007 has the part alive and its TCXO requirement measured, and RNS-002 has the split-flag correction microReticulum's LoRaInterface needs to talk to an RNode. THE TEST HARNESS SHOULD BE KEPT rather than rebuilt each cycle: the Python LXMF client, the fresh-config rule, and the socket-ownership check above are the whole of it. THE WATCH WAS LEFT IN ITS DAILY STATE with the node ON at boot and the rest unchanged -- `audio.out = speaker`, `usb.host = 0`, `usb.dac = 0` -- and `music` verified. THE REST OF THE QUEUE IS UNCHANGED: seeking remains the next named feature cycle with the MP3 estimate to settle first, the status strip's figure is still a static `100%`, MP3 through the DAC is still untested because paths with spaces do not survive the shell, the shell's quoting is the defect underneath, the eight `zzogg_*` files are still to be removed, a decode-margin timer is wanted, the zero-byte `finished` file and `.m3u` playlists are owed, and the DTR/RTS trap and the bootloader-after-`no_reset` routing row remain unrecorded.
+
+#### Files Modified:
+
+None in this repository; the fork carries `main/link_twatch.c`, `main/usbhost.c`, `main/usbhost.h`, `main/reti.cpp`, `main/reti.h`, `main/CMakeLists.txt` and `modules/moddata.at` at `9694879`.
+
+#### Status:
+
+- Build: PASS
+- Deployment: PASS
+- User Test: NOT RUN
+
+---

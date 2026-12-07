@@ -186,13 +186,26 @@ while a PC client's own address does. Kill every `rnsd`, use a fresh config
 directory or `share_instance = No`. The daemon says so in a line that is easy to
 skim: *"started rnsd connected to another shared local instance"*.
 
-**START IT WITH `rns up`, NOT AT BOOT.** `rns.autostart` must stay off for now:
-`link_init()` runs before the shell task exists, Reticulum takes ~18 KB of
-internal RAM, and the shell's 20,480-byte contiguous stack then cannot be
-allocated — the desktop paints but Terminal and telnet never come up. Proper
-fix (not done): start the node after `board_shell_task_ready()`.
+**IT NOW STARTS AT BOOT AND THE DESKTOP IS FINE — verified across a real
+reboot.** The start moved to `board_shell_task_ready()`, which fires after the
+shell's own stack exists. `link_twatch.c` owns that hook and dispatches to
+`usbhost_mark_shell_ready()` then the node; `usbhost.c` used to own it.
+`-Wl,--undefined=board_shell_task_ready` forces the override out (TOL-009) —
+**`nm` must show `T`, not `W`.** Node stack is 12,288 (3,408 measured in use).
 
-**THE CRASH THAT HID THIS: an exception with no unwinder.** `register_
+**THE STALE-DAEMON TRAP — kill by SOCKET, not by binary name.** A leftover
+`rnsd` on the abstract unix socket `@rns/default` makes any new daemon attach to
+it instead of opening the UDP interface, and the symptom is "the watch never
+appears" while a PC client's own address does. The daemon says so:
+*"started rnsd connected to another shared local instance"*. `pkill -f bin/rnsd`
+missed it because the culprit was a **`python3.12` system install** while the
+venvs are 3.14. Always:
+
+```
+ss -xlp | grep rns      # who holds @rns/default
+```
+
+**THE CRASH THAT HID THIS: an exception with no unwinder.****THE CRASH THAT HID THIS: an exception with no unwinder.** `register_
 destination()` was called explicitly but `Destination`'s ctor already calls it,
 so it threw, and with exceptions off that reached `__wrap___cxa_allocate_
 exception` → `abort()`. Coredump named task `rns`, `reti.cpp:612`.
