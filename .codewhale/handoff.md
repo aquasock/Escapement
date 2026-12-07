@@ -52,6 +52,50 @@ watch announces `tinydesk.watch`; different destinations, same identity. The
 RNS `rnsh` source is under the **Reticulum License, NOT GPL-compatible**: read
 it as a spec, implement from the MIT Python reference.
 
+## BOTH BOARDS ON ONE TRANSPORT NODE (2026-12-07, entry 45) -- READ FIRST
+
+**Sideband reaches the watch AND TinyNode at once.** Fork `f836d0a`.
+
+**How the split works** (`~/.reticulum` on this host):
+```
+enable_transport = Yes        <- required, or the instance will not forward
+[[TinyNode UDP]]    listen 4242 -> 10.10.0.37:4242   (untouched)
+[[T-Watch Ultra UDP]] listen 4243 -> 10.10.0.18:4242
+```
+Watch side: `board set rns.peer 10.10.0.42:4243`. A bare host still means 4242.
+Separate config for the watch alone: `~/.reticulum-watch` (listen 4243).
+
+**Why ports differ:** one UDPInterface forwards to one address:port and only
+one process can own a port. `forward_port()` added to the vendored
+UDPInterface beside `forward_host()`.
+
+**Reliability: 25/25 commands** after a power cycle (8 paced + 6 back-to-back
++ 10 soak + 1 LXMF). Heap steady 40,655, no drift.
+
+**OPEN DEFECT -- the node wedged once** mid-cleanup: ping answered, interface
+rx froze, link establishment failed until a power cycle. NOT explained. Two
+candidates: traffic volume (argued against by the 25 successes) and
+`cat /rns.log` returning exactly 8,192 bytes (the capture cap) right before it
+failed. Next attempt should test a >8 KB `cat` with USB attached so the
+coredump can be read.
+
+**OWED: THE 16 MB BACKUP.** Not taken -- the watch was unplugged and only the
+TinyTang enumerated. `moddata.at` is ALSO stale (`app=3417808`, image is
+`0x3428c0`); `modtest call` still returns 0 at `0x42b30000` so the module
+works, but re-run `make modaddr` with USB attached and do not trust the file.
+
+**Operational limits found:** one rnsh command line is capped by the Channel
+MDU (`rm` of 34 paths refused: `444 > 431`) -- split bulk deletes. A shell
+`cat` returns at most 8,192 bytes.
+
+**Watch filesystem is CLEANED:** `/root` = `Apps Desktop Start menu boot.py mnt
+modaddr.txt`; `/sd` = `TinyDesk README.md fsbak media bios saves states shots
+diag`; `/sd/media/audio` = four tone fixtures + `Artists` + `Various` (the eight
+`zzogg_*` are finally gone, owed since entry 71).
+
+**Corrected:** the `&1` in `ls /root` was NEVER an escape leak -- raw capture
+showed zero ESC bytes; it is a real 322-byte file. Deleted.
+
 ## REBOOT LOOP FIXED; rns.peer MUST MATCH THE ROUTE (2026-12-07, entry 44)
 
 **The board reboot-looped from a Sideband message.** Coredump:
