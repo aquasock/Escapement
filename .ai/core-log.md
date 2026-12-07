@@ -1359,3 +1359,32 @@ None in this repository; the fork carries the change at `f836d0a`.
 - User Test: PASS
 
 ---
+## 46 COMMIT Unreleased 2026-12-07T14:26:06-07:00
+
+#### Coming From:
+
+Unreleased f8c84b6
+
+#### Purpose:
+
+Take the full 16 MB backup entry 45 could not, and refresh the stale module address record while the watch was on USB.
+
+#### Outcome:
+
+THE BACKUP IS TAKEN AND VERIFIED, AND THE MODULE RECORD THAT WAS STALE IS NOW CORRECT. The watch enumerated as `/dev/ttyACM0` with MAC `80:45:6B:46:DF:54`, matching the address the board has carried since entry 23, and the full flash was read to `~/twatch-backup/working-2026-12-07-transport-node.bin` at 16,777,216 bytes exactly. Its digest is `aba3d5940a67ccbcfa01640bb83cad8d9adc66c3ed370310ed0adee0748d66c8`, recorded beside it in `.sha256`. IT WAS CHECKED TO BE A REAL IMAGE RATHER THAN A SUCCESSFUL READ OF NOTHING, which is the failure mode a bare exit code hides: the partition table at `0x8000` carries the `aa50` magic and names all nine partitions at the addresses this project expects -- `ota_0` at `0x020000` of `0x3e0000`, `ota_1` at `0x400000`, `coredump` at `0x7e0000`, `otadata` at `0x7f0000`, `storage` at `0x800000` of `0x400000`, `modules` at `0xc00000` and `moddata` at `0xe00000` -- and the app image at `0x20000` begins with the `0xe9` magic an ESP32-S3 application image requires. THE MODULE RECORD IS REFRESHED AND THE EARLIER INFERENCE IS CONFIRMED. Entry 45 recorded that `moddata.at` said `app=3417808` while the flashed image was `0x3428c0`, and guessed that the growth stayed inside one 64 KiB MMU page so the mapping never moved. Re-reading the addresses from the board with `read_modaddr.py` returned `inst=0x42b30000` and `data=0x3cd30000` -- byte-identical to what was already recorded -- with `app` corrected to `3418304`. So the guess was right and it is now measured rather than inferred: the module was never at risk, only its record was. `check_addr_fresh.py` passes against the current image, and `modtest call` still returns 0 through entry `0x42b301ec` at `0x42b30000` after the esptool reads and resets, so the board and the blob are both intact. THE BACKUP NAME FOLLOWS THE EXISTING CONVENTION in `~/twatch-backup/`, where the date and the distinguishing state are in the filename; `working-2026-12-07-transport-node.bin` records that this is the image carrying the LXMF command console, the deferred-execution stack fix, the port split and the cleaned filesystem, which is a materially different board state from `working-2026-12-06-rnsh-partial.bin` and worth being able to return to independently of it. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and the entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules, the Status values and the 100-entry limit. No source changed in this cycle so no build or deployment was performed, and no user verdict is claimed.
+
+#### Next Steps:
+
+THE BACKUP OWED BY ENTRY 45 IS CLOSED and the module record with it, so the board is in a state that can be restored. THE WEDGE FROM ENTRY 45 REMAINS THE ONE UNEXPLAINED FAULT and is now cheap to investigate, because the cable is attached and the coredump partition is inside the backup just taken: running a `cat` on a file larger than the 8,192-byte capture cap once, then reading `0x7e0000`, would either reproduce it and name the cause or rule that candidate out and leave traffic volume as the remaining one. That is worth doing before any further work that sends the board many messages in a row. THE ANNOUNCE INTERVAL IS STILL THE LARGEST USABILITY ITEM for the transport node built in entry 45: a board is visible to Sideband only while its announce is recent, the watch announces every 30 to 180 minutes and TinyNode on its own schedule, so a contact that appears missing is usually a lapsed announce rather than a fault -- and that is the same limit both clients keep hitting. THREE OWED ITEMS CARRY FORWARD UNCHANGED: there is no authentication on either the rnsh daemon or the LXMF command path, so any reachable peer runs text as root and `board set lxmf.shell 0` is the only mitigation; an identity allowlist would make both presentable; and the Network app still lists a dead SSH/SFTP row. Beyond the shell the queue is as it was: seeking remains the next named feature cycle with the MP3 estimate to settle first, the status strip's figure is still a static `100%`, MP3 through the DAC is still untested, a decode-margin timer is wanted, and the zero-byte `finished` file and `.m3u` playlists are owed.
+
+#### Files Modified:
+
+None in this repository; the fork carries the change at `029708d`.
+
+#### Status:
+
+- Build: N/A
+- Deployment: N/A
+- User Test: N/A
+
+---

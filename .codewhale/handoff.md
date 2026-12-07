@@ -52,7 +52,28 @@ watch announces `tinydesk.watch`; different destinations, same identity. The
 RNS `rnsh` source is under the **Reticulum License, NOT GPL-compatible**: read
 it as a spec, implement from the MIT Python reference.
 
-## BOTH BOARDS ON ONE TRANSPORT NODE (2026-12-07, entry 45) -- READ FIRST
+## BACKUP TAKEN; MODULE RECORD FIXED (2026-12-07, entry 46)
+
+**16 MB backup: `~/twatch-backup/working-2026-12-07-transport-node.bin`**
+16,777,216 bytes, sha256 `aba3d5940a67ccbcfa01640bb83cad8d9adc66c3ed370310ed0adee0748d66c8`
+(`.sha256` beside it). **Verified as a real image, not a successful read of
+nothing**: partition table `aa50` magic with all nine partitions at the
+expected offsets, app image at `0x20000` starting `0xe9`.
+
+**`moddata.at` refreshed** (fork `029708d`): `inst=0x42b30000` and
+`data=0x3cd30000` did NOT move, so the entry-45 inference was right -- the
+growth stayed inside one 64 KiB MMU page and the module was never at risk.
+Only `app` was stale, now `3418304`. `check_addr_fresh.py` passes,
+`modtest call` returns 0.
+
+**Watch is PLUGGED IN as `/dev/ttyACM0`** right now (MAC `80:45:6B:46:DF:54`).
+
+**Next, now cheap:** the unexplained wedge from entry 45. Run one `cat` on a
+file bigger than the 8,192-byte capture cap and read `0x7e0000`; the coredump
+partition is in the backup just taken, so there is a known-good state to
+return to.
+
+## BOTH BOARDS ON ONE TRANSPORT NODE (2026-12-07, entry 45)
 
 **Sideband reaches the watch AND TinyNode at once.** Fork `f836d0a`.
 
