@@ -186,6 +186,31 @@ while a PC client's own address does. Kill every `rnsd`, use a fresh config
 directory or `share_instance = No`. The daemon says so in a line that is easy to
 skim: *"started rnsd connected to another shared local instance"*.
 
+**INTERNAL RAM: 53,855 FREE WITH THE NODE UP — measured, after
+`CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL` went 4096 → 1024** (in BOTH `sdkconfig`
+and `sdkconfig.defaults`; TOL-008).
+
+```
+              before      after
+internal free 30,711      53,855
+largest block 15,872      31,744
+DMA free      23,183      46,327
+min-free         203      53,055
+```
+
+**WHAT ELSE TAKES INTERNAL RAM, measured not guessed**, in order: a
+**32,768-byte block that is `SPIRAM_MALLOC_RESERVE_INTERNAL`** (deliberate margin,
+not a leak — leave it); **~69 KB of task stacks** across 22 tasks with the shell's
+20,480 the largest and the node's 8,192 far down; then the sub-4 KB `malloc()`
+policy, which is what this cycle changed.
+
+**NOT MEASURED: the PSRAM latency this traded.** `gbcbench` and `memlat` are slot B
+and Linux-era commands and are not in the desktop image. Nothing regressed
+observably (`music` 192,000 frames, `dcheck fb_bad=0 shown_bad=0, node online),
+but no timing was taken. Compare against EMU-022's 7,915/7,886 us if it matters.
+
+**SSH is still probably short**: its floor is 65,536 and the pool has 53,855.
+
 **RETICULUM'S HEAP LIVES IN PSRAM — 12.5 KB of internal RAM given back.**
 `RNS_DEFAULT_ALLOCATOR` and `RNS_CONTAINER_ALLOCATOR` are both
 `RNS_PSRAM_ALLOCATOR` (2) with `BOARD_HAS_PSRAM=1`, set PUBLIC in

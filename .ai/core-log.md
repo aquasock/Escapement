@@ -957,3 +957,33 @@ None in this repository; the fork carries `main/reti.cpp`, `main/CMakeLists.txt`
 - User Test: NOT RUN
 
 ---
+
+## 33 COMMIT Unreleased 2026-12-06T18:05:00-07:00
+
+#### Coming From:
+
+Unreleased 04c5de7
+
+#### Purpose:
+
+Find what besides Reticulum was consuming internal RAM, after the operator noticed the watch at about 19 KB free, and reclaim it if a measured change could do so safely.
+
+#### Outcome:
+
+THE INTERNAL POOL IS 23 KB LARGER AND NOTHING BROKE. `CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL` was 4096, which told plain `malloc()` to prefer internal RAM for every allocation under 4 KB; setting it to 1024 gives most of that back. THE MEASUREMENTS, TAKEN ON THE BOARD BEFORE AND AFTER WHILE THE NODE RAN, are 30,711 bytes internal free before against 53,855 after, with the largest contiguous block doubling from 15,872 to 31,744, DMA free from 23,183 to 46,327, and the since-boot low-water mark rising from 203 bytes to 53,055. THE LARGEST BLOCK MATTERS AS MUCH AS THE TOTAL, and it is the number that explains why this change is worth more than it looks: an allocation needs one contiguous run, and 15,872 was already below the 20,480 a shell task stack asks for, which is why entry 29's node start had to wait for the shell rather than the shell waiting for anything. The band that actually moved confirms the mechanism: blocks of 3 KB to 4 KB fell from 21 blocks and 73,368 bytes to 13 and 42,088, which is 28 percent of internal RAM released. WHAT WAS TAKING THE SPACE, MEASURED RATHER THAN GUESSED: 255,644 bytes used across 439 blocks, and the three largest single items are not the node at all. The biggest is a 32,768-byte block that is `CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL`, an IDF reserve held so internal-only allocations still succeed when general malloc prefers PSRAM -- a margin this board has earned twice, in USB-005 and AUD-003. Then 69 KB of task stacks across 22 tasks, the shell's 20,480 the largest and the node's 8,192 well down the list. Then the sub-4 KB malloc policy above, which was the only one of the three that could be changed without spending a safety margin or re-arguing a stack size that entry 41 already had to raise. THE CHANGE WAS MADE IN BOTH `sdkconfig` AND `sdkconfig.defaults`, because TOL-008 records that a setting living only in the generated file disappears silently when it is regenerated -- that is what dropped the coredump capture and cut the ISR stack in a past cycle. The value was confirmed in the built `sdkconfig.h` rather than assumed from the edit. DMA ALLOCATIONS ARE NOT AFFECTED and the reason is mechanical rather than hopeful: `heap_caps_malloc(MALLOC_CAP_DMA)` requests DMA-capable memory explicitly, and this setting only changes what plain `malloc()` prefers. The Kconfig's own help text bounds the risk in the same direction -- a preference with fallback to the non-preferred region, so the change moves allocations rather than failing them. VERIFIED AFTER THE FLASH: `music` played 192,000 frames with 0 errors and 0 short writes, `dcheck` reported `fb_bad=0 shown_bad=0` on a full repaint, and the node came up online with its LXMF address and 4,952 bytes of stack free. THE STALE-MODULE GUARD CAUGHT THE REBUILD, which is worth recording because it is the mechanism working as designed rather than a fault: `music` reported `module linked for inst 42b40000 data 3cd40000 host 3c2d55f0, live 42b40000 3cd40000 3c2d56b8`, so the audio blob was relinked and reflashed before anything was concluded about audio. ONE THING THAT COULD NOT BE MEASURED AND IS NOT CLAIMED: the change moves small allocations onto PSRAM, which is slower than internal RAM, and this cycle has no before-and-after figure for that latency. The tools that would give one -- `gbcbench` and `memlat` -- are slot B and Linux-era commands and are not in the desktop image, so the honest statement is that no regression was OBSERVED in the display, audio or node behaviour and no latency was MEASURED. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules, the Status values, the numbering after entry 32 and the 100-entry limit.
+
+#### Next Steps:
+
+MEASURE THE LATENCY THIS MOVED, because the risk is real even though nothing broke. `gbcbench` is the right instrument and it lives in slot B; either boot slot B and run it, or add a small desktop-side allocation benchmark, and compare against the 7,915-7,886 us figures EMU-022 records for the Game Boy run. Without that figure the change is a measured memory win with an unmeasured cost, which is what this entry says and should keep saying. SSH IS STILL THE OPEN QUESTION THE HEADROOM WAS WANTED FOR: the floor is 65,536 bytes of internal RAM and the pool now has 53,855 free, so `ssh start` with the node up is closer than it was and still probably short -- measure it rather than infer it, since the check happens before the server's own footprint exists (SOC-006). THE 32,768-BYTE RESERVE IS THE NEXT LARGEST LEVER and is deliberately untouched: lowering `SPIRAM_MALLOC_RESERVE_INTERNAL` would free it, and it is the margin that keeps internal-only allocations from failing when PSRAM is preferred, so it wants a reason rather than a number. THE SHELL'S 20,480-BYTE STACK IS THE OTHER, and entry 41 already tried 16,384 and had to raise it after MicroPython drove the worst case to 12,660. COMMAND DISPATCH IN THE LXMF CALLBACK REMAINS THE NEXT USEFUL FEATURE. THE RADIO IS UNCHANGED: BRD-007 has the part alive with its TCXO requirement measured and RNS-002 has the split-flag correction for RNode compatibility. THE WATCH WAS LEFT IN ITS DAILY STATE with the node ON at boot, `audio.out = speaker`, `usb.host = 0`, `usb.dac = 0`, and `music` verified. THE REST OF THE QUEUE IS UNCHANGED: seeking remains the next named feature cycle with the MP3 estimate to settle first, the status strip's figure is still a static `100%`, MP3 through the DAC is still untested because paths with spaces do not survive the shell, the shell's quoting is the defect underneath, the eight `zzogg_*` files are still to be removed, a decode-margin timer is wanted, the zero-byte `finished` file and `.m3u` playlists are owed, and the DTR/RTS trap and the bootloader-after-`no_reset` routing row remain unrecorded.
+
+#### Files Modified:
+
+None in this repository; the fork carries `sdkconfig` and `sdkconfig.defaults` at `7a3db14`.
+
+#### Status:
+
+- Build: PASS
+- Deployment: PASS
+- User Test: NOT RUN
+
+---
