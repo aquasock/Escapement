@@ -186,6 +186,23 @@ while a PC client's own address does. Kill every `rnsd`, use a fresh config
 directory or `share_instance = No`. The daemon says so in a line that is easy to
 skim: *"started rnsd connected to another shared local instance"*.
 
+**LICENCE: BOTH REPOS ARE GPL-3.0 (2026-12-06).** Fork `bc9917f`/`07d1cac`:
+`LICENSE` = GPL-3.0, `LICENSE-MIT` = upstream TinyDesk MIT notice preserved,
+`THIRD-PARTY.md` = every vendored tree credited by AUTHOR and licence.
+Escapement `570db43`: GPL-3.0, `LICENSE` added (there was none before).
+
+The old MIT claim was wrong — microLXMF is **GPL-3.0-only** and
+wolfSSL/wolfSSH are **GPLv3-or-later**, so the firmware was always a GPL work.
+
+**OPEN, UNRESOLVED: gnuboy and nofrendo are stock GPL-2.0 with no "or later"
+grant, and slot B links them beside GPL-3.0-only microLXMF.** Named in both
+`THIRD-PARTY.md` and the Escapement README rather than glossed. Needs upstream
+confirmation, a replacement core, or separate slot B terms.
+
+**Leviculum is AGPL-3.0-or-later — design reference ONLY, no code copied.**
+Port `Channel` from the **MIT Python reference** (RNS/Channel.py), which keeps
+the AGPL out of the tree and gives the same conformance oracle.
+
 **SSH: STARTS, BUT THE HANDSHAKE FAILS — PRE-EXISTING, NOT THIS SESSION.**
 The 64 KB floor is **3.4x actual**: SSH costs 18,964 bytes internal (53,399
 before start, 34,435 after), and the check counts a 20,480-byte shell stack that

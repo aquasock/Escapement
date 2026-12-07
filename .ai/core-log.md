@@ -1017,3 +1017,34 @@ None in this repository; the fork is unchanged at `7a3db14` because every experi
 - User Test: N/A
 
 ---
+
+## 35 COMMIT Unreleased 2026-12-06T19:20:00-07:00
+
+#### Coming From:
+
+Unreleased 93b0ea4
+
+#### Purpose:
+
+Settle the licensing of both repositories on the operator's instruction to be GPL-3.0, after an audit of the vendored dependencies showed the fork's MIT declaration was wrong and this repository had no declaration at all.
+
+#### Outcome:
+
+BOTH REPOSITORIES ARE NOW GPL-3.0 AND THE FORK'S MIT CLAIM IS CORRECTED. The audit that prompted it found the fork declaring MIT while linking microLXMF, which is GPL-3.0-only, and wolfSSL with wolfSSH, which are GPLv3-or-later -- so the combined firmware was always a GPL work and the MIT label had been inaccurate since the LXMF cycle, not merely since this one. The fork now carries the verbatim GPL-3.0 text as `LICENSE`, the upstream TinyDesk MIT notice preserved as `LICENSE-MIT` because MIT requires that notice to travel with the code it covers, and a `THIRD-PARTY.md` that credits every vendored tree by author and licence rather than by project name alone. This repository had no licence file at all and its README said so plainly, asking someone to decide; GPL-3.0 is that decision and the file is now present. THE CREDITS ARE THE PART THAT MATTERED MOST and they name people rather than repositories: Chad Attermann for microReticulum (Apache-2.0) and microLXMF (GPL-3.0-only, Torlando Tech LLC); Mark Qvist for Reticulum itself, whose Python reference is MIT and is the normative source where this project needs wire behaviour; Rhys Weatherley for the Crypto library that Chad Attermann's 2024 fork derives from; hideakitai for MsgPack, ArxContainer, ArxTypeTraits and DebugLog; Benoit Blanchon for ArduinoJson; Kevin Ahrendt for micro-flac; wolfSSL Inc. for wolfSSL and wolfSSH; JustBurn for PokeMini; and laguna and retro-go for gnuboy. The font attributions already in the README were carried across rather than restated. EVERY DEPENDENCY'S LICENCE WAS READ FROM ITS OWN FILE rather than assumed, and the result is that Apache-2.0, MIT, GPL-3.0-only, GPLv3-or-later and GPL-3.0-or-later all combine into GPL-3.0 cleanly. Leviculum was read for how `Channel` behaves and is named in `THIRD-PARTY.md` as a design reference with no code copied from it, which is the position both its AGPL-3.0-or-later licence and this project's intent require. ONE QUESTION IS RECORDED AS UNRESOLVED RATHER THAN CLOSED. gnuboy and nofrendo ship a stock GPL-2.0 `COPYING` with no per-file grant and no statement of any later version in their sources or READMEs, which read strictly means GPL-2.0-only; slot B links both beside GPL-3.0-only microLXMF, so that image's licence position cannot satisfy both at once. This is pre-existing, it is not introduced by the move to GPL-3.0, and it is named in both the fork's `THIRD-PARTY.md` and this repository's README instead of being smoothed over. Resolving it needs upstream confirmation of an or-later grant, a replacement core, or slot B distributed separately. NO FIRMWARE CHANGED in this cycle: no source file was touched, nothing was built, and the watch continues to run the image entry 33 deployed. The image therefore remains GPL-3.0 in substance; what changed is that its packaging now says so. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected, core.md is confirmed unchanged, and this entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules, the Status values, the numbering after entry 34 and the 100-entry limit.
+
+#### Next Steps:
+
+THE GNUBOY AND NOFRENDO QUESTION IS THE ONE LICENSING ITEM THAT NEEDS WORK, and it is small and specific: confirm from retro-go or the original authors whether the grant is GPL-2.0-or-later, and if it is, record the confirmation with its source so the question stops being reopened. If it is not, slot B either needs a core under a compatible licence or needs its own distribution terms, and that is a decision for the operator rather than the agent. NOTHING ELSE IN THIS CYCLE BLOCKS ANYTHING: the firmware builds, flashes and runs exactly as it did, and the watch was left in its daily state with the node on at boot, `audio.out = speaker`, `usb.host = 0` and `usb.dac = 0`. THE CHANNEL WORK THE OPERATOR APPROVED REMAINS THE NEXT ENGINEERING CYCLE and its licensing path is now clear: the Python reference is MIT, so `Channel` is ported from that rather than from Leviculum, which keeps the AGPL out of the tree entirely. The operator's three decisions on it stand -- keep it in this repository for now, credit everyone used, and start with stop-and-wait rather than a full sliding window. THE OTHER OPEN ENGINEERING ITEM IS THE wolfSSH HANDSHAKE that fails at `SSH2_MSG_KEX_ECDH_REPLY`, isolated in entry 34 to the crypto rather than to memory, ciphers or the allocation policy. THE RADIO IS UNCHANGED: BRD-007 has the part alive with its TCXO requirement measured and RNS-002 has the split-flag correction for RNode compatibility. THE REST OF THE QUEUE IS UNCHANGED: seeking remains the next named feature cycle with the MP3 estimate to settle first, the status strip's figure is still a static `100%`, MP3 through the DAC is still untested because paths with spaces do not survive the shell, the shell's quoting is the defect underneath, the eight `zzogg_*` files are still to be removed, a decode-margin timer is wanted, the zero-byte `finished` file and `.m3u` playlists are owed, and the DTR/RTS trap and the bootloader-after-`no_reset` routing row remain unrecorded.
+
+#### Files Modified:
+
+- `README.md`
+- `LICENSE`
+
+#### Status:
+
+- Build: N/A
+- Deployment: N/A
+- User Test: N/A
+
+---
