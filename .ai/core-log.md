@@ -1185,3 +1185,32 @@ None in this repository; the fork carries the change at `032b69d`.
 - User Test: NOT RUN
 
 ---
+## 40 COMMIT Unreleased 2026-12-07T10:14:16-07:00
+
+#### Coming From:
+
+Unreleased 2e9bfc2
+
+#### Purpose:
+
+Retire the SSH server in favour of the Reticulum shell, after measuring whether the replacement actually costs less RAM than what it replaces.
+
+#### Outcome:
+
+SSH IS RETIRED AND THE WATCH RUNS THE RETICULUM SHELL ALONE, BUT THE MEASUREMENT DID NOT SUPPORT THE PREMISE FOR DOING IT, and that is the finding this entry exists to record. Measured on the board rather than inferred: the Reticulum node costs 20,468 bytes of internal RAM and is always resident, because it carries LXMF as well as the shell, while SSH consumed 18,964 and only while running, so the replacement is about 1.5 KB more internal RAM and not less. Flash moves the other way: wolfSSH and wolfSSL together are 123,251 bytes of linked code against 361,344 for RNS and LXMF. The decisive fact is coexistence rather than cost. wolfSSH's server task needs one contiguous 18,432-byte internal block; with the node stopped the largest block is 21,504, and with the node running it is 11,264, so the two never fit together and trim the node's stack enough to fit SSH would leave it below what a shell call has already been measured to use. On that basis the operator chose to commit to Reticulum and retire SSH. THE CHANGE IS A VENDOR PATCH, NOT A SOURCE EDIT IN THE FORK: `third_party/tdsh` is a git submodule pointing at `tinydesk-project/tinydesk-shell`, which this project does not own and must not push to, so the retirement lives in `patches/tdsh/0001-compile-out-ssh.patch` with a README covering apply, revert and rationale, and the fork pins the submodule at the commit the patch was rolled against. The patch replaces `src/tdsh_ssh.c` in the component's source list with a new `src/tdsh_ssh_absent.c` that answers the four SSH symbols other files reference -- the console's terminal-width and break-signal hooks and the port's network plumbing -- with "not available", drops `wolfssh_local` and the `WOLFSSH_SFTP` define, and removes the `ssh` shell command row and its declaration; `tdsh_ssh.c` itself is untouched and still in the tree for any board that wants it. THE IMAGE SHRANK BY 159,760 BYTES, from `0x367ed0` to `0x3412c0`, taking the free space in the slot from 12 percent to 16, and the link map confirms neither wolfSSH nor wolfSSL contributes a single linked object, though both archives remain on the link line and still build. Flashed and verified on hardware: telnet still opens the desktop, `rns` reports `state online` with the node's own address and its LXMF address, the `ssh` command now answers `tdsh: command not found`, the real rnsh client still returns `ls /` output, and the module was relinked to the new app size at `inst=0x42b30000`/`data=0x3cd30000`/`host=0x3c2c3738` and verified with `modtest call` reporting abi 3 at `0x42b30000`. Internal free with the node up is 41,071 and unchanged by this cycle, which is the point: nothing was resident to reclaim. ONE THING IS OWED AND IS COSMETIC: the Network app still lists an "SSH/SFTP" row that refuses every start with a message about internal RAM, where it should say the server does not exist; hiding the row means editing `apps/network.c`, which is shared with the other ports, so it was left for a cycle of its own. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and the entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules, the Status values and the 100-entry limit. No user verdict on the glass is claimed for this cycle.
+
+#### Next Steps:
+
+THE RETIREMENT IS FUNCTIONAL AND THE REMAINING DECISION IS OWNERSHIP OF THE PATCH. A fresh clone of the fork builds the pre-retirement image until `patches/tdsh/0001-compile-out-ssh.patch` is applied, because the change cannot live in the submodule this project does not own; creating an `aquasock` fork of `tinydesk-shell` and repointing `.gitmodules` at it would make the retirement reproducible from a plain clone, and that is external publication, so it waits on the operator rather than being taken. The Network app's dead SSH row should be hidden in a cycle that can also judge whether the shared `apps/network.c` should learn a per-port "server not built" answer instead. The shell's own two owed items are unchanged from entry 39: it has no authentication, so any peer that can reach the destination can run a command, and it has no PTY, so an interactive argv list is joined into one line. Beyond that the queue is as it was: seeking remains the next named feature cycle with the MP3 estimate to settle first, the status strip's figure is still a static `100%`, MP3 through the DAC is still untested because paths with spaces do not survive the shell, the eight `zzogg_*` files are still to be removed, a decode-margin timer is wanted, the zero-byte `finished` file and `.m3u` playlists are owed, and the DTR/RTS trap and the bootloader-after-`no_reset` routing row remain unrecorded.
+
+#### Files Modified:
+
+None in this repository; the fork carries the change at `10f5d06`, with the submodule change held as `patches/tdsh/0001-compile-out-ssh.patch` there.
+
+#### Status:
+
+- Build: PASS
+- Deployment: PASS
+- User Test: NOT RUN
+
+---

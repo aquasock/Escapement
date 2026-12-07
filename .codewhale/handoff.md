@@ -52,7 +52,41 @@ watch announces `tinydesk.watch`; different destinations, same identity. The
 RNS `rnsh` source is under the **Reticulum License, NOT GPL-compatible**: read
 it as a spec, implement from the MIT Python reference.
 
-## SHELL: WORKS, END TO END (2026-12-07, entry 39) -- READ THIS FIRST
+## SSH RETIRED, RETICULUM ONLY (2026-12-07, entry 40) -- READ THIS FIRST
+
+**SSH is compiled out.** Fork `10f5d06`, Escapement at the entry-40 commit.
+Desktop `0x3412c0` in `ota_0` (16% free), module relinked to
+`inst=0x42b30000 data=0x3cd30000 host=0x3c2c3738`, `modtest call` verified.
+
+**THE MEASUREMENT DID NOT SUPPORT THE RAM PREMISE -- record it as measured:**
+```
+node resident   20,468 internal (always on; carries LXMF + shell)
+SSH              18,964 internal (only while running)
+wolfSSH+wolfSSL 123,251 bytes linked code
+RNS+LXMF        361,344 bytes linked code
+largest internal block: node off 21,504 | node on 11,264
+SSH server task needs ONE contiguous 18,432 -> cannot coexist with the node
+```
+So rnsh is ~1.5 KB *more* internal RAM and ~238 KB *more* flash than SSH.
+The reason to retire SSH is coexistence and one transport, not cost.
+
+**THE CHANGE IS A SUBMODULE PATCH, NOT A COMMIT.** `third_party/tdsh` is a
+submodule at `tinydesk-project/tinydesk-shell`, not ours to push. The
+retirement is `patches/tdsh/0001-compile-out-ssh.patch` (+ README) in the
+fork, rolled against the pinned submodule commit. The working tree here has it
+applied; **a fresh clone builds the pre-retirement image until it is applied.**
+Verified reverse-applies cleanly, so the patch exactly matches the tree.
+
+**STILL OWED:** the Network app lists an "SSH/SFTP" row that refuses with an
+internal-RAM message; hiding it needs `apps/network.c`, shared with other
+ports. And an `aquasock` fork of `tinydesk-shell` would make the patch
+reproducible from a clean clone -- external publication, operator's call.
+
+**UNCHANGED AND STILL OWED FROM ENTRY 39:** no authentication on the daemon
+(any peer reaching the destination can run a command); no PTY, so interactive
+argv is joined into one line.
+
+## SHELL: WORKS, END TO END (2026-12-07, entry 39)
 
 **`rnsh <dest> -- ls /` returns output.** Verified with the real rnsh client
 0.3.0 against rnsd 1.5.7. Fork `032b69d`, Escapement `a28d445`, both clean and
