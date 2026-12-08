@@ -1620,3 +1620,32 @@ None in this repository; the fork carries the change at `26e0e14`.
 - User Test: NOT RUN
 
 ---
+## 55 COMMIT Unreleased 2026-12-07T21:32:49-07:00
+
+#### Coming From:
+
+Unreleased 5a58fd5
+
+#### Purpose:
+
+Test whether SSH can work at all on this board now that its memory position is understood, rather than assuming memory was ever the real obstacle.
+
+#### Outcome:
+
+SSH HAS BEEN RUN ON THIS BOARD FOR THE FIRST TIME, AND THE ANSWER IS THAT MEMORY WAS NEVER THE BLOCKER; AN ECDSA SIGNING FAILURE IS. Entries 34 and 40 concluded the wolfSSH task needed a contiguous 18,432-byte block the node did not leave free, and retired SSH on that basis. This cycle put SSH back in the build with the server stack cut to 12,288 and the 64 KiB internal-RAM start gate lowered to 24 KiB behind a `TD_SSH_MEASUREMENT` define, and the server STARTED, LISTENED, and ADVERTISED ITS BANNER with 33 KB of internal RAM still free and zero allocator guard errors. The memory question is therefore settled the other way: SSH fits comfortably when it is not also being asked to fit an unverified 18,432-byte stack, which is the fourth inherited number this session has found inflated (after the shell stack, the reserve, and the rns stack). THE REAL FAULT IS IN SIGNING THE HOST KEY. The client reaches `expecting SSH2_MSG_KEX_ECDH_REPLY` and sees the connection closed; the server's trace shows `KeyAgreeCurve25519_server()` returning success and then `SignHEcdsa: Bad ECDSA Sign`, with `SendKexDhReply()` and the accept path both surfacing `WS_ECC_E` (-1033). So algorithm negotiation and the curve25519 exchange both work, and the failure is `wc_ecc_sign_hash()` producing the ECDSA P-256 signature over the exchange hash. TWO CANDIDATES WERE TESTED AND ELIMINATED. Regenerating the per-device host key changes the fingerprint and the failure is identical, so the key material is not corrupt. Removing `WOLFSSL_SMALL_STACK` -- which would have made signing allocate from the PSRAM arena through the port's custom wolfSSL allocator, the most obvious suspect -- does not change the failure and instead overflows the stack and reboots the board, so the arena is not the cause either and the small-stack mode must stay. GETTING THE TRACE AT ALL NEEDED A CORRECTION WORTH RECORDING: `DEBUG_WOLFSSH` was defined on the `tdsh` consumer only, but wolfSSH's own `WOLFSSH_LOG` calls are `#ifdef DEBUG_WOLFSSH` INSIDE the library, so every one of them compiled to nothing and the first capture produced zero output. Defining it on the `wolfssh_local` component produced a full handshake trace immediately, which is what named `SignHEcdsa`. The trace is also mirrored to `/fs/ssh.log` because this board's USB console carries the desktop mirror and drowns it. THE TREE WAS RESTORED TO ITS SHIPPING CONFIGURATION rather than left mid-experiment: the SSH retirement patch was re-applied, `WOLFSSL_SMALL_STACK` restored, the `DEBUG_WOLFSSH` and measurement overrides removed, the submodule reset to its pinned commit and patches 0001 and 0002 re-applied in order, the image rebuilt at `0x344890` and flashed. Verified afterwards: Reticulum online, rnsh and LXMF both returning root, `modtest call` returning 0, largest contiguous block 15,360, and SSH correctly absent from the build. THE MEASUREMENT ITSELF IS PRESERVED AS `patches/tdsh/0004-ssh-measurement.patch` with a README section, so the next cycle does not have to rediscover either the stack figure or the library-level define. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and the entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules, the Status values and the 100-entry limit. No user verdict is claimed.
+
+#### Next Steps:
+
+THE NEXT STEP IS INSIDE `wc_ecc_sign_hash` AND IT NEEDS `DEBUG_WOLFSSL`, NOT WOLFSSH. wolfSSH's trace stops at the door of wolfSSL and cannot say why the sign returned non-MP_OKAY, so the next measurement build should define `DEBUG_WOLFSSL` on the `wolfssl` component and call `wolfSSL_Debugging_ON()`, apply it with `patches/tdsh/0004-ssh-measurement.patch` as the base, and read the wolfSSL-side failure -- which will name either an RNG fault, a math-library fault under `USE_FAST_MATH` on Xtensa, or a buffer sizing error. THAT IS THE ONLY REMAINING QUESTION FOR SSH NOW THAT MEMORY IS ANSWERED: everything else in the handshake demonstrably works, including curve25519. IF THE SIGNING FAULT TURNS OUT TO BE THE FAST-MATH LIBRARY rather than a configuration error, the fallback is to switch wolfSSL to the non-fast-math big-integer path, which costs flash and speed but is the well-trodden implementation. THE ANNOUNCE INTERVAL REMAINS THE LAST PIECE OF FRICTION in reaching the watch, and the two cosmetic items are unchanged: the Network app lists a dead SSH/SFTP row while SSH is compiled out, and `modtest` recreates `/root/modresult.txt` on every run. THE BOARD IS OTHERWISE IN THE BEST STATE OF THIS SESSION: internal RAM up nearly 7 KB from the start, largest contiguous block 15,360, both Reticulum defects fixed, both doors gated on one key, and a verified shipping image on flash. Beyond the shell the queue is as it was: seeking remains the next named feature cycle with the MP3 estimate to settle first, the status strip's figure is still a static `100%`, MP3 through the DAC is still untested, a decode-margin timer is wanted, and the zero-byte `finished` file and `.m3u` playlists are owed.
+
+#### Files Modified:
+
+None in this repository; the fork carries the change at `7d22c9a`.
+
+#### Status:
+
+- Build: PASS
+- Deployment: PASS
+- User Test: NOT RUN
+
+---

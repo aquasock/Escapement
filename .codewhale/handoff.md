@@ -52,6 +52,44 @@ watch announces `tinydesk.watch`; different destinations, same identity. The
 RNS `rnsh` source is under the **Reticulum License, NOT GPL-compatible**: read
 it as a spec, implement from the MIT Python reference.
 
+## SSH: MEMORY WAS NEVER THE BLOCKER (2026-12-07, entry 55)
+
+**SSH ran on the watch for the first time. It starts, listens, advertises
+`SSH-2.0-wolfSSHv1.5.0`, negotiates, completes curve25519, and then dies
+signing the host key.**
+
+```
+[wolfSSH][DEBUG] Entering SignHEcdsa()
+[wolfSSH][INFO]  Signing hash with ecdsa-sha2-nistp256.
+[wolfSSH][DEBUG] SignHEcdsa: Bad ECDSA Sign
+[wolfSSH][DEBUG] accept error: SERVER_KEXINIT_SENT, -1033   (WS_ECC_E)
+```
+
+Client sits at `expecting SSH2_MSG_KEX_ECDH_REPLY`; connection closes.
+
+**MEMORY IS ANSWERED: it fits.** Server ran at **12,288** stack with 33 KB
+internal free, zero guard errors. Entries 34-40's 18,432 was inherited — the
+4th inflated inherited number this session (shell stack, reserve, rns stack).
+
+**Eliminated:** corrupt host key (regenerated, same fault); the PSRAM arena
+(removing `WOLFSSL_SMALL_STACK` does not help AND overflows the stack — keep
+that define on).
+
+**NEXT: `DEBUG_WOLFSSL`, not WOLFSSH.** wolfSSH's trace stops at wolfSSL's
+door and cannot say why `wc_ecc_sign_hash` returned non-MP_OKAY. Define
+`DEBUG_WOLFSSL` on the **wolfssl** component + `wolfSSL_Debugging_ON()`.
+Suspects: RNG, `USE_FAST_MATH` on Xtensa, buffer sizing. Fallback: drop fast
+math for the standard big-integer path.
+
+**INSTRUMENT TRAP (cost a cycle):** `DEBUG_WOLFSSH` must be defined on the
+**wolfssh_local component**, not just the tdsh consumer — wolfSSH's own
+`WOLFSSH_LOG` calls are `#ifdef` inside the library, so consumer-only gives an
+empty trace.
+
+**Everything preserved in `patches/tdsh/0004-ssh-measurement.patch`** (applies
+on its own, NOT on top of 0001). Tree restored to shipping: SSH retired,
+0001+0002 applied, board reflashed and verified.
+
 ## INTERNAL RAM: STACKS CUT, RESERVE CUT PROVEN USELESS (entry 54)
 
 **`rns` 20,480 -> 16,384, `tdsh` 24,576 -> 18,432.** Fork `26e0e14`.
