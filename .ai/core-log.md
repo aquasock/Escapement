@@ -1707,3 +1707,32 @@ None in this repository; the fork carries the change at 26f901a.
 - User Test: NOT RUN
 
 ---
+## 58 COMMIT Unreleased 2026-12-07T23:27:05-07:00
+
+#### Coming From:
+
+Unreleased 84d5919
+
+#### Purpose:
+
+Take a verified full-flash backup of the watch in its known-good SSH-capable state so the next session starts from a recoverable image.
+
+#### Outcome:
+
+A FULL 16 MiB FLASH IMAGE WAS READ FROM THE WATCH, VERIFIED AGAINST THE LIVE CHIP, AND STORED WITH ITS HASH. The image is ~/twatch-backup/working-2026-12-07-ssh-shell-arena.bin, 16,777,216 bytes, SHA-256 60028a0c5d13f3ee1e72c2b4fa54481f49b0080b1e95a502dbff8635f4209cae, with the same digest written beside it as a .sha256 file and recomputed afterwards to confirm the two agree. The read took 219.7 seconds at 610.8 kbit/s and the verify compared the file against the chip while the board was still held in esptool's stub, so nothing could have written to the flash between the read and the compare; it reported verify OK with a matching digest. THIS IMAGE IS THE FIRST BACKUP TO CONTAIN A WORKING SSH SERVER. It captures the state recorded in entries 56 and 57: SSH compiled in, on by default, the wolfSSL allocator redirected to the port's PSRAM arena through XMALLOC_USER, the SSH shell session allocated from PSRAM, the stack ladder landing at 15,360 bytes, and the start-error reporting in ssh status. It also carries the device-side settings that make that state real rather than merely compiled, which is the part a reflash of the firmware alone would not restore: ssh.autostart set to 1 and rns.autostart set to 1 in /etc/board.conf, and a device host key already generated and stored in NVS. The board was reset at the end of the verify and came back healthy: rnsh answered as root over Reticulum, the Reticulum node reported online, ssh status reported the server running, and a real SSH login printed the shell banner with whoami returning root and ls / listing the filesystem. NAMING AND PORT SELECTION WERE BOTH DELIBERATE. The name follows the working-*.bin convention so it sorts alongside the two earlier known-good images and any future restore is unambiguous about which state it returns to. The script resolved the port from /dev/serial/by-id/usb-Espressif_* rather than a bare ttyACM number, which matters here because this machine also has the operator's TinyTang board attached and it holds ttyACM0, so the watch is ttyACM1; the by-id path names the Espressif device by its own identity and cannot be confused with the other board, and the operator's separate job on that port was left untouched. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete .ai/ diff was inspected and contains only this entry, core.md is confirmed unchanged, and the entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules, the Status values and the 100-entry limit. No user verdict is claimed.
+
+#### Next Steps:
+
+NOTHING IS REQUIRED BEFORE THE NEXT SESSION RESUMES, BECAUSE THE HANDOFF IS NOW WRITTEN AND THE IMAGE IS RECOVERABLE WITHOUT THE WATCH RUNNING CORRECTLY. To restore this state, write the image to offset zero with the board in the bootloader and then verify the hash against the file, per docs/watch-recovery.md. WHEN THE NEXT SESSION STARTS, THE FIRST JOB IS THE WEDGED SSH CLIENT SLOT: a peer that disappears without closing leaves the single slot occupied, ssh status then reads Active clients 1 / 1, and every later connection times out in a way that looks exactly like a rejected password; the fix belongs in the accept loop as a liveness check or timeout and has nothing to do with memory. The second is the stack shortfall, which is recorded rather than solved: this board gives the SSH shell 15,360 bytes and the MicroPython case wants about 4 KB more headroom than that leaves, bounded today only by the interpreter's own recursion limit, which was tested failing safe. THE PASSWORD 12345678 IS CORRECT and was never wrong; it needs no reset, and the earlier apparent refusal was the wedged slot. The operator should confirm the login from their own terminal with ssh root@10.10.0.18. Beyond SSH the queue is unchanged: the announce interval is the last friction over Reticulum, the Network app still lists a dead SSH/SFTP row, modtest still recreates /root/modresult.txt, the modtest call returning -1 remains unexplained and was proven independent of this work, and seeking is the next named feature cycle with the MP3 estimate to settle first ahead of the static 100% status figure, untested MP3 through the DAC, the decode-margin timer, and the owed finished file and .m3u playlists.
+
+#### Files Modified:
+
+None.
+
+#### Status:
+
+- Build: PASS
+- Deployment: PASS
+- User Test: NOT RUN
+
+---

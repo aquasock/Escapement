@@ -1,7 +1,84 @@
-# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-06T22:35
+# Handoff — Escapement / TinyDesk on T-Watch Ultra, 2026-12-07T23:27
 
 Orientation, not authority. **Verify before acting on it.** The files, the flash
 and the board are the fact; this file is a claim.
+
+## READ THIS FIRST — STATE AT 2026-12-07 23:27 (entries 56-58)
+
+**SSH WORKS ON THE WATCH AND IS ON BY DEFAULT. A VERIFIED FULL BACKUP WAS
+TAKEN. This is a good stopping point.**
+
+```
+backup      ~/twatch-backup/working-2026-12-07-ssh-shell-arena.bin
+            16,777,216 bytes, verified against the live chip
+            SHA-256 60028a0c5d13f3ee1e72c2b4fa54481f49b0080b1e95a502dbff8635f4209cae
+fork        aquasock/tinydesk  t-watch-ultra  26f901a
+escapement  main  84d5919 (entry 57) -> this commit (entry 58)
+patches     patches/tdsh/0002 -> 0005 -> 0006, in that order
+```
+
+**Login:** `ssh root@10.10.0.18`, password `12345678`. **The password is
+CORRECT and needs no reset** — telnet and SSH both authenticate with it. An
+earlier "refusal" was a wedged client slot, not a bad password.
+
+**Board right now** (verify, do not assume): Reticulum online, rnsh and LXMF
+answering as root, SSH running with a 15,360-byte server stack.
+
+### What SSH cost, and the three faults found
+
+1. **A displaced malloc (entry 56).** wolfSSL's `settings.h` under
+   `WOLFSSL_ESPIDF` redefines `XMALLOC`/`XFREE`/`XREALLOC` to
+   `pvPortMalloc`/`realloc` **unconditionally**, so they beat
+   `wolfSSL_SetAllocators()`. The 64 KiB PSRAM arena was created, registered
+   and never used. `wc_ecc_sign_hash` then returned `MEMORY_E` (-125).
+   **Tell: `used 0` in `ssh status` after a handshake.** Fixed with
+   `XMALLOC_USER`, implementing those three functions on the arena.
+
+2. **The session could never be allocated (entry 57).** `tdsh_session_t` is
+   19,112 B; the largest contiguous INTERNAL block is **15,360 even with
+   every service stopped**. It now comes from PSRAM.
+
+3. **The stack wants more than the board has (entry 57, NOT SOLVED).** `py`
+   needs 12,652 B; the safe ask is 17,408; no such block exists.
+   `ssh start` walks a ladder and lands at **15,360 with 2,712 unused — below
+   the port's own 4,096 rule.** Bounded only by MicroPython's recursion limit,
+   which was tested failing safe (`RuntimeError`, depth 6, board fine).
+
+### NEXT JOBS, in order
+
+1. **THE WEDGED CLIENT SLOT — the important one.** One client at a time and
+   nothing reclaims a slot whose peer vanished. `ssh status` then reads
+   `Active clients: 1 / 1` and every later connection times out, which looks
+   exactly like a rejected password. Only `ssh restart` clears it. Fix belongs
+   in the accept loop as a liveness check or timeout. **Not memory-related.**
+2. **Make a failed start visible to the client.** An allocation failure that
+   prevents the banner closes the connection silently; that is what sent the
+   operator hunting for a password reset. `Last start error:` now appears in
+   `ssh status`, but the client still sees nothing.
+3. **Decide the stack gap:** accept the documented shortfall, shrink the
+   session footprint so a bigger block survives, or reserve a stack at the
+   cost of RAM Reticulum needs.
+
+### Traps that cost time — do not repeat
+
+- **USB PORT.** With the operator's TinyTang attached the watch is **ttyACM1**
+  and `ttyACM0` is the TinyTang. Flashing the wrong one gives endless esptool
+  "Write timeout". Always use
+  `/dev/serial/by-id/usb-Espressif_USB_JTAG_serial_debug_unit_80:45:6B:46:DF:54-if00`
+  (MAC `80:45:6B:46:DF:54`).
+- **`DEBUG_WOLFSSH`/`DEBUG_WOLFSSL` must be defined on the `wolfssh_local`
+  COMPONENT**, not the consumer — wolfSSH's own log calls are `#ifdef` inside
+  the library, so consumer-only gives an empty trace. Leave them off for
+  normal builds: each line is an fopen/fwrite/fclose and made a handshake take
+  28 s instead of 1 s.
+- **`ssh selftest` passes on a broken build** because it runs before the
+  server task exists, so it gets the default heap.
+- **`modtest call` returns -1** where it once returned 0. Proven NOT caused by
+  the SSH work (reproduces with SSH off and with the arena never created). It
+  maps into PSRAM instruction space, which MOD-003 says cannot work; leave it
+  until it gets its own look.
+- **Do not stop Reticulum to test SSH.** `board set rns.autostart 0` kills the
+  rnsh control channel mid-session; recovery then needs telnet.
 
 ## CHANNEL: DONE AND PROVEN (2026-12-06, entry 36)
 
