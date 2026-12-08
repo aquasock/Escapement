@@ -1533,3 +1533,32 @@ None in this repository; the fork carries the change at `0468fb1`.
 - User Test: NOT RUN
 
 ---
+## 52 COMMIT Unreleased 2026-12-07T19:51:10-07:00
+
+#### Coming From:
+
+Unreleased 59dc8d8
+
+#### Purpose:
+
+Collapse the two authorisation controls into one, so there is a single authoritative answer to who may run commands on the watch.
+
+#### Outcome:
+
+THERE IS NOW ONE CONTROL, WITH THREE STATES, AND THE SECOND ONE IS DELETED. Entries 50 and 51 left two switches on the same question: `rns.allow` deciding which identities may reach the watch, and `lxmf.shell` deciding whether the LXMF path may run commands at all. They could disagree in both directions -- an unset allowlist left LXMF wide open regardless of the shell switch's intent, and `lxmf.shell 0` silently overrode a populated allowlist -- and an operator reading the board configuration had to work out which one was authoritative. `rns.allow` now carries the whole story: UNSET means open, every peer, which is the behaviour every build before entry 50 had; a comma-separated list of 32-character identity hashes means only those; and the literal value `none` means nobody. THE THIRD STATE EXISTS BECAUSE "TURN IT OFF ENTIRELY" HAS TO BE EXPRESSIBLE BY THE SAME KEY, or the collapse merely moves the second control somewhere less obvious. Two lines of defence were kept rather than discarded with the old key: a MALFORMED LIST -- present, but containing no valid hash -- is treated as `none` rather than open, because a typo in a security setting must fail closed; while malformed ENTRIES within an otherwise valid list are logged and skipped, so one bad hash does not lock out the good ones. `lxmf.shell` is deleted from the source and unset from `/etc/board.conf`, so it does not linger in `board show` looking like something that still matters. VERIFIED ON HARDWARE IN ALL THREE STATES: with a list, a listed rnsh peer runs `whoami` and gets root, a stranger is refused, and a listed LXMF sender gets root; with `none`, both the listed rnsh peer and the listed LXMF sender are refused; with the key unset, a stranger on rnsh and an unlisted sender on LXMF both get root, which is the open default restored. The board was then put back to the list. THE COLLAPSE WAS RE-CHECKED AGAINST EVERYTHING EARLIER: an eight-kilobyte reply over about twenty messages arrives intact, an unannounced LXMF sender is still received without crashing the board, links balance at one, and the module was relinked to the new image at `host=0x3c2c3e80` and returns 0 after a first attempt returned -1 -- the host pointer moved by 0x40 and the staleness trap caught it again, which is now the fourth time that trap has been recorded and the reason `modtest call` is checked rather than assumed. The coredump partition is empty. A stray `modresult.txt` left by the module test was removed over rnsh. THE BOARD IS LEFT GATED AND THEREFORE LOCKED TO THE THREE TEST IDENTITIES, which is stated plainly rather than discovered later: `rns.allow` holds the hashes used in testing and the operator must replace them with their own, or their own tools will be refused along with everyone else. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and the entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules, the Status values and the 100-entry limit. No user verdict is claimed.
+
+#### Next Steps:
+
+THE OPERATOR'S OWN HASH IS THE FIRST THING OWED and the board is unusable by them until it is set: `rnsh -p` prints the client identity, and `board set rns.allow <hash>` on the watch replaces the test values. With that done the authorisation story is complete and documented in one place, which was the point of the cycle. THE ANNOUNCE INTERVAL IS THE LAST PIECE OF FRICTION LEFT IN REACHING THE WATCH -- it hides a board from a client for up to three hours and is the reason a run can report `Path not found` against a board that is perfectly reachable -- and it is small enough to be the next cycle. TWO COSMETIC ITEMS REMAIN: the Network app still lists a dead SSH/SFTP row, and `modtest` recreates `/root/modresult.txt` every time it runs, so it should either write somewhere disposable or be cleaned by the test itself. THE RETICULUM PATH IS NOW FUNCTIONALLY COMPLETE, GATED AND COLLAPSED, so the next cycle should soak it rather than extend it: rnsh at length, both LXMF cases across the three allowlist states, the desktop Terminal, and a long idle, watching `rns` for drift. Beyond the shell the queue is as it was: seeking remains the next named feature cycle with the MP3 estimate to settle first, the status strip's figure is still a static `100%`, MP3 through the DAC is still untested, a decode-margin timer is wanted, and the zero-byte `finished` file and `.m3u` playlists are owed.
+
+#### Files Modified:
+
+None in this repository; the fork carries the change at `2f57e45`.
+
+#### Status:
+
+- Build: PASS
+- Deployment: PASS
+- User Test: NOT RUN
+
+---

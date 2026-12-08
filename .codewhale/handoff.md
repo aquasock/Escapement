@@ -52,6 +52,30 @@ watch announces `tinydesk.watch`; different destinations, same identity. The
 RNS `rnsh` source is under the **Reticulum License, NOT GPL-compatible**: read
 it as a spec, implement from the MIT Python reference.
 
+## ONE AUTH KEY, THREE STATES (2026-12-07, entry 52) -- READ FIRST
+
+**`lxmf.shell` is deleted. `rns.allow` carries everything.** Fork `2f57e45`.
+
+```
+rns.allow unset          -> OPEN, every peer   (pre-entry-50 default)
+rns.allow <hash>,<hash>  -> only those identities
+rns.allow none           -> NOBODY
+```
+Fail-safe rules: a malformed LIST (present, no valid hash) is treated as
+`none`, not open. Malformed ENTRIES in a valid list are logged and skipped.
+
+**THE OPERATOR IS CURRENTLY LOCKED OUT.** The board holds three test hashes:
+`58e1511bd167c5cdd751fd6c4f0705c5,2167a211a7fa9ea5577666971c2bfd71,04ea44eff43fa21b2a0d27fbbdf24cd2`.
+`rnsh -p` prints yours; `board set rns.allow <hash>` replaces them.
+
+**Verified all three states on hardware**, then restored to the list.
+Re-checked after: 8 KB reply intact, unannounced sender does not crash,
+links=1, module relinked (`host=0x3c2c3e80`, `modtest call`=0), coredump empty.
+
+**Trap that keeps recurring:** the module's host pointer moves with every
+image change (four times now). ALWAYS run `modtest call` after flashing an
+app — `-1` means relink.
+
 ## BOTH DOORS GATED ON ONE LIST; A CRASH FIXED (2026-12-07, entry 51)
 
 **`board set rns.allow <hash>,<hash>` gates rnsh AND LXMF.** `rnsh.allow` is
