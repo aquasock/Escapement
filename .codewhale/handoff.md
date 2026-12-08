@@ -52,6 +52,43 @@ watch announces `tinydesk.watch`; different destinations, same identity. The
 RNS `rnsh` source is under the **Reticulum License, NOT GPL-compatible**: read
 it as a spec, implement from the MIT Python reference.
 
+## SSH SHELL: WORKS. PASSWORD WAS NEVER WRONG (2026-12-07, entry 57)
+
+**Fork `26f901a`, patches `0005` then `0006`. The operator's password
+`12345678` is CORRECT and needs no reset — telnet and SSH both authenticate
+with it.**
+
+Login: `ssh root@10.10.0.18`.
+
+Three faults, in the order they bit:
+
+1. **A wedged client slot** (my own timed-out test left it). `ssh status` read
+   `Active clients: 1 / 1` and every later connection timed out — which looks
+   exactly like a wrong password. `ssh restart` clears it. **NOT FIXED**: one
+   client at a time and nothing reclaims a slot whose peer vanished. Next job.
+
+2. **The session could never be allocated.** `tdsh_session_t` = **19,112 B**;
+   the board's largest contiguous INTERNAL block is **15,360 B even with every
+   service stopped**. `run_ssh_shell` allocated it internally, failed before
+   the banner, and logged the reason where nobody can see it — the client saw
+   a silent close. Now from **PSRAM** (data, not a stack).
+
+3. **The stack wants more than the board has.** 8,700 B for a handshake,
+   **12,652 B once `py` runs**. Wanted 17,408; no contiguous internal block
+   that big exists and `xTaskCreate` fails. Ordering does NOT help (15,360
+   either way). `ssh start` now walks a ladder 17,408→13,312 and lands at
+   **15,360 with 2,712 unused — BELOW the 4,096 rule. Documented shortfall.**
+   Bounded because MicroPython's recursion limit caps it: unbounded recursion
+   over SSH fails SAFE (`RuntimeError`, depth 6), board fine.
+
+**Verified over a real login:** banner, `whoami`, `ls /`, a flash write with
+read-back, `py` (`42`), heavy `py`, interactive prompt, clean exit, 8/8
+handshakes, arena steady at 528 B, rnsh + LXMF still fine.
+
+**USB TRAP:** with the operator's TinyTang attached the watch is **ttyACM1**;
+`ttyACM0` is the TinyTang. Flashing the wrong port gives endless esptool
+"Write timeout". Target by by-id/MAC `80:45:6B:46:DF:54`.
+
 ## SSH: WORKS, ON BY DEFAULT, ROOT CAUSE WAS A DISPLACED MALLOC (entry 56)
 
 **Fork `02ecf5f`. Patch `patches/tdsh/0005`. SSH is in the shipping image and
