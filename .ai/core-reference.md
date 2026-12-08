@@ -254,6 +254,7 @@ Topic IDs are the `record_id` prefix. An entry reserves a name; it does not clai
 | Where can codec or decoder blobs live so they cost no RAM? | FLS | FLS-004 |
 | How does a module in the modules partition call the firmware? | MOD | MOD-001 |
 | Why does a module still run but decode garbage after an app rebuild? | MOD | MOD-002 |
+| Can arbitrary PSRAM be mapped executable at runtime on the ESP32-S3? | MOD | MOD-003 |
 | How much does a littlefs partition actually hold? | FLS | FLS-004 |
 | Why does NimBLE refuse to pair? | BLE | BLE-001 |
 | Why does a report-map read kill the link? | BLE | BLE-002 |
@@ -490,6 +491,8 @@ USB-003: "The TTGK KM-HIFI-384KHZ DAC (3302:3366) enumerates on the S3 at full s
 USB-004: "Isochronous OUT through IDF 5.3.1 at 16 packets per transfer puts a few-sample discontinuity at every transfer boundary (440 Hz tone sidebands at +/- n x 62.5 Hz, -36 dB) even with every packet full and on time; at 8 packets it is gone (sidebands -107 dB, THD+N -62 dB); mechanism unknown"
 USB-005: "Claiming a USB interface allocates DMA descriptor lists and IDF 5.3.1 PANICS (hcd_dwc.c:1059 assert) when it cannot; the internal DMA pool is what runs out (open SD files and 4 KB task stacks both draw on it), so all USB audio DMA allocation happens once in `uac2 open` and the USB tasks now run on PSRAM stacks"
 MOD-001: "A blob in the modules partition is mapped as INSTRUCTIONS (0x42000000..0x43ffffff) and called directly, but it must never be data-read through that pointer and must never map the partition twice; it reaches the firmware through ONE API table whose address the blob build derives from the app ELF, so a blob belongs to the build that produced it"
+MOD-002: "A module needs TWO mappings of TWO partitions on the ESP32-S3: 0x42000000..0x43ffffff fetches instructions and faults on a data load, 0x3C000000..0x3DFFFFFF serves data and faults on a fetch, and both bases move whenever the app image changes size"
+MOD-003: "esp_mmu_map with EXEC on ESP32-S3 PSRAM returns ESP_OK and an instruction-window address, but fetching from it faults; only flash can be executed at runtime, and SPIRAM_XIP_FROM_PSRAM is a boot-time move of the app image rather than a runtime loader"
 AUD-001: "A volume percentage is a loudness scale, not an amplitude, and the three conventions differ: -10 dB at half is the psychoacoustic half-loudness result, -18 dB at half is what a 15A audio-taper pot and VLC's cubic law both give, and linear-in-dB spends an even 3.6 dB per 10% over a 36 dB range; a power law is accurate at one point and inverts the feel"
 AUD-002: "FLAC decoding fits because micro-flac (Apache-2.0) sizes one PSRAM working buffer from the file's own STREAMINFO and has Xtensa LPC assembly, costing 31.7 KB of flash; Rockbox's decoder cannot run here at all because it reserves ~190 KB of internal SRAM as static 7-channel buffers"
 AUD-003: "An I2S descriptor buffer is capped at 4092 bytes by the driver and allocated one calloc each from the internal DMA pool, so four descriptors of 1024 stereo frames asks for 16,368 bytes at once; this board had 12,251 free with a 3,968 largest block, so the allocation failed and the channel never configured -- and because the display SPI bus draws on the same pool, a shortage shows up as silence with a picture or a frozen picture with sound"
@@ -3043,6 +3046,21 @@ EXT-007: "Sideband exec()s plugin .py files with its core object, but command pl
     - "the same tree's sbapp/sideband/core.py around line 5271, the internal command-sending path that is not part of the plugin API"
   verification: "Read from the Sideband 2.2.0 AppImage on this bench on 2026-12-07 (core-log entry 42). NOT exercised: no plugin was written or loaded, and Sideband was not launched during this cycle, so the discovery and dispatch behaviour is read rather than observed. TinyNode's own history records Sideband connecting to and chatting with that board, which confirms the LXMF side works but says nothing about plugins."
 
+
+- record_id: MOD-003
+  kind: EXTERNAL
+  topic_id: MOD
+  status: VERIFIED
+  verified_date: 2026-12-07
+  title: "The ESP32-S3 accepts an EXEC mapping of PSRAM and then faults on the first instruction fetched from it"
+  statement: "esp_mmu_map() with MMU_MEM_CAP_EXEC on a PSRAM physical buffer returns ESP_OK on the ESP32-S3 and yields an address in the instruction window -- measured on the T-Watch Ultra, 0x42f40000 for a 64 KiB aligned PSRAM buffer. The mapping is therefore accepted by the driver and looks usable. Executing from it does not work: a call to a function copied into that buffer, with the D-cache written back beforehand via esp_cache_msync with direction C2M, crashes the board and leaves a coredump, with no output from the call. The S3 driver's address translation is mmu_ll_laddr_to_vaddr(), which returns SOC_MMU_IBUS_VADDR_BASE (0x42000000) for MMU_VADDR_INSTRUCTION and SOC_MMU_DBUS_VADDR_BASE (0x3C000000) for MMU_VADDR_DATA, and does not vary that choice by target, so an INSTRUCTION virtual address is produced for a PSRAM target as well. ESP-IDF's CONFIG_SPIRAM_XIP_FROM_PSRAM, which selects SPIRAM_FETCH_INSTRUCTIONS and SPIRAM_RODATA, does exist for the S3, but it works by copying the APPLICATION's own flash text and rodata into PSRAM at startup and re-mapping their existing virtual ranges -- a boot-time relocation of the linked image, not a licence to map arbitrary PSRAM executable at runtime."
+  consequence: "A runtime code loader that copies code into PSRAM and calls it -- the model the ESP32-P4 PAPP launcher is built on -- cannot be implemented on this board, and the failure is deceptive because the API returns success. A port that checks only the esp_mmu_map() return value will believe the capability exists and will discover otherwise as a crash at the first call, which is exactly how this record was produced. What the S3 does support is executing from FLASH through the instruction window, which is what this project's modules partition already does (MOD-001, MOD-002), and that remains the only runtime-code mechanism available here. Any proposal to run code from PSRAM on an S3 board should be answered from this record rather than re-probed."
+  sources:
+    - "Espressif ESP-IDF 5.3.1 components/esp_mm/esp_mmu_map.c, which sets the INSTRUCTION virtual address from the caps mask at lines 266, 331-332 and 572-573"
+    - "the same tree's components/hal/esp32s3/include/hal/mmu_ll.h, mmu_ll_laddr_to_vaddr(), which chooses the IBUS or DBUS base from the vaddr type alone and ignores the target"
+    - "the same tree's docs/en/api-guides/external-ram.rst, which documents CONFIG_SPIRAM_XIP_FROM_PSRAM for both esp32s3 and esp32p4 and states that on the S3 instructions in flash are moved into PSRAM on startup with their virtual ranges re-mapped"
+    - "giltal/ESP32_P4_Launcher README.md and docs/ARCHITECTURE.md, which describe the PAPP concept and its ESP32-P4 execute-from-PSRAM basis"
+  verification: "Measured on the T-Watch Ultra on 2026-12-07 (core-log entry 53) with a temporary xip shell command that copied a compiled function into an aligned PSRAM buffer, wrote the D-cache back, mapped it with MMU_MEM_CAP_EXEC and MMU_MEM_CAP_READ, and called it. The map returned ESP_OK with mapped=0x42f40000; the call produced no output, the board reset, and the coredump partition held a crash. A staging log written to flash recorded the line about to CALL 0x42f40044 as its last entry, so the fault is at the call and not in the mapping. The probe was removed after the measurement and the firmware restored."
 
 ```
 ---

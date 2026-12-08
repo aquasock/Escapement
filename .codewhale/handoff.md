@@ -52,6 +52,29 @@ watch announces `tinydesk.watch`; different destinations, same identity. The
 RNS `rnsh` source is under the **Reticulum License, NOT GPL-compatible**: read
 it as a spec, implement from the MIT Python reference.
 
+## PAPP IS NOT AVAILABLE ON THIS BOARD (2026-12-07, entry 53)
+
+**Measured, not inferred:** `esp_mmu_map(EXEC)` on an ESP32-S3 PSRAM buffer
+returns **ESP_OK** and maps it at an instruction-window address
+(`0x42f40000`), and then **calling it resets the board**. The API says yes,
+the silicon says no.
+
+So the ESP32-P4 PAPP model (load code into PSRAM, run it) **cannot** be
+implemented here. `CONFIG_SPIRAM_XIP_FROM_PSRAM` does not contradict this --
+on the S3 it copies the app's own flash text into PSRAM at boot and re-maps
+its existing ranges; it is not a runtime loader.
+
+Recorded as **MOD-003** in core-reference.md so this is not re-probed.
+
+**It would not have helped SSH anyway:** entry 40's blocker is a contiguous
+18,432-byte INTERNAL RAM block for the task stack. A code-loading model does
+not change how much internal RAM a running task needs.
+
+**The probe was removed** (a command that resets the board is a hazard to
+ship) along with the `esp_mm` dependency; coredump erased; board restored and
+verified (module `host=0x3c2c3e80` returns 0, rns online, allowlist intact,
+LXMF from the operator's identity returns root).
+
 ## ONE AUTH KEY, THREE STATES (2026-12-07, entry 52) -- READ FIRST
 
 **`lxmf.shell` is deleted. `rns.allow` carries everything.** Fork `2f57e45`.

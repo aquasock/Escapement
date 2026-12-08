@@ -1562,3 +1562,32 @@ None in this repository; the fork carries the change at `2f57e45`.
 - User Test: NOT RUN
 
 ---
+## 53 COMMIT Unreleased 2026-12-07T20:22:00-07:00
+
+#### Coming From:
+
+Unreleased 962a9c2
+
+#### Purpose:
+
+Establish whether the ESP32-P4 PAPP launcher's execute-from-PSRAM model can be used on this board, before considering an SSH answer built on it.
+
+#### Outcome:
+
+PAPP CANNOT BE USED HERE, AND THE REASON IS SILICON RATHER THAN EFFORT: THE ESP32-S3 ACCEPTS THE MAPPING AND THEN FAULTS ON THE FIRST INSTRUCTION. The question was whether the PAPP concept from giltal/ESP32_P4_Launcher -- a launcher that stays in flash while applications live as files on the SD card, are loaded into PSRAM, relocated, executed and reclaimed -- could be adopted. Its foundation is stated plainly in that project's README: "The ESP32-P4 can execute code from PSRAM." Reading further showed the mechanism is `esp_mmu_map` with an EXEC capability, and reading THIS project's own reference showed a measured contradiction: MOD-002 records that the S3's address windows are complementary, with 0x42000000..0x43ffffff fetching instructions and 0x3C000000..0x3DFFFFFF serving data loads. But ESP-IDF also ships CONFIG_SPIRAM_XIP_FROM_PSRAM for the S3, described as "Enable Executable in place (XiP) from PSRAM", which argues the other way -- so the question was settled by measurement instead of by reading. A TEMPORARY `xip` SHELL COMMAND WAS BUILT FOR IT, and the result is the useful part of this cycle: **`esp_mmu_map` with `MMU_MEM_CAP_EXEC` on a 64 KiB aligned PSRAM buffer returned ESP_OK and mapped it at 0x42f40000 -- an address inside the INSTRUCTION window.** The driver therefore agrees the mapping is valid. Calling a function copied into that buffer, after writing the D-cache back with `esp_cache_msync`, produced no output, reset the board, and left a coredump; a staging log written to flash recorded `about to CALL 0x42f40044` as its last line, which places the fault at the call and not in the mapping. THE API SAYS YES AND THE CHIP SAYS NO, WHICH IS THE FAILURE MODE WORTH RECORDING, because a port that checks only the return value would build on it and find out as a crash. The reason the mapping is accepted is visible in the driver: `mmu_ll_laddr_to_vaddr()` chooses the IBUS or DBUS base from the virtual-address TYPE alone and ignores the target, so a PSRAM target with an EXEC capability is handed an instruction-window address that the hardware cannot actually fetch through. `CONFIG_SPIRAM_XIP_FROM_PSRAM` does not contradict this: on the S3 it copies the APPLICATION's own flash text and rodata into PSRAM at boot and re-maps their EXISTING virtual ranges, which is a relocation of the linked image rather than a licence to map arbitrary PSRAM executable at runtime. **WHAT THIS MEANS FOR THE SSH QUESTION THAT PROMPTED IT:** PAPP offers nothing, because PAPP's premise is not available. Nor would it have helped even if it were, for the reason entry 40 recorded -- SSH's blocker is a contiguous 18,432-byte block of INTERNAL RAM for its task stack, and a code-loading model does not change how much internal RAM a running task's stack needs. The S3's only runtime-code mechanism remains execution from FLASH through the instruction window, which this project already uses for the modules partition; MOD-003 records the boundary so a future cycle does not re-probe it. THE PROBE WAS REMOVED AFTERWARDS rather than left in the firmware, because a diagnostic command that resets the board when invoked is a hazard to ship; the `esp_mm` component dependency it needed was removed with it, the coredump partition was erased, and the board was restored with module relinked at `host=0x3c2c3e80` and `modtest call` returning 0, `rns` online, the allowlist intact with the operator's two identities, and an LXMF command from the operator's own identity returning root. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry and the MOD-003 record with its routing and index lines, core.md is confirmed unchanged, and the reference's section 5 was re-parsed to 180 records with unique ids and all ten fields present. No user verdict is claimed.
+
+#### Next Steps:
+
+THE SSH QUESTION DESERVES A DIRECT ANSWER NOW RATHER THAN ANOTHER ROUTE AROUND IT. Entry 40 established that wolfSSH dies in its key exchange and that its task needs a contiguous internal block the node does not leave free; PAPP would not have changed either fact. What has changed since is that the Reticulum shell now works, is gated by an allowlist, and carries a working LXMF command path -- so the honest position is that the watch already has a remote shell and the question is whether SSH specifically is still wanted, and if so why. If the answer is interoperability with existing SSH tooling, that is a different problem from anything PAPP addresses and it needs the wolfSSH handshake diagnosed rather than the memory question re-litigated. THE ANNOUNCE INTERVAL REMAINS THE LAST PIECE OF FRICTION in reaching the watch. TWO COSMETIC ITEMS ARE UNCHANGED: the Network app still lists a dead SSH/SFTP row, and `modtest` recreates `/root/modresult.txt` on every run so it should write somewhere disposable. The board is otherwise in a good state: Reticulum path complete, both doors gated on one key, PSRAM leak and deadlock both fixed, and a fresh backup of the auth-gated build on disk. Beyond the shell the queue is as it was: seeking remains the next named feature cycle with the MP3 estimate to settle first, the status strip's figure is still a static `100%`, MP3 through the DAC is still untested, a decode-margin timer is wanted, and the zero-byte `finished` file and `.m3u` playlists are owed.
+
+#### Files Modified:
+
+None in this repository; no fork change was kept from this cycle.
+
+#### Status:
+
+- Build: PASS
+- Deployment: PASS
+- User Test: N/A
+
+---
