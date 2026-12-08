@@ -52,6 +52,38 @@ watch announces `tinydesk.watch`; different destinations, same identity. The
 RNS `rnsh` source is under the **Reticulum License, NOT GPL-compatible**: read
 it as a spec, implement from the MIT Python reference.
 
+## INTERNAL RAM: STACKS CUT, RESERVE CUT PROVEN USELESS (entry 54)
+
+**`rns` 20,480 -> 16,384, `tdsh` 24,576 -> 18,432.** Fork `26e0e14`.
+Sized to the port's own rule: 4,096 free at the worst OBSERVED point.
+
+```
+internal free  40,251 -> 47,159
+largest block  11,264 -> 15,360
+DMA free       32,723 -> 39,631
+rns  4,876 free of 16,384   (worst observed 11,519)
+tdsh 6,048 free of 18,432   (worst observed 13,872)
+```
+
+**THE RESERVE CUT IS A DEAD END — do not retry it.**
+`SPIRAM_MALLOC_RESERVE_INTERNAL` 32,768 -> 16,384 is worth **320 bytes**.
+A/B with stacks held constant: 47,475 vs 47,155, largest block identical.
+It is a notional pool subtracted from the capability total, not reclaimable
+memory. Left at 32,768 (the smaller value also spent DMA headroom).
+
+**THE TRAP THAT NEARLY REPEATED:** a first pass sized `rns` at 12,288 on an
+8,948-byte stress reading. Running `py -c` (MicroPython) then hit **11,519
+used, 769 free**. Entry 39 made this exact mistake and entry 41 reverted it.
+**ALWAYS exercise `py -c` before sizing a shell-carrying stack.**
+
+**Stale-build trap:** editing `third_party/tdsh/.../tdsh_espidf.h` was
+INERT — the port overrides `TDSH_BRIDGE_SHELL_STACK` in `main/CMakeLists.txt`.
+Change it there; the submodule header edit was reverted.
+
+**SSH blocker narrowed, not closed:** largest block 15,360 vs wolfSSH's
+18,432 — 3,072 short. Next: check whether 18,432 is itself measured or
+inherited.
+
 ## PAPP IS NOT AVAILABLE ON THIS BOARD (2026-12-07, entry 53)
 
 **Measured, not inferred:** `esp_mmu_map(EXEC)` on an ESP32-S3 PSRAM buffer

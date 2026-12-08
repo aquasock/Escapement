@@ -1591,3 +1591,32 @@ None in this repository; no fork change was kept from this cycle.
 - User Test: N/A
 
 ---
+## 54 COMMIT Unreleased 2026-12-07T20:54:19-07:00
+
+#### Coming From:
+
+Unreleased 561139a
+
+#### Purpose:
+
+Reclaim internal RAM by re-sizing the two shell-carrying task stacks and testing whether the internal reserve can be halved.
+
+#### Outcome:
+
+THE STACKS WERE CUT AND THE RESERVE CUT WAS PROVEN WORTHLESS, AND THE MEASUREMENT RATHER THAN THE INTENTION IS WHAT SET THE NUMBERS. The operator asked for all three reductions in one build: the internal reserve from 32,768 to 16,384, and both shell stacks trimmed. THE FIRST PASS ALMOST REPEATED A DOCUMENTED MISTAKE. A stress run of eighteen commands plus an LXMF message put `rns` at 8,948 bytes used, which suggested 12,288 was ample. Then MicroPython was exercised with `py -c`, which the stress run had not touched, and the same task reached 11,519 bytes -- 94 percent of 12,288, with 769 left. Reading the port's own CMakeLists found the rule that forbids that, written after the identical failure: entry 39 cut the shell to 16,384 on a 9,476-byte reading, `py -c` then drove it to 12,660, and entry 41 put it back up. The rule is 2,048 bytes free at the worst observed point for any task and 4,096 for one that runs arbitrary code, because a high-water mark only records where a task has been. Both stacks were then sized to that rule: `rns` 20,480 to 16,384 on a worst observed 11,519 (4,865 free), and `tdsh` 24,576 to 18,432 on a worst observed 13,872 (4,560 free). THE RESERVE REDUCTION IS A DEAD END AND IS RECORDED AS ONE. Halving `SPIRAM_MALLOC_RESERVE_INTERNAL` looked like the largest single win on the board and is worth 320 bytes. An A/B with both stack cuts held constant gave 47,475 bytes free against 47,155, with the largest block identical at 15,360; the reserve is a notional pool subtracted from the capability total rather than a block that can be reclaimed, so `total` and `used` fall together and free bytes do not move. It is back at 32,768, because the smaller value also spent DMA headroom for nothing. NET EFFECT OF WHAT WAS KEPT: internal free 40,251 to 47,159, the largest contiguous block 11,264 to 15,360, and DMA free 32,723 to 39,631. THAT LARGEST-BLOCK FIGURE IS THE ONE THAT MATTERS, because 11,264 was the number that made SSH's 18,432-byte task impossible; 15,360 still does not reach it, so this cycle narrows that gap without closing it. TWO PLACES WERE EDITED AND ONE WAS REVERTED. The `rns` size lives in `reti.cpp` and the shell's in the port's existing `CMakeLists.txt` override (`TDSH_BRIDGE_SHELL_STACK`); an edit to `tdsh_espidf.h` was made first and turned out to be INERT because the port overrides that macro, so it was reverted rather than left as a third submodule patch -- and the fact that the first flash of it appeared to do nothing was what exposed the override. VERIFIED WITH MICROPYTHON EXERCISED ON BOTH TASKS: `rns` 4,876 bytes free of 16,384 and `tdsh` 6,048 of 18,432, both above the 4,096 floor; an LXMF command from the operator's own identity returns root, the desktop Terminal works, `modtest call` returns 0, uptime runs continuously through a twenty-command soak and a MicroPython run, and the coredump partition is empty. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and the entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules, the Status values and the 100-entry limit. No user verdict is claimed.
+
+#### Next Steps:
+
+SSH'S MEMORY BLOCKER IS NARROWED BUT NOT CLOSED: the largest contiguous block is 15,360 and the wolfSSH task wants 18,432, which is 3,072 bytes short. The next steps, in the order that gives most per cycle, are to re-check whether that task's 18,432 is itself measured or inherited -- entry 40 recorded the figure but not whether anyone sized it from a high-water mark -- and, if it is inherited, size it the same way these two were; and to consider whether the handshake actually needs the whole session's stack resident, since entry 34 recorded it dying in the key exchange rather than in steady state. THE ANNOUNCE INTERVAL REMAINS THE LAST PIECE OF FRICTION in reaching the watch, and the two cosmetic items are unchanged: the Network app lists a dead SSH/SFTP row, and `modtest` recreates `/root/modresult.txt` on every run. THE BOARD IS OTHERWISE IN A GOOD STATE and now measurably leaner than at any point in this session: both Reticulum defects fixed, both doors gated on one key, PSRAM leak gone, and internal RAM up nearly 7 KB with a larger contiguous block. Beyond the shell the queue is as it was: seeking remains the next named feature cycle with the MP3 estimate to settle first, the status strip's figure is still a static `100%`, MP3 through the DAC is still untested, a decode-margin timer is wanted, and the zero-byte `finished` file and `.m3u` playlists are owed.
+
+#### Files Modified:
+
+None in this repository; the fork carries the change at `26e0e14`.
+
+#### Status:
+
+- Build: PASS
+- Deployment: PASS
+- User Test: NOT RUN
+
+---
