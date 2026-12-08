@@ -52,6 +52,43 @@ watch announces `tinydesk.watch`; different destinations, same identity. The
 RNS `rnsh` source is under the **Reticulum License, NOT GPL-compatible**: read
 it as a spec, implement from the MIT Python reference.
 
+## rnsh IS GATED BY ALLOWLIST; LXMF IS NOT (2026-12-07, entry 50) -- READ FIRST
+
+**`board set rnsh.allow <hash>,<hash>` now gates rnsh command execution.**
+Fork `ced7247`.
+
+**Why it had to be written:** microReticulum HAS an allowlist
+(`RequestHandler` ALLOW_LIST, enforced in `Link::handle_request()`), but that
+covers Request/Response only. rnsh speaks **Channel**, a parallel path that
+never reaches `handle_request()`. Measured first: `rnsh -N` (never identifies)
+ran `whoami` -> `root`.
+
+**Verified matrix:**
+```
+authorised (identifies, on list)  -> root
+unidentified (rnsh -N)            -> "rnshd: peer not authorised"
+identified but not on list        -> "rnshd: peer not authorised"
+8 KB / 20-message reply           -> intact
+links=1 before and after          -> no leak reintroduced
+```
+
+**Fail-closed by design:** a session is unauthorised until a peer identifies
+AND is on the list. Absent key = feature off (old behaviour). Present but
+unparseable = NOBODY, not everybody. Check is per message, not per link.
+
+**Gotcha found while building:** tearing the link down in the same tick as
+sending the refusal discarded the queue and blocked the next connection for
+seconds. Teardown is now deferred 150 ms via the poll.
+
+**BOARD STATE RIGHT NOW:** `rnsh.allow = 58e1511bd167c5cdd751fd6c4f0705c5`
+(the test client). **The operator must add their own hash or be refused:**
+`rnsh -p` prints it, then `board set rnsh.allow <hash>`.
+`lxmf.shell = 1`.
+
+**STILL OPEN: the LXMF path runs text as root from any peer.** Only
+`board set lxmf.shell 0` guards it. Same allowlist belongs there next, and the
+two keys should probably become one.
+
 ## PSRAM LEAK: FIXED -- REFERENCE CYCLE (2026-12-07, entry 49) -- READ FIRST
 
 **Root cause: `LinkData -> outlet(shared_ptr) -> Link(by value) -> LinkData`.**

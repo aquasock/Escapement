@@ -1475,3 +1475,32 @@ None in this repository; the fork carries the change at `fa784e2`.
 - User Test: NOT RUN
 
 ---
+## 50 COMMIT Unreleased 2026-12-07T19:09:18-07:00
+
+#### Coming From:
+
+Unreleased 1a9668a
+
+#### Purpose:
+
+Close the unauthenticated remote-execution hole on the rnsh path by checking the connecting identity against an allowlist.
+
+#### Outcome:
+
+THE RNSh PATH NOW REFUSES PEERS THAT ARE NOT ON AN ALLOWLIST, AND IT WAS BUILT AFTER ESTABLISHING THAT MICRORETICULUM'S OWN ALLOWLIST DOES NOT REACH THIS PATH. The question that opened the cycle was whether the feature already existed, and it does: `Destination::RequestHandler` takes `ALLOW_NONE`/`ALLOW_ALL`/`ALLOW_LIST` with a set of identity hashes, and `Link::handle_request()` enforces it, including the fail-closed detail that an unidentified peer fails the test. That check covers the Request/Response API. rnsh speaks Channel, which is a parallel path through the same Link and never reaches `handle_request()`, so the built-in policy never sees a command. THE HOLE WAS MEASURED BEFORE ANYTHING WAS WRITTEN: `rnsh -N`, a client that never identifies itself, ran `whoami` on the watch and got `root`. THE FIX IS AN ALLOWLIST READ FROM `board set rnsh.allow <hash>,<hash>`, with the check applied PER MESSAGE rather than once at link establishment, so a link cannot outlive its authority. Three properties were deliberate. It is fail-closed in the same order the built-in policy uses, so a peer that never identifies is refused rather than waved through. The list is read once and an ABSENT key leaves the feature off, preserving the behaviour of every earlier build, while a PRESENT BUT UNPARSEABLE value means nobody rather than everybody, because a typo in a security setting must lock people out rather than open the watch. And a refused peer is told plainly instead of being dropped silently, since a silent refusal is indistinguishable from a network fault. A REFUSAL ALSO EXPOSED A REAL DEFECT IN ITS OWN FIRST VERSION. Tearing the link down in the same tick as sending the refusal discarded the queued messages and left the next connection unable to establish for several seconds, which was found by refusing a stranger and immediately reconnecting as an authorised peer: three rounds, two of which failed to link. The teardown is now deferred 150 ms and serviced from the poll, and the same interleaved test passes four times out of four. VERIFIED ON HARDWARE IN FOUR CASES: an authorised peer that identifies and is on the list runs `whoami` and gets `root`; a peer started with `-N` that never identifies is refused with `rnshd: peer not authorised`; a peer that identifies but whose hash is not listed is refused the same way; and a large reply of the kind that wedged the board in entry 47, eight kilobytes over about twenty messages, arrives intact. Link accounting was checked across all of them because the allowlist touches the link lifecycle that entry 49 had just repaired: `links=1` before and after four authorised and three refused connections, so no leak was reintroduced. The module was relinked for the new image at `inst=0x42b30000`/`data=0x3cd30000`/`host=0x3c2c3d58` and `modtest call` returns 0. ONE PATH REMAINS UNGATED AND IS STATED RATHER THAN IMPLIED: the LXMF command path still runs message text as root from any peer that can reach the delivery destination, and `board set lxmf.shell 0` is its only control. The board was left with `rnsh.allow` set to the identity hash of the test client used this cycle, `58e1511bd167c5cdd751fd6c4f0705c5`, and `lxmf.shell` at 1, so the operator can see the feature working and must add their own hash before their own client will be accepted. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and the entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules, the Status values and the 100-entry limit. No user verdict is claimed.
+
+#### Next Steps:
+
+THE LXMF PATH NEEDS THE SAME TREATMENT and it is the larger remaining hole, because that is the path a Sideband user actually holds: the delivery callback should compare `msg.source_hash()` against the allowlist before running anything, and fall back to the existing `lxmf.shell` switch only as a second, coarser control. When that is done the two keys should almost certainly become one, since an operator maintaining two lists to say "these are my devices" is a way to get one of them wrong. THE OPERATOR SHOULD SET THEIR OWN HASH before relying on any of this: `rnsh -p` prints the client's identity hash, and `board set rnsh.allow <that hash>` on the watch replaces the test value left there. Two smaller items are unchanged from the previous cycle: the announce interval still hides a board from a client for up to three hours and is the last piece of friction in reaching the watch, and the Network app still lists a dead SSH/SFTP row. THE RETICULUM PATH IS NOW FUNCTIONALLY COMPLETE AND GATED ON ONE OF ITS TWO DOORS, so the next cycle should re-test it end to end rather than chase anything: rnsh at length, the desktop Terminal, a long idle, and the LXMF path once it is gated. Beyond the shell the queue is as it was: seeking remains the next named feature cycle with the MP3 estimate to settle first, the status strip's figure is still a static `100%`, MP3 through the DAC is still untested, a decode-margin timer is wanted, and the zero-byte `finished` file and `.m3u` playlists are owed.
+
+#### Files Modified:
+
+None in this repository; the fork carries the change at `ced7247`.
+
+#### Status:
+
+- Build: PASS
+- Deployment: PASS
+- User Test: NOT RUN
+
+---
