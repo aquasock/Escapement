@@ -52,6 +52,37 @@ watch announces `tinydesk.watch`; different destinations, same identity. The
 RNS `rnsh` source is under the **Reticulum License, NOT GPL-compatible**: read
 it as a spec, implement from the MIT Python reference.
 
+## PSRAM LEAK: LOCALISED, NOT FIXED (2026-12-07, entry 48) -- READ FIRST
+
+**~90 PSRAM blocks lost per rnsh/LXMF command. `allocated_blocks` climbs, free
+bytes fall, nothing recovers when idle. NOT fixed.** Fork `9a34e95`.
+
+**Ruled out by experiment, each its own test:**
+```
+envelopes      live 0                    (counter was broken; now honest)
+receipts       0
+links          steady at 1               (one lingers, not accumulating)
+shell only     ~12 blk/cmd via telnet    -> not tdsh_execute_line
+replies off    ~80 blk/cmd               -> not our send_stream
+notes off      ~90 blk/cmd               -> not fopen/fclose per note
+link only      ~32 blk/conn              -> part of it precedes any command
+```
+Remainder is Reticulum link establishment / inbound handling.
+
+**NEXT STEP IS HEAP TRACING, not more counters:** build with
+`CONFIG_HEAP_TRACING_STANDALONE`, run a few commands, dump, decode on host with
+esp-idf's heap trace tools -- that names the allocating call site. A cheaper
+first move: count `Link` and `Channel::Object` constructions vs destructions.
+
+**Exposure:** few thousand commands to exhaustion at 7.6 MB. Reboot fully
+recovers (PSRAM back to 7,688,292). Fine for a session, not for a soak.
+
+**New board switches (kept, both useful):**
+`rns.notes 0` silences the log; `rnsh.reply 0` suppresses command output so
+inbound and outbound halves can be measured separately.
+
+**Entry 47's fix still holds:** 20/20 8 KB replies, LXMF works, coredump empty.
+
 ## THE WEDGE IS FOUND AND FIXED (2026-12-07, entry 47) -- READ FIRST
 
 **A large reply used to freeze the node task permanently. Root cause: a

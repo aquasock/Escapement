@@ -1417,3 +1417,32 @@ None in this repository; the fork carries the change at `c87ba4a`.
 - User Test: NOT RUN
 
 ---
+## 48 COMMIT Unreleased 2026-12-07T17:47:26-07:00
+
+#### Coming From:
+
+Unreleased 1d3cdd8
+
+#### Purpose:
+
+Find and fix the PSRAM leak that entry 47 measured at about 4.7 KB per command.
+
+#### Outcome:
+
+THE LEAK IS CONFIRMED, LOCALISED TO RETICULUM'S LINK AND INBOUND PATH, AND NOT FIXED; six candidate causes were eliminated by measurement and the remaining measurement needs heap tracing rather than counters. The rate was re-measured and is worse than entry 47 recorded: about 90 PSRAM blocks per rnsh or LXMF command, with `allocated_blocks` climbing steadily (488 to 1,139 across six commands) and free bytes falling in step, and nothing recovers when the board sits idle. A crucial distinction came out of the block counters that free bytes alone cannot show: because the block count rises with the byte count, this is a genuine allocation leak rather than fragmentation. SIX THINGS WERE RULED OUT, EACH BY ITS OWN EXPERIMENT. Envelopes are freed, not retained: the lifetime counter reads zero live across every command, and it had to be corrected first because it counted only two of the three `Envelope` constructors and so reported "0 made, 44 freed" -- a counter that lies is worse than none. The transport receipt list drains to zero. Link count stays at one even when idle, so links are not accumulating, though a single one lingers after teardown. `tdsh_execute_line()` is not the cause: five plain shell commands through the desktop Terminal, which use the same shell and no Reticulum, cost about twelve blocks each. Suppressing the reply with the new `rnsh.reply 0` switch still leaks, so it is not this port's `send_stream`. Disabling logging entirely with the new `rns.notes 0` switch still leaks about 90 blocks per command, which rules out the per-line `fopen`/`fprintf`/`fclose` that every note performs -- a real candidate given that the shell path does no logging and does not leak. WHAT REMAINS IS NARROW AND IS STATED AS A LEAD RATHER THAN A CONCLUSION: a link that is established and dropped without ever running a command still costs about 32 blocks, so part of the leak precedes any message, and the rest scales with message count, which places the remainder in Reticulum's link establishment or inbound handling rather than in the shell, the reply path, the receipt bookkeeping or the filesystem. TWO SWITCHES WERE ADDED AND ARE KEPT because both are useful independently of this fault: `rns.notes 0` silences the log, and `rnsh.reply 0` suppresses command output so the inbound and outbound halves of a command can be measured separately. Both were restored to their defaults and the board rebooted before this commit, and PSRAM recovered to 7,688,292 on a clean boot, which is itself evidence that the leaked blocks are per-boot rather than persistent. THE HONEST POSITION IS THAT THIS CYCLE SPENT ITS BUDGET ELIMINATING HYPOTHESES RATHER THAN REMOVING THE FAULT, and the next step is named rather than implied: `CONFIG_HEAP_TRACING_STANDALONE` records every allocation with its call site, and decoding the dump on the host names the exact line that allocates without freeing; counters cannot show that, because they can only confirm or eliminate sites that were already guessed. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and the entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules, the Status values and the 100-entry limit. No user verdict is claimed.
+
+#### Next Steps:
+
+THE LEAK SHOULD BE CHASED WITH HEAP TRACING RATHER THAN MORE COUNTERS. The concrete plan: build with `CONFIG_HEAP_TRACING_STANDALONE`, run a handful of commands, dump the trace over the console, and decode it on the host with `esp-idf`'s heap trace tools, which reports the allocating call site for every surviving block -- that answers in one cycle what guesswork has not answered in this one. A cheaper intermediate exists and is worth doing first because the search space is now small: count `Link` constructions against destructions and `Channel::Object` constructions against destructions, which separates a link-side leak from a message-side one without a tracing build. THE PRACTICAL EXPOSURE SHOULD BE RECORDED FOR WHATEVER USES THIS NEXT: at 7.6 MB and about 90 blocks a command, exhaustion is on the order of a few thousand commands, so a normal session is safe and a soak or a long-running automation is not; the board recovered fully on reboot, which is the mitigation until this is fixed. NOTHING ELSE FROM ENTRY 47 REGRESSED: the deadlock fix holds, twenty consecutive 8 KB replies still complete, LXMF commands work, and the coredump is empty. THE BLOCKING ITEM REMAINS AUTHENTICATION on both the rnsh daemon and the LXMF command path, with `board set lxmf.shell 0` the only mitigation on the LXMF side; the announce interval still hides a board from a client for up to three hours; and the Network app still lists a dead SSH/SFTP row. Beyond the shell the queue is unchanged: seeking remains the next named feature cycle with the MP3 estimate to settle first, the status strip's figure is still a static `100%`, MP3 through the DAC is still untested, a decode-margin timer is wanted, and the zero-byte `finished` file and `.m3u` playlists are owed.
+
+#### Files Modified:
+
+None in this repository; the fork carries the change at `9a34e95`.
+
+#### Status:
+
+- Build: PASS
+- Deployment: PASS
+- User Test: NOT RUN
+
+---
