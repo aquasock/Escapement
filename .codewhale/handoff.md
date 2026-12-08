@@ -52,6 +52,42 @@ watch announces `tinydesk.watch`; different destinations, same identity. The
 RNS `rnsh` source is under the **Reticulum License, NOT GPL-compatible**: read
 it as a spec, implement from the MIT Python reference.
 
+## BOTH DOORS GATED ON ONE LIST; A CRASH FIXED (2026-12-07, entry 51)
+
+**`board set rns.allow <hash>,<hash>` gates rnsh AND LXMF.** `rnsh.allow` is
+gone. Fork `0468fb1`.
+
+**THE OPERATOR MUST SET THEIR OWN HASH OR BE LOCKED OUT.** The board currently
+holds three test hashes. `rnsh -p` prints yours; then
+`board set rns.allow <hash>` (up to 7 entries now).
+
+**Deliberate bug found and fixed (NOT mine, and serious):** an LXMF message
+from a peer whose identity was not cached CRASHED the board --
+`assert failed: RNS::Identity::validate(...) Identity.cpp:573`.
+`validate_signature()` guarded with `if (!_source)`, but a Destination built
+from a hash is non-null with no identity, so validate() dereferenced null.
+**Any stranger could DoS the watch by sending without announcing** -- no
+credentials, just the address. Guard is now `!_source || !_source.identity()`.
+File: `third_party/microLXMF/.../LXMessage.cpp`, in THIRD-PARTY.md.
+
+**Second silent fault:** `board set` caps values at 96 chars; an allowlist is
+33 per entry, so 2 fit and the 3rd doesn't -- and it fails with a message
+about KEY syntax. Raised to 256 via `patches/tdsh/0002-board-value-length.patch`.
+
+**Sender resolution gotcha:** `msg.source_hash()` is the LXMF DELIVERY
+DESTINATION, not the identity. Resolve through `Identity::recall()` before
+comparing against the list. Refusals log both hashes.
+
+**Verified:** rnsh listed->root, -N->refused, stranger->refused; lxmf
+listed->root, unlisted->refused, unannounced->received & no crash; 8 KB reply
+intact; links=1 before/after; `modtest call`=0 after relink.
+
+**Backup:** `~/twatch-backup/working-2026-12-07-auth-gated.bin`, sha256
+`f17fc1c2...79494a42`, magic-verified.
+
+**Owed:** operator's own hash; `lxmf.shell` vs `rns.allow` overlap should
+collapse; announce interval; dead SSH row in Network.
+
 ## rnsh IS GATED BY ALLOWLIST; LXMF IS NOT (2026-12-07, entry 50) -- READ FIRST
 
 **`board set rnsh.allow <hash>,<hash>` now gates rnsh command execution.**

@@ -1504,3 +1504,32 @@ None in this repository; the fork carries the change at `ced7247`.
 - User Test: NOT RUN
 
 ---
+## 51 COMMIT Unreleased 2026-12-07T19:39:23-07:00
+
+#### Coming From:
+
+Unreleased 15f2e54
+
+#### Purpose:
+
+Gate the LXMF command path with the same allowlist as rnsh, under one board key, and find whatever that exposed.
+
+#### Outcome:
+
+BOTH DOORS NOW CONSULT ONE LIST, AND THE WORK UNCOVERED A DENIAL OF SERVICE THAT NEEDED NO CREDENTIALS AT ALL. The LXMF delivery callback ran whatever text arrived as root; it now resolves the sender's identity and refuses unless that identity is listed. The list moved to a single key, `board set rns.allow <hash>,<hash>`, and `rnsh.allow` is no longer read -- an operator maintaining two lists to say "these are my devices" is a reliable way to get one of them wrong. RESOLVING THE SENDER NEEDED A CORRECTION RATHER THAN A COMPARISON: `msg.source_hash()` is the sender's LXMF DELIVERY DESTINATION, not their identity, because microLXMF sets it from `source.hash()`. The list holds identity hashes, since those are stable and are what `rnsh -p` prints, so the destination is resolved back through `Identity::recall()` before comparing, and a refusal logs both hashes so a mismatch is diagnosable from the log alone. THE CRASH FOUND WHILE TESTING IS THE IMPORTANT PART AND IT WAS NOT CAUSED BY THIS CHANGE. An LXMF message from a peer whose identity was not cached took the board down with `assert failed: RNS::Identity::validate(...) Identity.cpp:573 (_object)`. `validate_signature()` guards with `if (!_source)`, but a `Destination` rebuilt from a hash is non-null and carries no identity, so the recall was skipped and the `validate()` below dereferenced a null identity. ANY PEER COULD TRIGGER THAT BY SENDING WITHOUT ANNOUNCING FIRST -- a denial of service needing no credentials, only the watch's address, and it would have been found by anyone hostile before it was found here. The guard now tests `!_source || !_source.identity()`, and the fix was verified with a client that deliberately never announces: its message is received, the watch's message counter rises, and uptime runs continuously through it instead of resetting. A SECOND SILENT FAULT SURFACED IN THE SAME TEST. `board set` refuses any value of 96 characters or more through `TDSH_BOARD_VALUE_MAX`, and an allowlist costs 33 characters per entry, so two devices fit and the third does not. It fails with a message about KEY syntax that says nothing about a long value, and the symptom is a setting that appears to have been accepted and has not. The limit is now 256, carried as `patches/tdsh/0002-board-value-length.patch` because `third_party/tdsh` is a submodule this project does not own. VERIFIED ON HARDWARE IN SEVEN CASES: an rnsh peer that identifies and is listed runs `whoami` and gets root; one started with `-N` that never identifies is refused; one that identifies but is not listed is refused; an LXMF sender that is listed gets root; one that is not listed is told it is unauthorised; one that never announces is received and does not crash the board; and an eight-kilobyte reply over about twenty messages still arrives intact. Links were created and freed in balance at `links=1` before and after, so entry 49's repair is intact, and the module was relinked for the new image at `host=0x3c2c3e40` with `modtest call` returning 0 after a first attempt returned -1 because the host pointer had moved -- the staleness trap again, caught by testing rather than assumed. A FRESH 16 MB BACKUP WAS TAKEN, `~/twatch-backup/working-2026-12-07-auth-gated.bin`, 16,777,216 bytes, sha256 `f17fc1c2b308dda41eebce18c19ce694726f80e1d08c6e289e7c908d79494a42`, magic-checked as before. THE BOARD IS LEFT WITH `rns.allow` SET TO THE THREE IDENTITY HASHES USED IN TESTING and `lxmf.shell` at 1, so the operator must add their own or be refused. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and the entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules, the Status values and the 100-entry limit. No user verdict is claimed.
+
+#### Next Steps:
+
+THE OPERATOR MUST SET THEIR OWN HASH BEFORE ANYTHING ELSE: `rnsh -p` prints the client identity, `board set rns.allow <hash>` on the watch replaces the test values, and until that is done their own tools are locked out along with everyone else. THE NEXT REAL ITEM IS THAT `lxmf.shell` AND `rns.allow` NOW OVERLAP: the shell switch is a coarse global gate and the allowlist is per-identity, so `lxmf.shell 0` still overrides everything and the two should probably collapse into one story before the documentation is written, or a future reader will have to work out which one is authoritative. THE ANNOUNCE INTERVAL REMAINS THE LAST PIECE OF FRICTION in reaching the watch -- it hides a board from a client for up to three hours and is why a run can report `Path not found` against a board that is perfectly reachable -- and it is small. TWO SMALLER ITEMS ARE UNCHANGED: the Network app still lists a dead SSH/SFTP row, and a stray `/root/modresult.txt` may reappear whenever `modtest` is run. THE RETICULUM PATH IS NOW COMPLETE AND GATED, so the next cycle should soak it rather than extend it: rnsh at length, both LXMF cases, the desktop Terminal, and a long idle, watching `rns` for drift. Beyond the shell the queue is as it was: seeking remains the next named feature cycle with the MP3 estimate to settle first, the status strip's figure is still a static `100%`, MP3 through the DAC is still untested, a decode-margin timer is wanted, and the zero-byte `finished` file and `.m3u` playlists are owed.
+
+#### Files Modified:
+
+None in this repository; the fork carries the change at `0468fb1`.
+
+#### Status:
+
+- Build: PASS
+- Deployment: PASS
+- User Test: NOT RUN
+
+---
