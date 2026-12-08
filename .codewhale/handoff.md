@@ -97,6 +97,28 @@ from measurement (8,700 used + 4,096 arbitrary-code rule) — the inherited
 the operator's password; run `py` inside to check the 4,096 headroom under
 MicroPython.
 
+## UNRESOLVED: `modtest call` NOW RETURNS -1 (2026-12-07, after entry 56)
+
+Observed while verifying the SSH change, **proven NOT to be caused by it**:
+
+```
+modtest          data/exec 0x42b60000 (instruction space!), blob 'audio' 52501 B
+modtest call     modtest: returned -1
+```
+
+Earlier in the same session, on the pre-SSH shipping image, the same command
+returned **0**. Per MOD-003 the call into PSRAM instruction space once **reset
+the board**; the handoff recorded a map at `0x42f40000`, now it is
+`0x42b60000`. So three different outcomes have been seen from a call that
+MOD-003 says cannot work at all.
+
+**A/B performed:** stopped SSH and re-ran -> `-1`. Set `ssh.autostart = 0`,
+rebooted so the wolfSSL arena was never created at all (heap "not
+initialized") -> still `-1`, still mapped at `0x42b60000`. **The SSH work is
+not the cause.** Most likely the return value is reading something that was
+never meant to be executed; it needs its own look, and it should not be read
+as a pass/fail signal until then.
+
 ## SSH: MEMORY WAS NEVER THE BLOCKER (2026-12-07, entry 55)
 
 **SSH ran on the watch for the first time. It starts, listens, advertises
