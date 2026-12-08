@@ -52,6 +52,51 @@ watch announces `tinydesk.watch`; different destinations, same identity. The
 RNS `rnsh` source is under the **Reticulum License, NOT GPL-compatible**: read
 it as a spec, implement from the MIT Python reference.
 
+## SSH: WORKS, ON BY DEFAULT, ROOT CAUSE WAS A DISPLACED MALLOC (entry 56)
+
+**Fork `02ecf5f`. Patch `patches/tdsh/0005`. SSH is in the shipping image and
+starts itself after Reticulum.**
+
+```
+ssh status   -> running, port 22, 13312 stack, 4500 unused at worst
+handshakes   -> 8/8, 722-1038 ms, client verifies the ECDSA host key
+arena        -> peak 40 KB of 64 KB, 0 exhaustions, 0 guard errors
+internal RAM -> 32,435 free while serving
+leak         -> arena used 528 unchanged after 8 sessions
+```
+
+**THE BUG WAS NOT CRYPTO.** wolfSSL `settings.h` under `WOLFSSL_ESPIDF`
+redefines `XMALLOC`/`XFREE`/`XREALLOC` to `pvPortMalloc`/`realloc`
+**unconditionally** — macros, evaluated at the call site, so they beat
+`wolfSSL_SetAllocators()`. The 64 KiB PSRAM arena was created, registered and
+**never used**. Handshake then had 9,419 free / 4,864 largest and
+`wc_ecc_sign_hash` returned `MEMORY_E` (-125).
+
+**Tell: `used 0`** in `ssh status` after a full handshake. If you ever see an
+arena allocated and idle, this is happening again.
+
+**Fix: `XMALLOC_USER`** in `user_settings.h` → `types.h` declares
+`XMALLOC`/`XREALLOC`/`XFREE` as **functions**; `tdsh_ssh.c` implements them on
+the arena, created lazily (wolfSSH_Init allocates first).
+
+**A self-test can lie here:** `ssh selftest` passes on the broken build because
+it runs before the server task exists.
+
+**Gates and defaults:** started from `board_shell_task_ready()` in
+`main/link_twatch.c`, `ssh.autostart` defaults true, and it still refuses to
+listen until the factory root password is changed. The device had a stale
+`ssh.autostart = 0` from entry 40 — that is why the first autostart attempt
+did nothing.
+
+**Also fixed:** recursive mutex around the arena (multi_heap is not
+thread-safe; server and shell both allocate), and the stack is 13,312 derived
+from measurement (8,700 used + 4,096 arbitrary-code rule) — the inherited
+18,432 was >4x need.
+
+**NEXT: a real login is the one thing unproven.** `ssh root@10.10.0.18` with
+the operator's password; run `py` inside to check the 4,096 headroom under
+MicroPython.
+
 ## SSH: MEMORY WAS NEVER THE BLOCKER (2026-12-07, entry 55)
 
 **SSH ran on the watch for the first time. It starts, listens, advertises
