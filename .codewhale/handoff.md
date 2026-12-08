@@ -52,6 +52,38 @@ watch announces `tinydesk.watch`; different destinations, same identity. The
 RNS `rnsh` source is under the **Reticulum License, NOT GPL-compatible**: read
 it as a spec, implement from the MIT Python reference.
 
+## PSRAM LEAK: FIXED -- REFERENCE CYCLE (2026-12-07, entry 49) -- READ FIRST
+
+**Root cause: `LinkData -> outlet(shared_ptr) -> Link(by value) -> LinkData`.**
+A Link is a shared_ptr onto its LinkData, and the outlet held the Link by
+value, so no Link could ever be freed by reference counting. Every connection
+kept its Channel, both ring deques and all buffers. Fork `fa784e2`.
+
+**Found by heap tracing**, after counters had eliminated six candidates:
+`chanobj made 6, freed 0` / `linkdata made 6, freed 0`.
+
+**Fix:** `Link::link_closed()` resets `_channel_outlet` after
+`Channel::shutdown()` has cleared the Channel's pointer to it.
+
+**Verified:** 20 commands -> `chanobj 21/20`, `linkdata 21/20`, PSRAM back to
+7,685,748 (boot value). Before: declined without limit.
+
+**Two instrument traps, both cost time:** `heap_trace_dump()` prints via
+`esp_rom_printf`, which this port silences — use `heap_trace_get()` and write
+the records yourself, or the dump looks empty. And one reply carries ~97
+lines, so records need paging (`heaptrace show <from> <count>`). Tracing is
+off again; the command is kept behind `CONFIG_HEAP_TRACING`.
+
+**Backup:** `~/twatch-backup/working-2026-12-07-psram-leak-fixed.bin`
+16,777,216 B, sha256 `5c286517...49034490c`, magic-verified.
+
+**Both Reticulum defects are now closed** (deadlock entry 47, leak entry 49).
+Re-checked together: 5/5 large replies, LXMF works, module relinked
+(`host=0x3c2c3b50`, `modtest call`=0), coredump empty.
+
+**Owed:** authentication (largest gap); announce interval (causes
+`Path not found`); a stray `/root/modresult.txt`; dead SSH row in Network.
+
 ## PSRAM LEAK: LOCALISED, NOT FIXED (2026-12-07, entry 48) -- READ FIRST
 
 **~90 PSRAM blocks lost per rnsh/LXMF command. `allocated_blocks` climbs, free

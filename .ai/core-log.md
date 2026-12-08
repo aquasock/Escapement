@@ -1446,3 +1446,32 @@ None in this repository; the fork carries the change at `9a34e95`.
 - User Test: NOT RUN
 
 ---
+## 49 COMMIT Unreleased 2026-12-07T18:30:19-07:00
+
+#### Coming From:
+
+Unreleased 0277b8c
+
+#### Purpose:
+
+Find and remove the PSRAM leak that entry 48 localised but could not name.
+
+#### Outcome:
+
+THE LEAK WAS A REFERENCE CYCLE AND IT IS FIXED, FOUND BY HEAP TRACING AFTER COUNTERS HAD DONE ALL THEY COULD. Entry 48 eliminated six candidates and left a link-shaped cost it could only describe. This cycle turned on `CONFIG_HEAP_TRACING_STANDALONE` and added a `heaptrace` shell command, and the trace named the retention exactly: the largest groups of surviving blocks came from `Bytes::exclusiveData` reached through `Destination::incoming_link_request` and `Transport::inbound`, with 512-byte blocks created by `std::_Deque_base<std::shared_ptr<Envelope>>::_M_create_nodes` -- a Channel's ring deques. Lifetime counters then converted that into a one-line diagnosis: `chanobj made 6, freed 0` and `linkdata made 6, freed 0` across six connections, so no Link had ever been destroyed. THE CAUSE IS A CYCLE THAT REFERENCE COUNTING CANNOT BREAK: `LinkData` owns its outlet through a `shared_ptr`, the outlet holds the `Link` by value, and a `Link` is itself a `shared_ptr` onto the `LinkData` it came from, so `LinkData -> outlet -> Link -> LinkData` keeps every accepted connection alive along with its Channel, both ring deques and all their buffers. THE FIX IS ONE LINE IN THE RIGHT PLACE: `Link::link_closed()` resets `_channel_outlet` after `Channel::shutdown()`, which has already cleared the Channel's raw pointer to it, so the outlet is unusable from that point and dropping the back-reference is safe. The LinkData still owns the Channel object; only the loop is cut. VERIFIED ON HARDWARE: twenty commands then leave `chanobj 21/20` and `linkdata 21/20`, one behind for the live session, and PSRAM returns to its boot value of about 7,685,000 bytes, where the same run previously declined without limit. Entry 47's deadlock fix was re-checked in the same session and still holds at five of five large replies, LXMF commands still work, the module was relinked to the new image at `inst=0x42b30000`/`data=0x3cd30000`/`host=0x3c2c3b50` and `modtest call` returns 0, and the coredump partition is empty. HEAP TRACING IS SWITCHED BACK OFF because it costs memory and time, but the `heaptrace` command is kept behind `CONFIG_HEAP_TRACING` so the next cycle can turn the instrument on without rebuilding it from scratch. TWO THINGS WERE LEARNED ABOUT THE INSTRUMENT WORTH KEEPING. `heap_trace_dump()` prints through `esp_rom_printf`, which this port silences at boot, so its output goes nowhere and a dump appears empty -- the records have to be read with `heap_trace_get()` and written by hand. And one reply over this link carries about 97 lines, so the records need paging; `heaptrace show <from> <count>` exists for that. A FRESH 16 MB BACKUP WAS TAKEN, `~/twatch-backup/working-2026-12-07-psram-leak-fixed.bin`, 16,777,216 bytes, sha256 `5c2865177335808865ae9bbbe7b82df9870e6d2a0c98b8883bf140b49034490c`, with the partition table and app magic checked as before. ONE SMALLER THING WAS NOT DONE: a stray `modresult.txt` remains in `/root`, because the removal command ran while the module was being reflashed and the link request was lost; it is harmless and one command will clear it. THE CORE-SYNTAX AUDIT REQUIRED BY core.md WAS PERFORMED BEFORE THIS COMMIT: core.md and core-syntax.md were re-read, the complete `.ai/` diff was inspected and contains only this entry, core.md is confirmed unchanged, and the entry was checked against the template, the six-section order, the one-sentence Purpose, the prose rules, the Status values and the 100-entry limit. No user verdict is claimed.
+
+#### Next Steps:
+
+BOTH KNOWN DEFECTS ON THE RETICULUM PATH ARE NOW CLOSED, so the next cycle should re-test the path end to end rather than chase anything: rnsh at length, LXMF at its cap, the desktop Terminal, and a long idle, with `rns` watched for link and Channel counts that no longer drift. THE BLOCKING ITEM IS AUTHENTICATION and it is the largest gap left: both the rnsh daemon and the LXMF command path run text from any peer as root, `board set lxmf.shell 0` is the only mitigation on the LXMF side, and an identity allowlist would make either presentable. THE ANNOUNCE INTERVAL still hides a board from a client for up to three hours and is the reason a `rnsh` run can report `Path not found` against a board that is perfectly reachable; shortening it for WiFi is small and it is the last piece of friction in reaching the watch. The Network app still lists a dead SSH/SFTP row, and the submodule patch that retired SSH is still applied by hand rather than pinned to a fork. Beyond the shell the queue is as it was: seeking remains the next named feature cycle with the MP3 estimate to settle first, the status strip's figure is still a static `100%`, MP3 through the DAC is still untested, a decode-margin timer is wanted, and the zero-byte `finished` file and `.m3u` playlists are owed.
+
+#### Files Modified:
+
+None in this repository; the fork carries the change at `fa784e2`.
+
+#### Status:
+
+- Build: PASS
+- Deployment: PASS
+- User Test: NOT RUN
+
+---
